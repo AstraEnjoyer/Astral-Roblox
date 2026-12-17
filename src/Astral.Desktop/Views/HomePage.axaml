@@ -151,7 +151,7 @@
     </StackPanel>
 
     <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,18,0,13">
-      <TextBlock Classes="title" Text="Discover" FontSize="21" LetterSpacing="-0.4"/>
+      <TextBlock Classes="title" Text="{Binding Browse.Heading}" ToolTip.Tip="Ranked locally using games you open and recent play. Clear activity to reset saved interests." FontSize="21" LetterSpacing="-0.4"/>
       <StackPanel Orientation="Horizontal" Spacing="7" Grid.Column="1" VerticalAlignment="Center">
         <TextBlock Classes="sub" VerticalAlignment="Center" FontSize="12" IsVisible="{Binding Browse.Offline}" Text="Offline picks"
                    ToolTip.Tip="Live data is unavailable. Showing the built-in collection."/>
@@ -175,6 +175,9 @@
             <StackPanel>
               <Border Classes="cover" CornerRadius="14" ClipToBounds="True" Background="{DynamicResource Sidebar}">
                 <Grid>
+                  <Border Background="{DynamicResource Active}" IsVisible="{Binding !HasArt}">
+                    <v:Glyph Kind="Star" Foreground="{DynamicResource Accent}" Width="38" Height="38"/>
+                  </Border>
                   <Image Source="{Binding Illustration}" Stretch="UniformToFill" RenderOptions.BitmapInterpolationMode="HighQuality"/>
                   <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" RenderOptions.BitmapInterpolationMode="HighQuality"/>
                 </Grid>
@@ -186,6 +189,10 @@
         </DataTemplate>
       </ItemsControl.ItemTemplate>
     </ItemsControl>
+    <TextBlock Classes="sub" HorizontalAlignment="Center" IsVisible="{Binding Browse.Paused}" Margin="0,0,0,10"
+               Text="No new games loaded. Try again in a moment."/>
+    <TextBlock Classes="sub" HorizontalAlignment="Center" IsVisible="{Binding Browse.Loading}" Text="Finding games…"/>
+    <TextBlock Classes="sub" HorizontalAlignment="Center" IsVisible="{Binding !Browse.HasMore}" Text="You’ve seen all available games."/>
     <Button HorizontalAlignment="Center" Content="Show more games" Command="{Binding Browse.MoreCommand}"
             IsEnabled="{Binding !Browse.Loading}" IsVisible="{Binding Browse.HasMore}"/>
   </StackPanel>

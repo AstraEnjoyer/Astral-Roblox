@@ -73,7 +73,8 @@ public sealed class DiscoveryTests : Fixture
         Assert.Empty(browse.Recent);
         await browse.MoreCommand.ExecuteAsync(null);
         Assert.Equal(Game.Catalog.Length, browse.VisibleGames.Distinct().Count());
-        Assert.False(browse.HasMore);
+        await browse.MoreCommand.ExecuteAsync(null);
+        Assert.True(browse.Paused);
     }
 
     [Fact]

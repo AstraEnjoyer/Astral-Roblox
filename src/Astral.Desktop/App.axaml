@@ -120,7 +120,6 @@
       <Setter Property="Transitions">
         <Transitions>
           <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.13" Easing="CubicEaseOut"/>
-          <BrushTransition Property="Background" Duration="0:0:0.14"/>
         </Transitions>
       </Setter>
     </Style>
@@ -150,6 +149,26 @@
       <Setter Property="Height" Value="43"/><Setter Property="Padding" Value="13,0"/>
       <Setter Property="FontSize" Value="14"/>
     </Style>
+    <!-- Keep the hover colour constant. Interpolating Transparent (white RGB)
+         toward a dark brush produces a bright intermediate frame. -->
+    <Style Selector="Button.nav">
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Grid Background="Transparent">
+            <Border Background="{TemplateBinding Background}" CornerRadius="10"/>
+            <Border Name="HoverLayer" Background="{DynamicResource Hover}" CornerRadius="10"/>
+            <ContentPresenter Content="{TemplateBinding Content}" Padding="{TemplateBinding Padding}"
+                              HorizontalContentAlignment="Stretch" VerticalContentAlignment="Center"/>
+          </Grid>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="Button.nav /template/ Border#HoverLayer"><Setter Property="Opacity" Value="0"/></Style>
+    <Style Selector="Window.motion Button.nav /template/ Border#HoverLayer">
+      <Setter Property="Transitions"><Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.12"/></Transitions></Setter>
+    </Style>
+    <Style Selector="Button.nav:pointerover /template/ Border#HoverLayer"><Setter Property="Opacity" Value="1"/></Style>
+    <Style Selector="Button.nav.current /template/ Border#HoverLayer"><Setter Property="Opacity" Value="0"/></Style>
     <Style Selector="Button.nav TextBlock"><Setter Property="VerticalAlignment" Value="Center"/></Style>
     <Style Selector="Button.link">
       <Setter Property="FontSize" Value="13"/><Setter Property="Foreground" Value="{DynamicResource Secondary}"/>
@@ -158,6 +177,7 @@
     <Style Selector="Button:pointerover">
       <Setter Property="Background" Value="{DynamicResource Hover}"/>
     </Style>
+    <Style Selector="Button.nav:pointerover"><Setter Property="Background" Value="Transparent"/></Style>
     <Style Selector="Button.nav.current">
       <Setter Property="Background" Value="{DynamicResource Active}"/>
       <Setter Property="Foreground" Value="{DynamicResource Accent}"/>

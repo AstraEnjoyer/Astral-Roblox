@@ -62,7 +62,13 @@ public sealed partial class MainViewModel
 
     private void OpenGame(long id)
     {
-        try { _bootstrapper.OpenGame(id); }
+        try
+        {
+            _bootstrapper.OpenGame(id);
+            var genre = Browse.Catalog.FirstOrDefault(c => c.Game.PlaceId == id)?.Game.Genre;
+            if (genre != null)
+                Commit(_preferences with { Interests = new[] { genre }.Concat(_preferences.Interests ?? []).Take(16).ToArray() });
+        }
         catch (Exception e) when (e is Win32Exception or InvalidOperationException or IOException)
         {
             Notice = "Could not open this game. Check your default browser.";

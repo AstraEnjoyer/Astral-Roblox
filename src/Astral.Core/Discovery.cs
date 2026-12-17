@@ -31,11 +31,12 @@ public sealed record GameDetails(long PlaceId, string Name, int Playing, Uri? Th
 
 public interface IDiscovery
 {
+    Task<GamePage> SearchAsync(string topic, string? cursor, CancellationToken token);
     Task<GameDetails[]> FetchAsync(Game[] games, CancellationToken token);
     Task<byte[]> DownloadAsync(Uri uri, CancellationToken token);
 }
 
-public sealed class Discovery(HttpClient client) : IDiscovery
+public sealed partial class Discovery(HttpClient client) : IDiscovery
 {
     public static Discovery Create() => new(new HttpClient(new HttpClientHandler
     {
