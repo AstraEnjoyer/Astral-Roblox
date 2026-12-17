@@ -1,0 +1,192 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:v="using:Astral.Desktop.Views" xmlns:vm="using:Astral.Desktop.ViewModels" xmlns:c="using:Astral.Core"
+             x:Class="Astral.Desktop.Views.HomePage" x:DataType="vm:MainViewModel">
+  <UserControl.Styles>
+    <Style Selector="Border#Banner"><Setter Property="Background" Value="#101736"/></Style>
+    <Style Selector="Window.art Border#Banner">
+      <Setter Property="Background" Value="#48141A35"/><Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="BorderBrush" Value="#42FFFFFF"/>
+    </Style>
+    <Style Selector="Button.profilePicker">
+      <Setter Property="Foreground" Value="White"/><Setter Property="Background" Value="#28FFFFFF"/>
+      <Setter Property="BorderBrush" Value="#55FFFFFF"/><Setter Property="Height" Value="42"/>
+      <Setter Property="CornerRadius" Value="11"/><Setter Property="Padding" Value="14,0"/>
+    </Style>
+    <Style Selector="Button.profilePicker:pointerover"><Setter Property="Background" Value="#4CFFFFFF"/></Style>
+    <Style Selector="Button.game">
+      <Setter Property="HorizontalAlignment" Value="Stretch"/>
+      <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="Padding" Value="0"/>
+      <Setter Property="Margin" Value="8,0,8,22"/>
+    </Style>
+    <Style Selector="Window.motion Button.game:pointerover">
+      <Setter Property="RenderTransform" Value="translateY(-3px)"/>
+    </Style>
+    <Style Selector="Button.game:pointerover TextBlock.gameTitle">
+      <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
+    </Style>
+    <Style Selector="Window.motion Button.game:pressed"><Setter Property="RenderTransform" Value="scale(0.97)"/></Style>
+    <Style Selector="Border.cover"><Setter Property="Height" Value="126"/></Style>
+    <Style Selector="Window.compact Border.cover"><Setter Property="Height" Value="140"/></Style>
+    <Style Selector="Window.narrow Border.cover"><Setter Property="Height" Value="110"/></Style>
+    <Style Selector="UniformGrid.covers"><Setter Property="Columns" Value="4"/></Style>
+    <Style Selector="Window.narrow UniformGrid.covers"><Setter Property="Columns" Value="3"/></Style>
+    <Style Selector="Button.shortcut">
+      <Setter Property="HorizontalAlignment" Value="Stretch"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+      <Setter Property="Background" Value="Transparent"/><Setter Property="Padding" Value="14,12"/>
+      <Setter Property="CornerRadius" Value="14"/><Setter Property="MinHeight" Value="76"/>
+    </Style>
+    <Style Selector="Button.shortcut:pointerover"><Setter Property="Background" Value="{DynamicResource Hover}"/></Style>
+    <Style Selector="Window.art Button.shortcut"><Setter Property="Background" Value="#5B0C1022"/></Style>
+    <Style Selector="Window.art Button.shortcut:pointerover"><Setter Property="Background" Value="#8B19213E"/></Style>
+  </UserControl.Styles>
+  <StackPanel>
+    <Border Name="Banner" CornerRadius="18" ClipToBounds="True" Height="188">
+      <Grid>
+        <Image Source="/Assets/Twilight.png" Stretch="UniformToFill" RenderOptions.BitmapInterpolationMode="HighQuality"
+               IsVisible="{Binding !Artwork}"/>
+        <StackPanel Margin="30,0" Spacing="22" VerticalAlignment="Center" HorizontalAlignment="Left">
+          <StackPanel Orientation="Horizontal" Spacing="12">
+            <Path Fill="White" Width="29" Height="29" VerticalAlignment="Center" Stretch="Uniform"
+                  Data="M7 0 L33 7 L26 33 L0 26 Z M14 12 L12 19 L19 21 L21 14 Z"/>
+            <TextBlock Text="Roblox Player" Foreground="White" FontSize="29" FontWeight="SemiBold" LetterSpacing="-0.9"/>
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <Button Name="Launch" Classes="launch" Command="{Binding LaunchCommand}" IsEnabled="{Binding CanLaunch}">
+              <StackPanel Orientation="Horizontal" Spacing="10">
+                <Path Fill="#1A1A26" Width="13" Height="15" VerticalAlignment="Center" Stretch="Uniform" Data="M1 2Q1 -1 4 1L15 7Q17 8 15 9L4 15Q1 17 1 14Z"/>
+                <TextBlock Text="{Binding LaunchLabel}" VerticalAlignment="Center"/>
+              </StackPanel>
+            </Button>
+            <Button Name="Picker" Classes="profilePicker" ToolTip.Tip="Choose launch profile" AutomationProperties.Name="Choose launch profile">
+              <StackPanel Orientation="Horizontal" Spacing="9">
+                <v:Glyph Kind="Layers" Classes="small"/>
+                <TextBlock Text="{Binding ActiveName}" MaxWidth="130" TextTrimming="CharacterEllipsis"/>
+                <v:Glyph Kind="Down" Classes="small"/>
+              </StackPanel>
+              <Button.Flyout>
+                <Flyout Placement="BottomEdgeAlignedLeft">
+                  <StackPanel Spacing="4">
+                    <ScrollViewer MaxHeight="230">
+                      <ItemsControl ItemsSource="{Binding Choices}">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="vm:ProfileChoice">
+                            <Button Classes="flat" Command="{Binding Select}" Click="HidePicker" HorizontalAlignment="Stretch"
+                                    HorizontalContentAlignment="Stretch" MinWidth="170">
+                              <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Text="{Binding Name}"/>
+                                <v:Glyph Grid.Column="1" Kind="Check" IsVisible="{Binding Selected}" Foreground="{DynamicResource Accent}"/>
+                              </Grid>
+                            </Button>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </ScrollViewer>
+                    <Border Classes="rule"/>
+                    <Button Classes="flat" Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:Section.Profiles}"
+                            Click="HidePicker" Content="Manage profiles"/>
+                  </StackPanel>
+                </Flyout>
+              </Button.Flyout>
+            </Button>
+          </StackPanel>
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <Grid Margin="0,20,0,0" ColumnDefinitions="*,*" ColumnSpacing="16">
+      <Button Classes="shortcut" Command="{Binding OpenCommand}" CommandParameter="{x:Static c:Destination.Website}"
+              ToolTip.Tip="View Continue on Roblox">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="13">
+          <Border Width="39" Height="39" CornerRadius="12" Background="{DynamicResource Active}">
+            <v:Glyph Kind="History" Foreground="{DynamicResource Accent}"/>
+          </Border>
+          <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+            <TextBlock Text="Recently played" FontWeight="SemiBold" FontSize="15"/>
+            <TextBlock Classes="sub" FontWeight="Normal" Text="{Binding HistoryHint}" IsVisible="{Binding !Browse.HasRecent}"/>
+            <TextBlock Classes="sub" FontWeight="Normal" Text="View full history on Roblox" IsVisible="{Binding Browse.HasRecent}"/>
+          </StackPanel>
+          <v:Glyph Grid.Column="2" Kind="External" Classes="small" Foreground="{DynamicResource Muted}"/>
+        </Grid>
+      </Button>
+      <Button Grid.Column="1" Classes="shortcut" Command="{Binding OpenCommand}" CommandParameter="{x:Static c:Destination.Friends}"
+              ToolTip.Tip="Friends and activity require a signed-in Roblox session">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="13">
+          <Border Width="39" Height="39" CornerRadius="12" Background="{DynamicResource Mint}">
+            <v:Glyph Kind="Friends" Foreground="{DynamicResource Teal}"/>
+          </Border>
+          <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+            <TextBlock Text="Friends" FontWeight="SemiBold" FontSize="15"/>
+            <TextBlock Classes="sub" FontWeight="Normal" Text="Sign in on Roblox for activity"/>
+          </StackPanel>
+          <v:Glyph Grid.Column="2" Kind="External" Classes="small" Foreground="{DynamicResource Muted}"/>
+        </Grid>
+      </Button>
+    </Grid>
+    <StackPanel IsVisible="{Binding Browse.HasRecent}" Spacing="12" Margin="0,22,0,0">
+      <TextBlock Classes="title" Text="Continue on this device"/>
+      <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+        <ItemsControl ItemsSource="{Binding Browse.Recent}">
+          <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="10"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:GameCard">
+              <Button Padding="6" CornerRadius="13" Command="{Binding Open}" Margin="0,0,0,8" ToolTip.Tip="{Binding Name}">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                  <Border Width="48" Height="48" CornerRadius="9" ClipToBounds="True" Background="{DynamicResource Active}">
+                    <Grid>
+                      <v:Glyph Kind="History" IsVisible="{Binding !HasArt}"/>
+                      <Image Stretch="UniformToFill" Source="{Binding Illustration}"/>
+                      <Image Stretch="UniformToFill" Source="{Binding Thumbnail}"/>
+                    </Grid>
+                  </Border>
+                  <TextBlock Text="{Binding Name}" VerticalAlignment="Center" MaxWidth="140" Margin="0,0,8,0" TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+              </Button>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+    </StackPanel>
+
+    <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,18,0,13">
+      <TextBlock Classes="title" Text="Discover" FontSize="21" LetterSpacing="-0.4"/>
+      <StackPanel Orientation="Horizontal" Spacing="7" Grid.Column="1" VerticalAlignment="Center">
+        <TextBlock Classes="sub" VerticalAlignment="Center" FontSize="12" IsVisible="{Binding Browse.Offline}" Text="Offline picks"
+                   ToolTip.Tip="Live data is unavailable. Showing the built-in collection."/>
+        <TextBlock Classes="sub" VerticalAlignment="Center" FontSize="12" IsVisible="{Binding Browse.Loading}" Text="Updating…"/>
+        <Button Classes="icon" Command="{Binding Browse.RefreshCommand}" IsEnabled="{Binding !Browse.Loading}"
+                ToolTip.Tip="Refresh game details" AutomationProperties.Name="Refresh games">
+          <v:Glyph Kind="Refresh" Classes="small"/>
+        </Button>
+      </StackPanel>
+      <Button Grid.Column="2" Classes="link" Command="{Binding OpenCommand}" CommandParameter="{x:Static c:Destination.Charts}">
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <TextBlock Text="Roblox charts"/><v:Glyph Classes="small" Kind="External"/>
+        </StackPanel>
+      </Button>
+    </Grid>
+    <ItemsControl ItemsSource="{Binding Browse.VisibleGames}" Margin="-8,0">
+      <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Classes="covers"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="vm:GameCard">
+          <Button Classes="game" Command="{Binding Open}" ToolTip.Tip="{Binding Name, StringFormat='Open {0} on Roblox'}">
+            <StackPanel>
+              <Border Classes="cover" CornerRadius="14" ClipToBounds="True" Background="{DynamicResource Sidebar}">
+                <Grid>
+                  <Image Source="{Binding Illustration}" Stretch="UniformToFill" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                  <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                </Grid>
+              </Border>
+              <TextBlock Classes="gameTitle" Margin="2,10,2,4" FontSize="15" FontWeight="SemiBold" Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+              <TextBlock Margin="2,0" FontSize="13" Foreground="{DynamicResource Secondary}" FontWeight="Normal" Text="{Binding Detail}" TextTrimming="CharacterEllipsis"/>
+            </StackPanel>
+          </Button>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+    <Button HorizontalAlignment="Center" Content="Show more games" Command="{Binding Browse.MoreCommand}"
+            IsEnabled="{Binding !Browse.Loading}" IsVisible="{Binding Browse.HasMore}"/>
+  </StackPanel>
+</UserControl>

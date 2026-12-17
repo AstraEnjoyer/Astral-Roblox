@@ -1,0 +1,34 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:v="using:Astral.Desktop.Views" xmlns:vm="using:Astral.Desktop.ViewModels" xmlns:c="using:Astral.Core"
+             x:Class="Astral.Desktop.Views.GraphicsOptions" x:DataType="vm:MainViewModel">
+  <Border Classes="group" Padding="20,2">
+    <StackPanel>
+      <Grid Classes="row" ColumnDefinitions="*,Auto">
+        <StackPanel><v:Glyph Kind="Monitor"/><TextBlock Text="Graphics renderer"/></StackPanel>
+        <ComboBox Grid.Column="1" ItemsSource="{Binding Renderers}" SelectedIndex="{Binding RendererIndex, Mode=TwoWay}" AutomationProperties.Name="Graphics renderer"/>
+      </Grid>
+      <Border Classes="rule"/>
+      <Grid Classes="row" ColumnDefinitions="*,Auto">
+        <StackPanel><v:Glyph Kind="Box"/><TextBlock Text="Texture quality"/></StackPanel>
+        <ComboBox Grid.Column="1" ItemsSource="{Binding Textures}" SelectedIndex="{Binding TextureIndex, Mode=TwoWay}" AutomationProperties.Name="Texture quality"/>
+      </Grid>
+      <Border Classes="rule"/>
+      <StackPanel IsVisible="{Binding GraphicsPage}">
+        <Grid Classes="row" ColumnDefinitions="*,Auto">
+          <StackPanel><v:Glyph Kind="Layers"/><TextBlock Text="Anti-aliasing"/></StackPanel>
+          <ComboBox Grid.Column="1" ItemsSource="{Binding AntialiasingModes}" SelectedIndex="{Binding AntialiasingIndex, Mode=TwoWay}" AutomationProperties.Name="Anti-aliasing"/>
+        </Grid>
+        <Border Classes="rule"/>
+        <Grid Classes="row" ColumnDefinitions="*,Auto">
+          <TextBlock Text="Use gray sky"/>
+          <ToggleSwitch Grid.Column="1" IsChecked="{Binding GraySky, Mode=TwoWay}" AutomationProperties.Name="Use gray sky"/>
+        </Grid>
+        <Border Classes="rule"/>
+        <Grid Classes="row" ColumnDefinitions="*,Auto">
+          <TextBlock Text="Hide terrain grass"/>
+          <ToggleSwitch Grid.Column="1" IsChecked="{Binding HideGrass, Mode=TwoWay}" AutomationProperties.Name="Hide terrain grass"/>
+        </Grid>
+      </StackPanel>
+    </StackPanel>
+  </Border>
+</UserControl>

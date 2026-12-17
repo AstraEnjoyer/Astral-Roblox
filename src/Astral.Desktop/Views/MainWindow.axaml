@@ -1,0 +1,220 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:v="using:Astral.Desktop.Views" xmlns:vm="using:Astral.Desktop.ViewModels" xmlns:c="using:Astral.Core"
+        x:Class="Astral.Desktop.Views.MainWindow" x:DataType="vm:MainViewModel"
+        Width="1180" Height="820" SystemDecorations="BorderOnly" MinWidth="720" MinHeight="590" Title="Astral" Icon="/Assets/Astral.ico"
+        WindowStartupLocation="CenterScreen" Classes.motion="{Binding !ReducedMotion}" Classes.art="{Binding Artwork}">
+  <Window.Styles>
+    <Style Selector="Border#Sidebar">
+      <Setter Property="Width" Value="232"/>
+    </Style>
+    <Style Selector="Window.motion Border#Sidebar">
+      <Setter Property="Transitions">
+        <Transitions><DoubleTransition Property="Width" Duration="0:0:0.22" Easing="CubicEaseOut"/></Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="Window.compact Border#Sidebar"><Setter Property="Width" Value="74"/></Style>
+    <Style Selector="Window.compact TextBlock.wide, Window.compact StackPanel.wide, Window.compact v|Glyph.wide"><Setter Property="IsVisible" Value="False"/></Style>
+    <Style Selector="Window.compact Button.nav"><Setter Property="HorizontalContentAlignment" Value="Center"/></Style>
+    <Style Selector="Grid#Navigation"><Setter Property="Margin" Value="14,0"/></Style>
+    <Style Selector="Window.compact Grid#Navigation"><Setter Property="Margin" Value="13,0"/></Style>
+    <Style Selector="Window.compact Grid#Brand"><Setter Property="Margin" Value="0"/></Style>
+    <Style Selector="Window.compact StackPanel#Signature"><Setter Property="IsVisible" Value="False"/></Style>
+    <Style Selector="Window.small Button#Collapse"><Setter Property="IsVisible" Value="False"/></Style>
+    <Style Selector="Window.compact Button#Find"><Setter Property="IsVisible" Value="False"/></Style>
+    <Style Selector="Window.small Button#Find"><Setter Property="IsVisible" Value="True"/></Style>
+    <Style Selector="StackPanel#Actions"><Setter Property="HorizontalAlignment" Value="Right"/></Style>
+    <Style Selector="Window.compact StackPanel#Actions"><Setter Property="HorizontalAlignment" Value="Center"/></Style>
+    <Style Selector="Window.folded Button#FindCompact"><Setter Property="IsVisible" Value="True"/></Style>
+    <Style Selector="Button#FindCompact"><Setter Property="IsVisible" Value="False"/></Style>
+    <Style Selector="Grid#ContentArea, Grid#TopBar"><Setter Property="Margin" Value="34,0"/></Style>
+    <Style Selector="Window.compact Grid#ContentArea, Window.compact Grid#TopBar"><Setter Property="Margin" Value="24,0"/></Style>
+    <Style Selector="Window.art TextBlock.title, Window.art TextBlock.gameTitle, Window.art TextBlock#Heading">
+      <Setter Property="Effect"><DropShadowEffect Color="#B0000000" BlurRadius="4" OffsetX="0" OffsetY="1"/></Setter>
+    </Style>
+    <Style Selector="Window.art Border.group"><Setter Property="Background" Value="#76101426"/></Style>
+    <Style Selector="Window.art Button.profile.chosen"><Setter Property="Background" Value="#BF20243C"/></Style>
+    <Style Selector="Button.launch">
+      <Setter Property="Background" Value="White"/><Setter Property="Foreground" Value="#191929"/>
+      <Setter Property="Height" Value="42"/><Setter Property="Padding" Value="19,0"/>
+      <Setter Property="BorderThickness" Value="0"/><Setter Property="CornerRadius" Value="11"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+    </Style>
+    <Style Selector="Window.motion Button.launch:pointerover">
+      <Setter Property="RenderTransform" Value="translateY(-2px)"/>
+    </Style>
+    <Style Selector="Button.launch:pointerover"><Setter Property="Background" Value="#EEEFF7"/></Style>
+    <Style Selector="Button.launch:pressed"><Setter Property="RenderTransform" Value="scale(0.96)"/></Style>
+    <Style Selector="Button.caption">
+      <Setter Property="Height" Value="34"/><Setter Property="Width" Value="34"/>
+      <Setter Property="CornerRadius" Value="11"/>
+    </Style>
+    <Style Selector="Button.exit:pointerover"><Setter Property="Background" Value="#DC3545"/><Setter Property="Foreground" Value="White"/></Style>
+    <Style Selector="Button.caption v|Glyph, v|Glyph.small"><Setter Property="Height" Value="16"/><Setter Property="Width" Value="16"/></Style>
+  </Window.Styles>
+  <Grid ColumnDefinitions="Auto,*">
+    <Grid Grid.ColumnSpan="2" IsVisible="{Binding Artwork}" IsHitTestVisible="False">
+      <Image Source="/Assets/Twilight.png" Stretch="UniformToFill" HorizontalAlignment="Stretch" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+      <Border Background="#93101830"/>
+    </Grid>
+    <Border Name="Sidebar" Background="{DynamicResource Rail}" BorderThickness="0,0,1,0"
+            BorderBrush="{DynamicResource Line}" ClipToBounds="True"/>
+    <Grid RowDefinitions="78,*,Auto" Name="Navigation" ClipToBounds="True">
+      <Grid Name="Brand" Background="Transparent" PointerPressed="DragWindow">
+        <StackPanel Name="Signature" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="4,0,0,0">
+          <Border Width="34" Height="36" Background="{DynamicResource Accent}">
+            <Border.OpacityMask><ImageBrush Source="/Assets/Planet.png" Stretch="Uniform"/></Border.OpacityMask>
+          </Border>
+          <TextBlock Text="Astral" FontSize="22" FontWeight="Bold" LetterSpacing="-0.8" VerticalAlignment="Center"/>
+        </StackPanel>
+        <StackPanel Name="Actions" Orientation="Horizontal" Spacing="2">
+          <Button Name="Collapse" Classes="icon" ToolTip.Tip="Toggle sidebar" Click="ToggleSidebar" AutomationProperties.Name="Toggle sidebar">
+            <v:Glyph Kind="Panel" Width="18" Height="18"/>
+          </Button>
+          <Button Name="Find" Classes="icon" ToolTip.Tip="Search Astral  ·  Ctrl+K" Command="{Binding Search.ShowCommand}" AutomationProperties.Name="Search">
+            <v:Glyph Kind="Search"/>
+          </Button>
+        </StackPanel>
+      </Grid>
+      <StackPanel Grid.Row="1" Spacing="4">
+        <Button Classes="nav" ToolTip.Tip="Home" Classes.current="{Binding Home}"
+                Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:Section.Home}">
+          <Grid ColumnDefinitions="Auto,*,Auto">
+            <v:Glyph Kind="Home"/>
+            <TextBlock Classes="wide" Grid.Column="1" Margin="13,0,0,0" Text="Home"/>
+          </Grid>
+        </Button>
+        <Button Classes="nav" ToolTip.Tip="Profiles" Classes.current="{Binding Profiles}"
+                Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:Section.Profiles}">
+          <Grid ColumnDefinitions="Auto,*,Auto">
+            <v:Glyph Kind="Layers"/>
+            <TextBlock Classes="wide" Grid.Column="1" Margin="13,0,0,0" Text="Profiles"/>
+          </Grid>
+        </Button>
+        <Button Classes="nav" ToolTip.Tip="Graphics" Classes.current="{Binding GraphicsPage}"
+                Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:Section.Graphics}">
+          <Grid ColumnDefinitions="Auto,*,Auto">
+            <v:Glyph Kind="Monitor"/>
+            <TextBlock Classes="wide" Grid.Column="1" Margin="13,0,0,0" Text="Graphics"/>
+          </Grid>
+        </Button>
+        <Button Classes="nav" ToolTip.Tip="Activity" Classes.current="{Binding Activity}"
+                Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:Section.Activity}">
+          <Grid ColumnDefinitions="Auto,*,Auto">
+            <v:Glyph Kind="History"/>
+            <TextBlock Classes="wide" Grid.Column="1" Margin="13,0,0,0" Text="Activity"/>
+          </Grid>
+        </Button>
+
+        <Border Classes="rule" Margin="10,18"/>
+        <TextBlock Classes="wide" Text="Roblox" Foreground="{DynamicResource Muted}" FontSize="12" FontWeight="SemiBold" Margin="13,0,0,6"/>
+        <Button Classes="nav" ToolTip.Tip="Roblox website"
+                Command="{Binding OpenCommand}" CommandParameter="{x:Static c:Destination.Website}">
+          <Grid ColumnDefinitions="Auto,*,Auto">
+            <v:Glyph Kind="Globe"/>
+            <TextBlock Classes="wide" Grid.Column="1" Margin="13,0,0,0" Text="Roblox website"/>
+            <v:Glyph Kind="External" Classes="wide small" Grid.Column="2" Foreground="{DynamicResource Muted}"/>
+          </Grid>
+        </Button>
+        <Button Classes="nav" ToolTip.Tip="Server status"
+                Command="{Binding OpenCommand}" CommandParameter="{x:Static c:Destination.Status}">
+          <Grid ColumnDefinitions="Auto,*,Auto">
+            <v:Glyph Kind="Pulse"/>
+            <TextBlock Classes="wide" Grid.Column="1" Margin="13,0,0,0" Text="Server status"/>
+            <v:Glyph Kind="External" Classes="wide small" Grid.Column="2" Foreground="{DynamicResource Muted}"/>
+          </Grid>
+        </Button>
+
+      </StackPanel>
+      <StackPanel Grid.Row="2" Spacing="4" Margin="0,0,0,20">
+        <Button Classes="nav" ToolTip.Tip="Settings" Classes.current="{Binding Settings}"
+                Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:Section.Settings}">
+          <Grid ColumnDefinitions="Auto,*,Auto">
+            <v:Glyph Kind="Settings"/>
+            <TextBlock Classes="wide" Grid.Column="1" Margin="13,0,0,0" Text="Settings"/>
+          </Grid>
+        </Button>
+        <Button Classes="nav" ToolTip.Tip="About Astral" Classes.current="{Binding About}"
+                Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:Section.About}">
+          <Grid ColumnDefinitions="Auto,*,Auto">
+            <v:Glyph Kind="Info"/>
+            <TextBlock Classes="wide" Grid.Column="1" Margin="13,0,0,0" Text="About Astral"/>
+          </Grid>
+        </Button>
+      </StackPanel>
+    </Grid>
+
+    <Grid Grid.Column="1" RowDefinitions="78,*">
+      <Border Background="Transparent" PointerPressed="DragWindow">
+        <Grid Name="TopBar" ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto">
+          <Button Name="FindCompact" Classes="icon" Margin="-8,0,10,0" Command="{Binding Search.ShowCommand}"
+                  ToolTip.Tip="Search Astral  ·  Ctrl+K" AutomationProperties.Name="Search">
+            <v:Glyph Kind="Search"/>
+          </Button>
+          <TextBlock Grid.Column="1" Name="Heading" Text="{Binding Page}" FontSize="26" FontWeight="SemiBold"
+                     LetterSpacing="-0.8" VerticalAlignment="Center"/>
+          <Button Grid.Column="2" Classes="flat" ToolTip.Tip="{Binding PlayerDetail}" Command="{Binding RefreshCommand}"
+                  AutomationProperties.Name="Refresh Player detection" IsEnabled="{Binding !Busy}">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Grid>
+                <Ellipse Width="8" Height="8" Fill="{DynamicResource Muted}"/>
+                <Ellipse Width="8" Height="8" Fill="{DynamicResource SolidAccent}" IsVisible="{Binding Installed}"/>
+                <Ellipse Width="8" Height="8" Fill="#23BC81" IsVisible="{Binding Running}"/>
+              </Grid>
+              <TextBlock Text="{Binding TopStatus}" FontSize="13" Foreground="{DynamicResource Secondary}"/>
+            </StackPanel>
+          </Button>
+          <Button Grid.Column="3" Classes="icon" IsVisible="{Binding !Artwork}" Command="{Binding ToggleThemeCommand}"
+                  ToolTip.Tip="Switch theme" AutomationProperties.Name="Switch theme" Margin="7,0,0,0">
+            <Grid><v:Glyph Kind="Moon" IsVisible="{Binding !Dark}"/><v:Glyph Kind="Sun" IsVisible="{Binding Dark}"/></Grid>
+          </Button>
+          <Border Grid.Column="4" Width="1" Height="20" Margin="14,0" Background="{DynamicResource Line}"/>
+          <StackPanel Grid.Column="5" Margin="0,0,-9,0" Orientation="Horizontal" Spacing="3">
+            <Button Classes="icon caption" Click="MinimizeWindow" ToolTip.Tip="Minimize" AutomationProperties.Name="Minimize"><v:Glyph Kind="Dash"/></Button>
+            <Button Classes="icon caption" Click="MaximizeWindow" ToolTip.Tip="Maximize or restore" AutomationProperties.Name="Maximize or restore"><v:Glyph Name="SizeIcon" Kind="Square"/></Button>
+            <Button Classes="icon caption exit" Click="CloseWindow" ToolTip.Tip="Close" AutomationProperties.Name="Close"><v:Glyph Kind="Close"/></Button>
+          </StackPanel>
+        </Grid>
+      </Border>
+      <ProgressBar Grid.Row="1" Height="3" VerticalAlignment="Top" ZIndex="3" IsVisible="{Binding Busy}" IsIndeterminate="{Binding Busy}"/>
+      <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" Name="Scroll">
+        <Grid Name="ContentArea" MaxWidth="1120">
+          <Grid Name="Pages" Margin="0,0,0,30" VerticalAlignment="Top">
+            <v:HomePage IsVisible="{Binding Home}"/>
+            <v:ProfilePage IsVisible="{Binding Profiles}"/>
+            <StackPanel IsVisible="{Binding GraphicsPage}" Spacing="18">
+              <TextBlock Classes="title" Text="{Binding ActiveName, StringFormat='{}Profile · {0}'}"/>
+              <TextBlock Classes="sub" Text="Changes save automatically and apply on the next Windows launch through Astral. Roblox may ignore unsupported options."/>
+              <v:GraphicsOptions/>
+              <Button Content="Reset profile to defaults" Command="{Binding ResetGraphicsCommand}"/>
+            </StackPanel>
+            <v:PreferencesPage IsVisible="{Binding Settings}"/>
+            <v:ActivityPage IsVisible="{Binding Activity}"/>
+            <StackPanel IsVisible="{Binding About}" Spacing="18">
+              <Border CornerRadius="18" ClipToBounds="True" Height="200">
+                <Grid>
+                  <Image Source="/Assets/Twilight.png" Stretch="UniformToFill"/>
+                  <StackPanel Margin="32,0" Spacing="8" VerticalAlignment="Center">
+                    <TextBlock Foreground="White" FontSize="34" FontWeight="Bold" Text="Astral"/>
+                    <TextBlock Foreground="White" Text="Version 0.2.0"/>
+                  </StackPanel>
+                </Grid>
+              </Border>
+              <TextBlock Classes="title" Text="An independent launcher for Roblox"/>
+              <TextBlock Classes="sub" Text="Astral manages local graphics profiles for the Windows desktop Player. Roblox handles installation, updates and sign-in."/>
+              <TextBlock Classes="sub" Text="Built with .NET and Avalonia. Licensed under Apache 2.0. Astral is not affiliated with Roblox Corporation."/>
+            </StackPanel>
+          </Grid>
+        </Grid>
+      </ScrollViewer>
+      <Border Grid.Row="1" IsVisible="{Binding HasNotice}" Margin="24" Padding="16,6,6,6" CornerRadius="12"
+              Background="{DynamicResource Ink}" MaxWidth="560" VerticalAlignment="Bottom" HorizontalAlignment="Center">
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock VerticalAlignment="Center" Text="{Binding Notice}" TextWrapping="Wrap" Foreground="{DynamicResource Surface}"/>
+          <Button Grid.Column="1" Classes="flat" Foreground="{DynamicResource Surface}" Margin="10,0,0,0"
+                  AutomationProperties.Name="Dismiss" Command="{Binding DismissCommand}"><v:Glyph Kind="Close" Classes="small"/></Button>
+        </Grid>
+      </Border>
+    </Grid>
+    <v:SearchPanel Grid.ColumnSpan="2" Name="Spotlight" DataContext="{Binding Search}" IsVisible="{Binding IsOpen}"/>
+  </Grid>
+</Window>

@@ -1,0 +1,81 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:v="using:Astral.Desktop.Views" xmlns:vm="using:Astral.Desktop.ViewModels" xmlns:c="using:Astral.Core"
+             x:Class="Astral.Desktop.Views.PreferencesPage" x:DataType="vm:MainViewModel">
+  <UserControl.Styles>
+    <Style Selector="Button.colour">
+      <Setter Property="Width" Value="34"/><Setter Property="Height" Value="34"/>
+      <Setter Property="CornerRadius" Value="17"/><Setter Property="Padding" Value="3"/>
+      <Setter Property="BorderThickness" Value="2"/><Setter Property="BorderBrush" Value="Transparent"/>
+      <Setter Property="Background" Value="Transparent"/>
+    </Style>
+    <Style Selector="Button.colour.selected"><Setter Property="BorderBrush" Value="{DynamicResource Accent}"/></Style>
+    <Style Selector="Button.colour:pointerover"><Setter Property="Background" Value="{DynamicResource Hover}"/></Style>
+  </UserControl.Styles>
+  <StackPanel Spacing="16">
+    <TextBlock Classes="title" Text="Appearance"/>
+    <Border Classes="group" Padding="20,2">
+      <StackPanel>
+        <Grid Classes="row" ColumnDefinitions="*,Auto">
+          <TextBlock Text="Theme"/>
+          <ComboBox Grid.Column="1" IsEnabled="{Binding !Artwork}" ItemsSource="{Binding Themes}" SelectedIndex="{Binding ThemeIndex, Mode=TwoWay}" AutomationProperties.Name="Theme"/>
+        </Grid>
+        <Border Classes="rule"/>
+        <Grid Classes="row" ColumnDefinitions="*,Auto">
+          <TextBlock Text="Highlight colour"/>
+          <ItemsControl Grid.Column="1" ItemsSource="{Binding Colours}" AutomationProperties.Name="Highlight colour">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="4"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:HighlightChoice">
+                <Button Classes="colour" Classes.selected="{Binding Selected}" Command="{Binding Choose}"
+                        AutomationProperties.Name="{Binding Value}" ToolTip.Tip="{Binding Value}">
+                  <Border Width="24" Height="24" CornerRadius="12" Background="{Binding Colour}">
+                    <v:Glyph Kind="Check" Width="15" Height="15" IsVisible="{Binding Selected}" Foreground="White"/>
+                  </Border>
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </Grid>
+        <Border Classes="rule"/>
+        <Grid Classes="row" ColumnDefinitions="*,Auto" MinHeight="74">
+          <Grid RowDefinitions="Auto,Auto" VerticalAlignment="Center" RowSpacing="4">
+            <TextBlock Text="Background artwork"/>
+            <TextBlock Classes="sub" Grid.Row="1" Text="Use the twilight landscape with a dark theme throughout Astral."/>
+          </Grid>
+          <ToggleSwitch Grid.Column="1" IsChecked="{Binding Artwork, Mode=TwoWay}" AutomationProperties.Name="Background artwork"/>
+        </Grid>
+        <Border Classes="rule"/>
+        <Grid Classes="row" ColumnDefinitions="*,Auto">
+          <TextBlock Text="Reduce motion"/>
+          <ToggleSwitch Grid.Column="1" IsChecked="{Binding ReducedMotion, Mode=TwoWay}" AutomationProperties.Name="Reduce motion"/>
+        </Grid>
+      </StackPanel>
+    </Border>
+    <TextBlock Classes="title" Text="Roblox Player" Margin="0,10,0,0"/>
+    <Border Classes="group" Padding="20,2">
+      <StackPanel>
+        <Grid Classes="row" ColumnDefinitions="*,Auto">
+          <TextBlock Text="Minimize Astral on launch"/>
+          <ToggleSwitch Grid.Column="1" IsChecked="{Binding Minimize, Mode=TwoWay}" AutomationProperties.Name="Minimize on launch"/>
+        </Grid>
+        <Border Classes="rule"/>
+        <StackPanel Margin="0,16" Spacing="10">
+          <TextBlock Text="{Binding PlayerStatus}" FontWeight="SemiBold"/>
+          <TextBlock Classes="sub" Text="{Binding PlayerDetail}"/>
+          <TextBlock Classes="sub" IsVisible="{Binding Supported}" Text="Run the official installer to install or update Player, or use Get Roblox to visit the download page."/>
+          <WrapPanel IsEnabled="{Binding !Busy}">
+            <Button Content="Refresh" Command="{Binding RefreshCommand}" Margin="0,4,8,0"/>
+            <Button Content="Check for updates" Command="{Binding CheckVersionCommand}" IsVisible="{Binding Installed}" Margin="0,4,8,0"/>
+            <Button Content="Run installer" Command="{Binding InstallCommand}" IsVisible="{Binding Supported}" Margin="0,4,8,0"/>
+            <Button Content="Get Roblox" Command="{Binding OpenCommand}" CommandParameter="{x:Static c:Destination.Download}" Margin="0,4,8,0"/>
+          </WrapPanel>
+        </StackPanel>
+        <StackPanel IsVisible="{Binding Installed}" Spacing="12" Margin="0,0,0,16">
+          <Border Classes="rule"/>
+          <TextBlock Classes="sub" Text="Undo Astral’s graphics overrides for this Player version. Your selected profile will apply again on the next launch."/>
+          <Button Content="Restore Roblox settings" Command="{Binding RestoreCommand}" IsEnabled="{Binding !Busy}"/>
+        </StackPanel>
+      </StackPanel>
+    </Border>
+  </StackPanel>
+</UserControl>

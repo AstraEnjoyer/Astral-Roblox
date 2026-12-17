@@ -1,0 +1,175 @@
+<Application xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:v="using:Astral.Desktop.Views" x:Class="Astral.Desktop.App">
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+          <SolidColorBrush x:Key="Surface">#FFFFFF</SolidColorBrush>
+          <SolidColorBrush x:Key="Sidebar">#F7F7F9</SolidColorBrush>
+          <SolidColorBrush x:Key="Ink">#191A21</SolidColorBrush>
+          <SolidColorBrush x:Key="Secondary">#626570</SolidColorBrush>
+          <SolidColorBrush x:Key="Muted">#797D89</SolidColorBrush>
+          <SolidColorBrush x:Key="Line">#E4E5EB</SolidColorBrush>
+          <SolidColorBrush x:Key="Hover">#EDEEF2</SolidColorBrush>
+          <SolidColorBrush x:Key="Active">#EDEAFF</SolidColorBrush>
+          <SolidColorBrush x:Key="Selected">#F8F7FF</SolidColorBrush>
+          <SolidColorBrush x:Key="Accent">#634BDC</SolidColorBrush>
+          <SolidColorBrush x:Key="Ring">#CACCD5</SolidColorBrush>
+          <SolidColorBrush x:Key="Peach">#FFF3E2</SolidColorBrush>
+          <SolidColorBrush x:Key="Mint">#DDF7F3</SolidColorBrush>
+          <SolidColorBrush x:Key="Orange">#CF7707</SolidColorBrush>
+          <SolidColorBrush x:Key="Teal">#088A7D</SolidColorBrush>
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+          <SolidColorBrush x:Key="Surface">#1D1E23</SolidColorBrush>
+          <SolidColorBrush x:Key="Sidebar">#16171B</SolidColorBrush>
+          <SolidColorBrush x:Key="Ink">#F5F5F8</SolidColorBrush>
+          <SolidColorBrush x:Key="Secondary">#B5B5C1</SolidColorBrush>
+          <SolidColorBrush x:Key="Muted">#A5A6B2</SolidColorBrush>
+          <SolidColorBrush x:Key="Line">#36373F</SolidColorBrush>
+          <SolidColorBrush x:Key="Hover">#303137</SolidColorBrush>
+          <SolidColorBrush x:Key="Active">#353052</SolidColorBrush>
+          <SolidColorBrush x:Key="Selected">#29263D</SolidColorBrush>
+          <SolidColorBrush x:Key="Accent">#B2A3FF</SolidColorBrush>
+          <SolidColorBrush x:Key="Ring">#555663</SolidColorBrush>
+          <SolidColorBrush x:Key="Peach">#493629</SolidColorBrush>
+          <SolidColorBrush x:Key="Mint">#193F3C</SolidColorBrush>
+          <SolidColorBrush x:Key="Orange">#FFC069</SolidColorBrush>
+          <SolidColorBrush x:Key="Teal">#67E2CB</SolidColorBrush>
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+      <Color x:Key="SystemAccentColor">#7258E9</Color>
+    </ResourceDictionary>
+  </Application.Resources>
+  <Application.Styles>
+    <FluentTheme/>
+    <Style Selector="Window">
+      <Setter Property="FontFamily" Value="avares://Avalonia.Fonts.Inter/Assets#Inter"/>
+      <Setter Property="FontSize" Value="14"/>
+      <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+      <Setter Property="Background" Value="{DynamicResource Surface}"/>
+    </Style>
+    <Style Selector="v|Glyph">
+      <Setter Property="Width" Value="20"/><Setter Property="Height" Value="20"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="TextBlock.title">
+      <Setter Property="FontSize" Value="18"/><Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="TextBlock.sub">
+      <Setter Property="FontSize" Value="13"/><Setter Property="Foreground" Value="{DynamicResource Secondary}"/>
+      <Setter Property="TextWrapping" Value="Wrap"/>
+    </Style>
+    <Style Selector="Border.group">
+      <Setter Property="BorderThickness" Value="1"/><Setter Property="BorderBrush" Value="{DynamicResource Line}"/>
+      <Setter Property="CornerRadius" Value="15"/>
+    </Style>
+    <Style Selector="Border.rule">
+      <Setter Property="Height" Value="1"/><Setter Property="Background" Value="{DynamicResource Line}"/>
+    </Style>
+    <Style Selector="Grid.row">
+      <Setter Property="MinHeight" Value="60"/>
+    </Style>
+    <Style Selector="Grid.row > TextBlock, Grid.row > StackPanel">
+      <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="Grid.row > StackPanel">
+      <Setter Property="Spacing" Value="12"/><Setter Property="Orientation" Value="Horizontal"/>
+    </Style>
+    <Style Selector="Grid.row > StackPanel > TextBlock">
+      <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="Grid.row > StackPanel > v|Glyph">
+      <Setter Property="Foreground" Value="{DynamicResource Secondary}"/>
+    </Style>
+    <Style Selector="ComboBox">
+      <Setter Property="Width" Value="146"/><Setter Property="CornerRadius" Value="8"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource Line}"/>
+      <Setter Property="VerticalAlignment" Value="Center"/><Setter Property="FontSize" Value="13"/>
+      <Setter Property="Background" Value="{DynamicResource Sidebar}"/>
+    </Style>
+    <Style Selector="ToggleSwitch">
+      <Setter Property="OnContent" Value="{x:Null}"/><Setter Property="OffContent" Value="{x:Null}"/>
+      <Setter Property="VerticalAlignment" Value="Center"/><Setter Property="MinWidth" Value="0"/>
+      <Setter Property="Width" Value="40"/><Setter Property="HorizontalAlignment" Value="Right"/>
+    </Style>
+    <Style Selector="Button">
+      <Setter Property="HorizontalContentAlignment" Value="Center"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+      <Setter Property="CornerRadius" Value="9"/>
+      <Setter Property="Padding" Value="14,8"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FontWeight" Value="Medium"/>
+      <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+      <Setter Property="Background" Value="{DynamicResource Sidebar}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource Line}"/>
+      <Setter Property="Template">
+        <ControlTemplate>
+          <ContentPresenter Name="ButtonSurface" Content="{TemplateBinding Content}"
+            ContentTemplate="{TemplateBinding ContentTemplate}" Background="{TemplateBinding Background}"
+            BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+            Padding="{TemplateBinding Padding}" CornerRadius="{TemplateBinding CornerRadius}"
+            HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+            VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"/>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="Window.motion Button">
+      <Setter Property="Transitions">
+        <Transitions>
+          <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.13" Easing="CubicEaseOut"/>
+          <BrushTransition Property="Background" Duration="0:0:0.14"/>
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="Button.flat, Button.icon, Button.link, Button.nav">
+      <Setter Property="Background" Value="Transparent"/><Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="Padding" Value="8"/>
+    </Style>
+    <Style Selector="Button.icon">
+      <Setter Property="Width" Value="34"/><Setter Property="Height" Value="34"/>
+      <Setter Property="Padding" Value="6"/><Setter Property="CornerRadius" Value="11"/>
+      <Setter Property="Foreground" Value="{DynamicResource Secondary}"/></Style>
+    <Style Selector="Button.icon">
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Grid Background="Transparent">
+            <Path Fill="{TemplateBinding Background}" Stretch="Fill"
+                  Data="M17 0 C31 0 34 3 34 17 C34 31 31 34 17 34 C3 34 0 31 0 17 C0 3 3 0 17 0Z"/>
+            <ContentPresenter Content="{TemplateBinding Content}" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
+          </Grid>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="Window.motion Button.icon:pressed"><Setter Property="RenderTransform" Value="scale(0.90)"/></Style>
+    <Style Selector="Button.nav">
+      <Setter Property="HorizontalAlignment" Value="Stretch"/>
+      <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+      <Setter Property="Height" Value="43"/><Setter Property="Padding" Value="13,0"/>
+      <Setter Property="FontSize" Value="14"/>
+    </Style>
+    <Style Selector="Button.nav TextBlock"><Setter Property="VerticalAlignment" Value="Center"/></Style>
+    <Style Selector="Button.link">
+      <Setter Property="FontSize" Value="13"/><Setter Property="Foreground" Value="{DynamicResource Secondary}"/>
+      <Setter Property="Margin" Value="0,0,-8,0"/>
+    </Style>
+    <Style Selector="Button:pointerover">
+      <Setter Property="Background" Value="{DynamicResource Hover}"/>
+    </Style>
+    <Style Selector="Button.nav.current">
+      <Setter Property="Background" Value="{DynamicResource Active}"/>
+      <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+    </Style>
+    <Style Selector="Button.primary">
+      <Setter Property="Background" Value="{DynamicResource Ink}"/>
+      <Setter Property="Foreground" Value="{DynamicResource Surface}"/>
+      <Setter Property="BorderThickness" Value="0"/>
+    </Style>
+    <Style Selector="Button.primary:pointerover"><Setter Property="Opacity" Value="0.85"/></Style>
+    <Style Selector="Window.motion Button:pressed"><Setter Property="RenderTransform" Value="scale(0.96)"/></Style>
+    <Style Selector="Button:disabled"><Setter Property="Opacity" Value="0.5"/></Style>
+  </Application.Styles>
+</Application>
