@@ -129,14 +129,13 @@
     </Style>
     <Style Selector="Button.icon">
       <Setter Property="Width" Value="34"/><Setter Property="Height" Value="34"/>
-      <Setter Property="Padding" Value="6"/><Setter Property="CornerRadius" Value="11"/>
+      <Setter Property="Padding" Value="6"/><Setter Property="CornerRadius" Value="17"/>
       <Setter Property="Foreground" Value="{DynamicResource Secondary}"/></Style>
     <Style Selector="Button.icon">
       <Setter Property="Template">
         <ControlTemplate>
           <Grid Background="Transparent">
-            <Path Fill="{TemplateBinding Background}" Stretch="Fill"
-                  Data="M17 0 C31 0 34 3 34 17 C34 31 31 34 17 34 C3 34 0 31 0 17 C0 3 3 0 17 0Z"/>
+            <Ellipse Name="HoverLayer" Fill="{DynamicResource Hover}"/>
             <ContentPresenter Content="{TemplateBinding Content}" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
           </Grid>
         </ControlTemplate>
@@ -155,20 +154,22 @@
       <Setter Property="Template">
         <ControlTemplate>
           <Grid Background="Transparent">
-            <Border Background="{TemplateBinding Background}" CornerRadius="10"/>
-            <Border Name="HoverLayer" Background="{DynamicResource Hover}" CornerRadius="10"/>
+            <Grid Width="38" Height="38" HorizontalAlignment="Left" Margin="4,0,0,0">
+              <Ellipse Fill="{TemplateBinding Background}"/>
+              <Ellipse Name="HoverLayer" Fill="{DynamicResource Hover}"/>
+            </Grid>
             <ContentPresenter Content="{TemplateBinding Content}" Padding="{TemplateBinding Padding}"
                               HorizontalContentAlignment="Stretch" VerticalContentAlignment="Center"/>
           </Grid>
         </ControlTemplate>
       </Setter>
     </Style>
-    <Style Selector="Button.nav /template/ Border#HoverLayer"><Setter Property="Opacity" Value="0"/></Style>
-    <Style Selector="Window.motion Button.nav /template/ Border#HoverLayer">
+    <Style Selector="Button.icon /template/ Ellipse#HoverLayer, Button.nav /template/ Ellipse#HoverLayer"><Setter Property="Opacity" Value="0"/></Style>
+    <Style Selector="Window.motion Button.icon /template/ Ellipse#HoverLayer, Window.motion Button.nav /template/ Ellipse#HoverLayer">
       <Setter Property="Transitions"><Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.12"/></Transitions></Setter>
     </Style>
-    <Style Selector="Button.nav:pointerover /template/ Border#HoverLayer"><Setter Property="Opacity" Value="1"/></Style>
-    <Style Selector="Button.nav.current /template/ Border#HoverLayer"><Setter Property="Opacity" Value="0"/></Style>
+    <Style Selector="Button.icon:pointerover /template/ Ellipse#HoverLayer, Button.nav:pointerover /template/ Ellipse#HoverLayer"><Setter Property="Opacity" Value="1"/></Style>
+    <Style Selector="Button.nav.current /template/ Ellipse#HoverLayer"><Setter Property="Opacity" Value="0"/></Style>
     <Style Selector="Button.nav TextBlock"><Setter Property="VerticalAlignment" Value="Center"/></Style>
     <Style Selector="Button.link">
       <Setter Property="FontSize" Value="13"/><Setter Property="Foreground" Value="{DynamicResource Secondary}"/>

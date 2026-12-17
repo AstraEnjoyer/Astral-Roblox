@@ -57,9 +57,8 @@ public sealed partial class SearchViewModel(MainViewModel main) : ObservableObje
 
     private IEnumerable<SearchResult> Entries()
     {
-        foreach (var (page, icon) in new[] { (Section.Home, "Home"), (Section.Profiles, "Layers"),
-                     (Section.Graphics, "Monitor"), (Section.Activity, "History"), (Section.Settings, "Settings"), (Section.About, "Info") })
-            yield return new(page.ToString(), "Page", icon, () => main.NavigateCommand.Execute(page));
+        foreach (var item in main.PrimaryPages.Concat(main.FooterPages))
+            yield return new(item.Title, "Page", item.Icon, () => item.Select.Execute(null));
 
         if (main.CanLaunch)
             yield return new(main.LaunchLabel, "Action", "External", () => main.LaunchCommand.Execute(null), "player");

@@ -4,8 +4,6 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace Astral.Desktop.ViewModels;
 
-public enum Section { Home, Profiles, Graphics, Activity, Settings, About }
-
 public sealed partial class MainViewModel : ObservableObject
 {
     private readonly PreferenceStore _store;
@@ -24,6 +22,9 @@ public sealed partial class MainViewModel : ObservableObject
             Notice = e.Message;
         }
         Browse = new DiscoveryViewModel(discovery, OpenGame, () => _preferences.Interests ?? []);
+        var links = NavigationItem.Pages.Select(page => new NavigationItem(page, Navigate)).ToArray();
+        PrimaryPages = links.Where(link => !NavigationItem.IsFooter(link.Page)).ToArray();
+        FooterPages = links.Where(link => NavigationItem.IsFooter(link.Page)).ToArray();
         Search = new SearchViewModel(this);
         RebuildChoices();
         Detect();
@@ -37,6 +38,14 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Home), nameof(Profiles), nameof(GraphicsPage), nameof(Activity), nameof(Settings), nameof(About))]
     private Section _page;
+
+    public NavigationItem[] PrimaryPages { get; }
+    public NavigationItem[] FooterPages { get; }
+
+    partial void OnPageChanged(Section value)
+    {
+        foreach (var item in PrimaryPages.Concat(FooterPages)) item.Selected = item.Page == value;
+    }
 
     public bool Home => Page == Section.Home;
     public bool Profiles => Page == Section.Profiles;
@@ -80,7 +89,7 @@ public sealed partial class MainViewModel : ObservableObject
         {
             if (Artwork == value || !Commit(_preferences with { Artwork = value })) return;
             OnPropertyChanged();
-            ThemeChanged?.Invoke();
+            NotifyAppearance();
         }
     }
 
@@ -220,7 +229,12 @@ public sealed partial class MainViewModel : ObservableObject
     public string[] Textures { get; } = ["Automatic", "Low", "Medium", "High", "Maximum"];
     public string[] Renderers { get; } = ["Automatic", "Direct3D 11", "Vulkan"];
     public string[] AntialiasingModes { get; } = ["Automatic", "Off", "2× MSAA", "4× MSAA"];
-    public string[] Themes { get; } = ["Light", "Dark", "System"];
+    public bool LightSelected => !Artwork && ThemeIndex == (int)Appearance.Light;
+    public bool DarkSelected => !Artwork && ThemeIndex == (int)Appearance.Dark;
+    public bool SystemSelected => !Artwork && ThemeIndex == (int)Appearance.System;
+
+    [RelayCommand]
+    private void ChooseTheme(Appearance theme) => ThemeIndex = (int)theme;
 
     public int TextureIndex
     {
@@ -262,10 +276,21 @@ public sealed partial class MainViewModel : ObservableObject
         get => (int)_preferences.Theme;
         set
         {
-            if (value < 0 || value == ThemeIndex || !Commit(_preferences with { Theme = (Appearance)value })) return;
+            if (!Enum.IsDefined((Appearance)value) || (value == ThemeIndex && !Artwork)) return;
+            var hadArtwork = Artwork;
+            if (!Commit(_preferences with { Theme = (Appearance)value, Artwork = false })) return;
+            if (hadArtwork) OnPropertyChanged(nameof(Artwork));
             OnPropertyChanged();
-            ThemeChanged?.Invoke();
+            NotifyAppearance();
         }
+    }
+
+    private void NotifyAppearance()
+    {
+        OnPropertyChanged(nameof(LightSelected));
+        OnPropertyChanged(nameof(DarkSelected));
+        OnPropertyChanged(nameof(SystemSelected));
+        ThemeChanged?.Invoke();
     }
 
     [RelayCommand] private void ToggleTheme() => ThemeIndex = Dark ? 0 : 1;

@@ -1,8 +1,99 @@
+using System.Diagnostics;
+using Astral.Desktop.ViewModels;
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Interactivity;
+using Avalonia.Threading;
 
 namespace Astral.Desktop.Views;
 
 public partial class PreferencesPage : UserControl
 {
-    public PreferencesPage() => InitializeComponent();
+    public static readonly StyledProperty<bool> ReduceMotionProperty =
+        AvaloniaProperty.Register<PreferencesPage, bool>(nameof(ReduceMotion));
+    public bool ReduceMotion { get => GetValue(ReduceMotionProperty); set => SetValue(ReduceMotionProperty, value); }
+
+    private readonly DispatcherTimer _dwell = new() { Interval = TimeSpan.FromSeconds(3) };
+    private int _index;
+    private int _version;
+    private bool _sliding;
+
+    public PreferencesPage()
+    {
+        InitializeComponent();
+        _dwell.Tick += (_, _) => Advance(1);
+        Loaded += (_, _) => ResetPreview();
+        Unloaded += (_, _) => Stop();
+        PropertyChanged += (_, e) =>
+        {
+            if (e.Property == IsVisibleProperty) ResetPreview();
+            if (e.Property == ReduceMotionProperty) Settle();
+        };
+    }
+
+    private void ResetPreview()
+    {
+        _index = 0;
+        Settle();
+    }
+
+    private void Stop()
+    {
+        _version++;
+        _dwell.Stop();
+        _sliding = false;
+    }
+
+    private void Settle()
+    {
+        Stop();
+        if (!IsLoaded || !IsEffectivelyVisible) return;
+        Display(_index, 0);
+        if (!ReduceMotion) _dwell.Start();
+    }
+
+    private void Previous(object? sender, RoutedEventArgs args) => Advance(-1);
+    private void Next(object? sender, RoutedEventArgs args) => Advance(1);
+
+    private void Advance(int direction)
+    {
+        if (_sliding) return;
+        _dwell.Stop();
+        var count = NavigationItem.Pages.Count;
+        int next = (_index + direction + count) % count;
+        if (ReduceMotion || TopLevel.GetTopLevel(this) is not { } host)
+        {
+            _index = next;
+            Settle();
+            return;
+        }
+
+        _sliding = true;
+        var version = _version;
+        var start = Stopwatch.GetTimestamp();
+        host.RequestAnimationFrame(Tick);
+
+        void Tick(TimeSpan _)
+        {
+            if (version != _version) return;
+            double t = Stopwatch.GetElapsedTime(start).TotalMilliseconds / 540;
+            if (t >= 1)
+            {
+                _index = next;
+                Settle();
+                return;
+            }
+            Display(next, direction * t * t * (3 - 2 * t));
+            host.RequestAnimationFrame(Tick);
+        }
+    }
+
+    private void Display(int next, double offset)
+    {
+        var pages = NavigationItem.Pages;
+        PreviewTitle.Text = $"Preview · {pages[Math.Abs(offset) < .5 ? _index : next]}";
+        LightPreview.SetFrame(_index, next, offset);
+        DarkPreview.SetFrame(_index, next, offset);
+        SystemPreview.SetFrame(_index, next, offset);
+    }
 }

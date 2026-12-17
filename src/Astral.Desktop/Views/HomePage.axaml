@@ -100,7 +100,7 @@
       <Button Classes="shortcut" Command="{Binding OpenCommand}" CommandParameter="{x:Static c:Destination.Website}"
               ToolTip.Tip="View Continue on Roblox">
         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="13">
-          <Border Width="39" Height="39" CornerRadius="12" Background="{DynamicResource Active}">
+          <Border Width="39" Height="39" CornerRadius="20" Background="{DynamicResource Active}">
             <v:Glyph Kind="History" Foreground="{DynamicResource Accent}"/>
           </Border>
           <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
@@ -114,7 +114,7 @@
       <Button Grid.Column="1" Classes="shortcut" Command="{Binding OpenCommand}" CommandParameter="{x:Static c:Destination.Friends}"
               ToolTip.Tip="Friends and activity require a signed-in Roblox session">
         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="13">
-          <Border Width="39" Height="39" CornerRadius="12" Background="{DynamicResource Mint}">
+          <Border Width="39" Height="39" CornerRadius="20" Background="{DynamicResource Mint}">
             <v:Glyph Kind="Friends" Foreground="{DynamicResource Teal}"/>
           </Border>
           <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">

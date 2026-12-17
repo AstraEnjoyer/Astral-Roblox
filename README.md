@@ -27,7 +27,13 @@ Astral looks for the newest Player executable under `%LOCALAPPDATA%\Roblox\Versi
 
 ## Appearance
 
-Choose one of six highlight colours in **Settings → Appearance**. **Background artwork** uses a dark palette for readability. Turning it off restores the previous light, dark or system choice. **Reduce motion** disables Astral’s custom page, search, sidebar, hover and wheel animations.
+Open **Settings → Appearance** to compare **Light**, **Dark** and **System**. Select a card to apply and save that theme. The split card follows your operating system. All three previews start on Home and slide through the sidebar pages together. Use the arrows to step through them manually.
+
+Choose one of six highlight colours to update Astral and its previews. **Background artwork** uses a dark palette for readability. Turning it off restores the previous theme. Selecting a theme card also turns off artwork. **Reduce motion** stops automatic preview rotation and turns off the slide, blur, page, search, sidebar, hover and wheel animations.
+
+[Watch the theme previews cycle through all six pages](docs/theme-tour.mp4)
+
+![Astral's theme picker showing three previews of Home](docs/themes.png)
 
 ## Graphics and recovery
 
@@ -61,6 +67,10 @@ dotnet publish src/Astral.Desktop -c Release -r win-x64 --self-contained true -o
 - **Astral.Core** contains profile data, atomic JSON writes, version discovery, installer validation, process launch and per-version recovery, public game metadata and local join detection.
 - **Astral.Desktop** contains the Avalonia application, themed views and MVVM commands. The application supplies a platform service through `IBootstrapper`. Window-specific behavior such as animations, sizing and title bar actions stays in the view.
 - **Astral.Tests** exercises discovery, storage, recovery, launch decisions, error handling and rendered UI interactions.
+
+### Adding a page
+
+Register each internal sidebar page in `Section` and wire its view into `MainWindow`. The sidebar, search and theme preview rotation share `NavigationItem.Pages`. Give the new entry an icon in `NavigationItem` and a text-free layout in `ThemePreview.DrawPage`. The preview uses a generic layout until the custom one is ready. External Roblox links open in a browser and stay outside the rotation.
 
 ### Windows verification checklist
 

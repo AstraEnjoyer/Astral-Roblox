@@ -1,6 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:v="using:Astral.Desktop.Views" xmlns:vm="using:Astral.Desktop.ViewModels" xmlns:c="using:Astral.Core"
-             x:Class="Astral.Desktop.Views.PreferencesPage" x:DataType="vm:MainViewModel">
+             x:Class="Astral.Desktop.Views.PreferencesPage" ReduceMotion="{Binding ReducedMotion}" x:DataType="vm:MainViewModel">
   <UserControl.Styles>
     <Style Selector="Button.colour">
       <Setter Property="Width" Value="34"/><Setter Property="Height" Value="34"/>
@@ -10,16 +10,70 @@
     </Style>
     <Style Selector="Button.colour.selected"><Setter Property="BorderBrush" Value="{DynamicResource Accent}"/></Style>
     <Style Selector="Button.colour:pointerover"><Setter Property="Background" Value="{DynamicResource Hover}"/></Style>
+    <Style Selector="Button.theme">
+      <Setter Property="HorizontalAlignment" Value="Stretch"/>
+      <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+      <Setter Property="Margin" Value="6,0"/>
+      <Setter Property="Background" Value="{DynamicResource Surface}"/>
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border CornerRadius="16" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="2"
+                  Background="{TemplateBinding Background}" Padding="7">
+            <StackPanel Spacing="9">
+              <Border CornerRadius="9" ClipToBounds="True">
+                <ContentPresenter Content="{TemplateBinding Content}" HorizontalContentAlignment="Stretch"/>
+              </Border>
+              <Grid ColumnDefinitions="*,Auto" Margin="6,1,6,5">
+                <TextBlock Text="{TemplateBinding Tag}" VerticalAlignment="Center"/>
+                <Grid Grid.Column="1" Width="18" Height="18">
+                  <Ellipse Stroke="{DynamicResource Ring}" StrokeThickness="1.5"/>
+                  <Border Name="Tick" Background="{DynamicResource SolidAccent}" CornerRadius="9">
+                    <v:Glyph Kind="Check" Foreground="White" Width="13" Height="13" HorizontalAlignment="Center"/>
+                  </Border>
+                </Grid>
+              </Grid>
+            </StackPanel>
+          </Border>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="Button.theme:pointerover"><Setter Property="BorderBrush" Value="{DynamicResource Ring}"/></Style>
+    <Style Selector="Button.theme.chosen">
+      <Setter Property="BorderBrush" Value="{DynamicResource Accent}"/>
+      <Setter Property="Background" Value="{DynamicResource Selected}"/>
+    </Style>
+    <Style Selector="Button.theme:not(.chosen) /template/ Border#Tick"><Setter Property="IsVisible" Value="False"/></Style>
+    <Style Selector="v|ThemePreview"><Setter Property="Accent" Value="{DynamicResource SolidAccent}"/></Style>
   </UserControl.Styles>
   <StackPanel Spacing="16">
-    <TextBlock Classes="title" Text="Appearance"/>
+    <Grid ColumnDefinitions="*,Auto">
+      <TextBlock Classes="title" Text="Appearance"/>
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2">
+        <TextBlock Name="PreviewTitle" Classes="sub" VerticalAlignment="Center" Margin="0,0,8,0"/>
+        <Button Classes="icon" Click="Previous" AutomationProperties.Name="Previous preview" ToolTip.Tip="Previous preview">
+          <v:Glyph Kind="Chevron" RenderTransform="rotate(180deg)" Width="17" Height="17"/>
+        </Button>
+        <Button Classes="icon" Click="Next" AutomationProperties.Name="Next preview" ToolTip.Tip="Next preview">
+          <v:Glyph Kind="Chevron" Width="17" Height="17"/>
+        </Button>
+      </StackPanel>
+    </Grid>
+    <UniformGrid Columns="3" Margin="-6,0" AutomationProperties.Name="Theme">
+      <Button Classes="theme" Classes.chosen="{Binding LightSelected}" Tag="Light" AutomationProperties.Name="Light theme"
+              Command="{Binding ChooseThemeCommand}" CommandParameter="{x:Static c:Appearance.Light}">
+        <v:ThemePreview Name="LightPreview" Mode="Light"/>
+      </Button>
+      <Button Classes="theme" Classes.chosen="{Binding DarkSelected}" Tag="Dark" AutomationProperties.Name="Dark theme"
+              Command="{Binding ChooseThemeCommand}" CommandParameter="{x:Static c:Appearance.Dark}">
+        <v:ThemePreview Name="DarkPreview" Mode="Dark"/>
+      </Button>
+      <Button Classes="theme" Classes.chosen="{Binding SystemSelected}" Tag="System" AutomationProperties.Name="System theme"
+              Command="{Binding ChooseThemeCommand}" CommandParameter="{x:Static c:Appearance.System}">
+        <v:ThemePreview Name="SystemPreview" Mode="System"/>
+      </Button>
+    </UniformGrid>
     <Border Classes="group" Padding="20,2">
       <StackPanel>
-        <Grid Classes="row" ColumnDefinitions="*,Auto">
-          <TextBlock Text="Theme"/>
-          <ComboBox Grid.Column="1" IsEnabled="{Binding !Artwork}" ItemsSource="{Binding Themes}" SelectedIndex="{Binding ThemeIndex, Mode=TwoWay}" AutomationProperties.Name="Theme"/>
-        </Grid>
-        <Border Classes="rule"/>
         <Grid Classes="row" ColumnDefinitions="*,Auto">
           <TextBlock Text="Highlight colour"/>
           <ItemsControl Grid.Column="1" ItemsSource="{Binding Colours}" AutomationProperties.Name="Highlight colour">
@@ -40,7 +94,8 @@
         <Grid Classes="row" ColumnDefinitions="*,Auto" MinHeight="74">
           <Grid RowDefinitions="Auto,Auto" VerticalAlignment="Center" RowSpacing="4">
             <TextBlock Text="Background artwork"/>
-            <TextBlock Classes="sub" Grid.Row="1" Text="Use the twilight landscape with a dark theme throughout Astral."/>
+            <TextBlock Classes="sub" Grid.Row="1" IsVisible="{Binding !Artwork}" Text="Use the twilight landscape with a dark theme throughout Astral."/>
+            <TextBlock Classes="sub" Grid.Row="1" IsVisible="{Binding Artwork}" Text="Choosing a theme above turns off background artwork."/>
           </Grid>
           <ToggleSwitch Grid.Column="1" IsChecked="{Binding Artwork, Mode=TwoWay}" AutomationProperties.Name="Background artwork"/>
         </Grid>

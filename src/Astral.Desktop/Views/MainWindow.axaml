@@ -3,6 +3,18 @@
         x:Class="Astral.Desktop.Views.MainWindow" x:DataType="vm:MainViewModel"
         Width="1180" Height="820" SystemDecorations="BorderOnly" MinWidth="720" MinHeight="590" Title="Astral" Icon="/Assets/Astral.ico"
         WindowStartupLocation="CenterScreen" Classes.motion="{Binding !ReducedMotion}" Classes.art="{Binding Artwork}">
+  <Window.Resources>
+    <DataTemplate x:Key="SidebarItem" x:DataType="vm:NavigationItem">
+      <Button Classes="nav" ToolTip.Tip="{Binding Title}" Classes.current="{Binding Selected}"
+              Command="{Binding Select}" AutomationProperties.Name="{Binding Title}">
+        <Grid ColumnDefinitions="Auto,*">
+          <v:Glyph Kind="{Binding Icon}"/>
+          <TextBlock Classes="wide" Grid.Column="1" Margin="13,0,0,0" Text="{Binding Title}"/>
+        </Grid>
+      </Button>
+    </DataTemplate>
+    <ItemsPanelTemplate x:Key="SidebarStack"><StackPanel Spacing="4"/></ItemsPanelTemplate>
+  </Window.Resources>
   <Window.Styles>
     <Style Selector="Border#Sidebar">
       <Setter Property="Width" Value="232"/>
@@ -46,9 +58,10 @@
     <Style Selector="Button.launch:pressed"><Setter Property="RenderTransform" Value="scale(0.96)"/></Style>
     <Style Selector="Button.caption">
       <Setter Property="Height" Value="34"/><Setter Property="Width" Value="34"/>
-      <Setter Property="CornerRadius" Value="11"/>
+      <Setter Property="CornerRadius" Value="17"/>
     </Style>
-    <Style Selector="Button.exit:pointerover"><Setter Property="Background" Value="#DC3545"/><Setter Property="Foreground" Value="White"/></Style>
+    <Style Selector="Button.exit /template/ Ellipse#HoverLayer"><Setter Property="Fill" Value="#DC3545"/></Style>
+    <Style Selector="Button.exit:pointerover"><Setter Property="Foreground" Value="White"/></Style>
     <Style Selector="Button.caption v|Glyph, v|Glyph.small"><Setter Property="Height" Value="16"/><Setter Property="Width" Value="16"/></Style>
   </Window.Styles>
   <Grid ColumnDefinitions="Auto,*">
@@ -60,8 +73,8 @@
             BorderBrush="{DynamicResource Line}" ClipToBounds="True"/>
     <Grid RowDefinitions="78,*,Auto" Name="Navigation" ClipToBounds="True">
       <Grid Name="Brand" Background="Transparent" PointerPressed="DragWindow">
-        <StackPanel Name="Signature" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="4,0,0,0">
-          <Border Width="34" Height="36" Background="{DynamicResource Accent}">
+        <StackPanel Name="Signature" Orientation="Horizontal" Spacing="9" VerticalAlignment="Center" Margin="5,0,0,0">
+          <Border Width="31" Height="31" Background="{DynamicResource Accent}">
             <Border.OpacityMask><ImageBrush Source="/Assets/Planet.png" Stretch="Uniform"/></Border.OpacityMask>
           </Border>
           <TextBlock Text="Astral" FontSize="22" FontWeight="Bold" LetterSpacing="-0.8" VerticalAlignment="Center"/>
@@ -76,35 +89,8 @@
         </StackPanel>
       </Grid>
       <StackPanel Grid.Row="1" Spacing="4">
-        <Button Classes="nav" ToolTip.Tip="Home" Classes.current="{Binding Home}"
-                Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:Section.Home}">
-          <Grid ColumnDefinitions="Auto,*,Auto">
-            <v:Glyph Kind="Home"/>
-            <TextBlock Classes="wide" Grid.Column="1" Margin="13,0,0,0" Text="Home"/>
-          </Grid>
-        </Button>
-        <Button Classes="nav" ToolTip.Tip="Profiles" Classes.current="{Binding Profiles}"
-                Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:Section.Profiles}">
-          <Grid ColumnDefinitions="Auto,*,Auto">
-            <v:Glyph Kind="Layers"/>
-            <TextBlock Classes="wide" Grid.Column="1" Margin="13,0,0,0" Text="Profiles"/>
-          </Grid>
-        </Button>
-        <Button Classes="nav" ToolTip.Tip="Graphics" Classes.current="{Binding GraphicsPage}"
-                Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:Section.Graphics}">
-          <Grid ColumnDefinitions="Auto,*,Auto">
-            <v:Glyph Kind="Monitor"/>
-            <TextBlock Classes="wide" Grid.Column="1" Margin="13,0,0,0" Text="Graphics"/>
-          </Grid>
-        </Button>
-        <Button Classes="nav" ToolTip.Tip="Activity" Classes.current="{Binding Activity}"
-                Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:Section.Activity}">
-          <Grid ColumnDefinitions="Auto,*,Auto">
-            <v:Glyph Kind="History"/>
-            <TextBlock Classes="wide" Grid.Column="1" Margin="13,0,0,0" Text="Activity"/>
-          </Grid>
-        </Button>
-
+        <ItemsControl ItemsSource="{Binding PrimaryPages}" ItemTemplate="{StaticResource SidebarItem}"
+                      ItemsPanel="{StaticResource SidebarStack}"/>
         <Border Classes="rule" Margin="10,18"/>
         <TextBlock Classes="wide" Text="Roblox" Foreground="{DynamicResource Muted}" FontSize="12" FontWeight="SemiBold" Margin="13,0,0,6"/>
         <Button Classes="nav" ToolTip.Tip="Roblox website"
@@ -125,22 +111,8 @@
         </Button>
 
       </StackPanel>
-      <StackPanel Grid.Row="2" Spacing="4" Margin="0,0,0,20">
-        <Button Classes="nav" ToolTip.Tip="Settings" Classes.current="{Binding Settings}"
-                Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:Section.Settings}">
-          <Grid ColumnDefinitions="Auto,*,Auto">
-            <v:Glyph Kind="Settings"/>
-            <TextBlock Classes="wide" Grid.Column="1" Margin="13,0,0,0" Text="Settings"/>
-          </Grid>
-        </Button>
-        <Button Classes="nav" ToolTip.Tip="About Astral" Classes.current="{Binding About}"
-                Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:Section.About}">
-          <Grid ColumnDefinitions="Auto,*,Auto">
-            <v:Glyph Kind="Info"/>
-            <TextBlock Classes="wide" Grid.Column="1" Margin="13,0,0,0" Text="About Astral"/>
-          </Grid>
-        </Button>
-      </StackPanel>
+      <ItemsControl Grid.Row="2" Margin="0,0,0,20" ItemsSource="{Binding FooterPages}"
+                    ItemTemplate="{StaticResource SidebarItem}" ItemsPanel="{StaticResource SidebarStack}"/>
     </Grid>
 
     <Grid Grid.Column="1" RowDefinitions="78,*">
@@ -195,7 +167,7 @@
                   <Image Source="/Assets/Twilight.png" Stretch="UniformToFill"/>
                   <StackPanel Margin="32,0" Spacing="8" VerticalAlignment="Center">
                     <TextBlock Foreground="White" FontSize="34" FontWeight="Bold" Text="Astral"/>
-                    <TextBlock Foreground="White" Text="Version 0.3.0"/>
+                    <TextBlock Foreground="White" Text="Version 0.4.0"/>
                   </StackPanel>
                 </Grid>
               </Border>
@@ -210,7 +182,7 @@
               Background="{DynamicResource Ink}" MaxWidth="560" VerticalAlignment="Bottom" HorizontalAlignment="Center">
         <Grid ColumnDefinitions="*,Auto">
           <TextBlock VerticalAlignment="Center" Text="{Binding Notice}" TextWrapping="Wrap" Foreground="{DynamicResource Surface}"/>
-          <Button Grid.Column="1" Classes="flat" Foreground="{DynamicResource Surface}" Margin="10,0,0,0"
+          <Button Grid.Column="1" Classes="icon" Foreground="{DynamicResource Surface}" Margin="10,0,0,0"
                   AutomationProperties.Name="Dismiss" Command="{Binding DismissCommand}"><v:Glyph Kind="Close" Classes="small"/></Button>
         </Grid>
       </Border>

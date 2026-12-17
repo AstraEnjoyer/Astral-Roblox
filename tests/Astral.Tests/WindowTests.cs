@@ -24,6 +24,56 @@ public static class TestApp
 public class WindowTests : Fixture
 {
     [AvaloniaFact]
+    public void ThemesPersistAndPreviewsFollowTheSidebar()
+    {
+        var model = new MainViewModel(Store, PlayerService) { ReducedMotion = true };
+        var window = new MainWindow(model);
+        window.Show();
+        try
+        {
+            Click(window, "Settings");
+            var title = window.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Name == "PreviewTitle");
+            var pages = model.PrimaryPages.Concat(model.FooterPages).Select(item => item.Page).ToArray();
+            Assert.Equal(Enum.GetValues<Section>().Length, pages.Length);
+            Assert.Equal(Section.Home, pages.First());
+            Assert.Equal(3, window.GetVisualDescendants().OfType<ThemePreview>().Count());
+            foreach (var page in pages)
+            {
+                Assert.Equal($"Preview · {page}", title.Text);
+                Capture(window, $"preview-{page}");
+                ClickControl(window, "Next preview");
+                Assert.True(model.Settings);
+            }
+            Assert.Equal("Preview · Home", title.Text);
+            ClickControl(window, "Previous preview");
+            Assert.Equal($"Preview · {pages.Last()}", title.Text);
+            Click(window, "Home");
+            Click(window, "Settings");
+            Assert.Equal("Preview · Home", title.Text);
+
+            ClickControl(window, "Background artwork");
+            Assert.True(model.Artwork);
+            Assert.False(model.LightSelected || model.DarkSelected || model.SystemSelected);
+            foreach (var theme in new[] { Appearance.Dark, Appearance.System, Appearance.Light })
+            {
+                ClickControl(window, $"{theme} theme");
+                Assert.False(model.Artwork);
+                Assert.Equal(theme, Store.Load().Theme);
+                var chosen = window.GetVisualDescendants().OfType<Button>().Single(b => b.Classes.Contains("theme")
+                    && b.Classes.Contains("chosen"));
+                Assert.Equal(theme, chosen.CommandParameter);
+                Capture(window, $"theme-{theme}");
+            }
+            window.Width = 720;
+            window.Height = 590;
+            Capture(window, "themes-compact");
+            ClickControl(window, "Dark theme");
+            Assert.True(model.Dark);
+        }
+        finally { window.Close(); }
+    }
+
+    [AvaloniaFact]
     public void NavigateAndCustomize()
     {
         var model = new MainViewModel(Store, PlayerService) { ReducedMotion = true };
