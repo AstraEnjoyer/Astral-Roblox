@@ -63,6 +63,7 @@ public sealed record Preferences
     public Appearance Theme { get; init; }
     public Highlight Highlight { get; init; }
     public bool Artwork { get; init; }
+    public string[] Interests { get; init; } = [];
     public ActivityEntry[] History { get; init; } = [];
     [JsonIgnore] public Profile Current => Profiles[Active];
 

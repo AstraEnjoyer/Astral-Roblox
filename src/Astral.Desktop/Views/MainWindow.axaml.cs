@@ -74,6 +74,15 @@ public partial class MainWindow : Window
         model.Search.FocusSetting += name => Dispatcher.UIThread.Post(() => Reveal(name), DispatcherPriority.Loaded);
         AddHandler(KeyDownEvent, OnKey, RoutingStrategies.Tunnel);
         Scroll.AddHandler(PointerWheelChangedEvent, Wheel, RoutingStrategies.Tunnel);
+        model.Browse.Trimming += count =>
+        {
+            var columns = Classes.Contains("narrow") ? 3 : 4;
+            var row = Pages.GetVisualDescendants().OfType<Button>().FirstOrDefault(b => b.Classes.Contains("game"));
+            if (row == null) return;
+            var shift = (row.Bounds.Height + row.Margin.Top + row.Margin.Bottom) * (count / columns);
+            _destination = Math.Max(0, _destination - shift);
+            Scroll.Offset = new Vector(0, Math.Max(0, Scroll.Offset.Y - shift));
+        };
         Scroll.ScrollChanged += (_, _) => LoadNearEnd();
         model.Browse.PropertyChanged += (_, args) =>
         {
@@ -232,9 +241,13 @@ public partial class MainWindow : Window
 
     private void LoadNearEnd()
     {
-        if (!_lifetime.IsCancellationRequested && _model.Home && Scroll.Offset.Y > 0 && Scroll.Offset.Y + Scroll.Viewport.Height >= Scroll.Extent.Height - 100
-            && _model.Browse.HasMore && !_model.Browse.Loading)
-            _model.Browse.MoreCommand.Execute(null);
+        var feed = _model.Browse;
+        if (_lifetime.IsCancellationRequested || !_model.Home || !feed.HasMore || feed.Loading || feed.Paused)
+            return;
+        var remaining = Scroll.Extent.Height - Scroll.Viewport.Height - Scroll.Offset.Y;
+        if (Scroll.Viewport.Height > 0 && Scroll.Extent.Height > 0 &&
+            (remaining <= 0 || (Scroll.Offset.Y > 0 && remaining < 300)))
+            feed.MoreCommand.Execute(null);
     }
 
     private void UpdateLayoutSize()

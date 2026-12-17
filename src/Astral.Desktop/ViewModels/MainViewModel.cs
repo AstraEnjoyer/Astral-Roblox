@@ -23,7 +23,7 @@ public sealed partial class MainViewModel : ObservableObject
         {
             Notice = e.Message;
         }
-        Browse = new DiscoveryViewModel(discovery, OpenGame);
+        Browse = new DiscoveryViewModel(discovery, OpenGame, () => _preferences.Interests ?? []);
         Search = new SearchViewModel(this);
         RebuildChoices();
         Detect();
@@ -100,6 +100,7 @@ public sealed partial class MainViewModel : ObservableObject
     public bool CanDelete => _preferences.Current.Preset == Preset.Custom;
     public ActivityEntry[] History => _preferences.History;
     public bool HasHistory => History.Length > 0;
+    public bool CanClearHistory => HasHistory || _preferences.Interests is { Length: > 0 };
     public bool Installed => _player != null;
     public string HistoryHint => Supported ? "No local games yet · View on Roblox" : "See your history on Roblox";
     public bool Supported => _bootstrapper.SupportsPlayer;
@@ -129,6 +130,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
         var old = _preferences;
         _preferences = next;
+        if (old.History != next.History || old.Interests != next.Interests) OnPropertyChanged(nameof(CanClearHistory));
         if (old.History != next.History)
         {
             OnPropertyChanged(nameof(History));
@@ -267,5 +269,5 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     [RelayCommand] private void ToggleTheme() => ThemeIndex = Dark ? 0 : 1;
-    [RelayCommand] private void ClearHistory() => Commit(_preferences with { History = [] });
+    [RelayCommand] private void ClearHistory() => Commit(_preferences with { History = [], Interests = [] });
 }

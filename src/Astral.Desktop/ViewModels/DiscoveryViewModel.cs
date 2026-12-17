@@ -57,7 +57,14 @@ public sealed partial class DiscoveryViewModel : ObservableObject, IDisposable
     private long[] _placeIds = [];
     private const int BatchSize = 8;
 
-    public GameCard[] Catalog { get; }
+    private readonly GameFeed? _feed;
+    private readonly Func<string[]> _interests;
+    private readonly GameCard[] _builtIn;
+    private int _builtInCount;
+    public event Action<int>? Trimming;
+    public IEnumerable<GameCard> Catalog => _builtIn.Concat(VisibleGames.Where(c => !c.HasArt));
+    [ObservableProperty] private bool _paused;
+    [ObservableProperty] private string _heading = "Discover";
     public ObservableCollection<GameCard> VisibleGames { get; } = [];
     [ObservableProperty] private bool _loading;
     [ObservableProperty] private bool _offline;
@@ -67,11 +74,16 @@ public sealed partial class DiscoveryViewModel : ObservableObject, IDisposable
     private GameCard[] _recent = [];
     public bool HasRecent => Recent.Length != 0;
 
-    public DiscoveryViewModel(IDiscovery? service, Action<long> open)
+    public DiscoveryViewModel(IDiscovery? service, Action<long> open, Func<string[]>? interests = null)
     {
         _service = service;
         _open = open;
-        Catalog = Game.Catalog.Select(g => new GameCard(g, open)).ToArray();
+        _interests = interests ?? (() => []);
+        _feed = service == null ? null : new GameFeed(service);
+        var interestsNow = _interests();
+        if (interestsNow.Length > 0) Heading = "For you";
+        _builtIn = Game.Catalog.OrderByDescending(g => interestsNow.Count(i => i == g.Genre))
+            .Select(g => new GameCard(g, open)).ToArray();
         AddBatch();
     }
 
@@ -85,9 +97,10 @@ public sealed partial class DiscoveryViewModel : ObservableObject, IDisposable
 
     private GameCard[] AddBatch()
     {
-        var batch = Catalog.Skip(VisibleGames.Count).Take(BatchSize).ToArray();
+        var batch = _builtIn.Skip(_builtInCount).Take(BatchSize).ToArray();
+        _builtInCount += batch.Length;
         foreach (var game in batch) VisibleGames.Add(game);
-        HasMore = VisibleGames.Count < Catalog.Length;
+        HasMore = _builtInCount < _builtIn.Length || _feed?.HasMore == true;
         return batch;
     }
 
@@ -95,14 +108,61 @@ public sealed partial class DiscoveryViewModel : ObservableObject, IDisposable
     private async Task More()
     {
         if (Loading || !HasMore) return;
-        var batch = AddBatch();
-        if (!Offline) await LoadAsync(batch);
+        if (_builtInCount < _builtIn.Length)
+        {
+            var batch = AddBatch();
+            if (!Offline) await LoadAsync(batch);
+            return;
+        }
+        if (_feed == null || _lifetime.IsCancellationRequested) return;
+        Paused = false;
+        Loading = true;
+        var token = _lifetime.Token;
+        try
+        {
+            var interests = _interests().Concat(Recent.Where(c => c.Game.UniverseId > 0)
+                .Select(c => c.Game.Genre)).ToArray();
+            var games = await _feed.NextAsync(12, interests, token);
+            token.ThrowIfCancellationRequested();
+            HasMore = _feed.HasMore;
+            if (games.Length == 0)
+            {
+                Paused = HasMore;
+                return;
+            }
+            if (interests.Length > 0) Heading = "For you";
+            var cards = games.Select(g => new GameCard(g, _open)).ToArray();
+            foreach (var card in cards) VisibleGames.Add(card);
+            if (VisibleGames.Count > 96)
+            {
+                // Twelve is a whole number of rows at both supported column counts.
+                Trimming?.Invoke(12);
+                for (var i = 0; i < 12; i++)
+                {
+                    VisibleGames[0].Release();
+                    VisibleGames.RemoveAt(0);
+                }
+            }
+            await LoadAsync(cards);
+        }
+        catch (Exception e) when (e is HttpRequestException or JsonException or OperationCanceledException
+                                  or IOException or InvalidDataException)
+        {
+            if (!token.IsCancellationRequested) Paused = true;
+        }
+        finally { Loading = false; }
     }
 
     [RelayCommand]
     private async Task Refresh()
     {
-        if (!Loading) await LoadAsync(VisibleGames.ToArray());
+        if (Loading) return;
+        if (Paused) { await More(); return; }
+        foreach (var batch in VisibleGames.ToArray().Chunk(24))
+        {
+            await LoadAsync(batch);
+            if (Offline) break;
+        }
     }
 
     private async Task LoadAsync(GameCard[] cards)
@@ -142,7 +202,7 @@ public sealed partial class DiscoveryViewModel : ObservableObject, IDisposable
             var bitmap = await Task.Run(() =>
             {
                 using var stream = new MemoryStream(bytes);
-                return Bitmap.DecodeToWidth(stream, 512);
+                return Bitmap.DecodeToWidth(stream, 384);
             }, token);
             if (token.IsCancellationRequested) bitmap.Dispose();
             else

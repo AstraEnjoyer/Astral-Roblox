@@ -195,7 +195,7 @@
                   <Image Source="/Assets/Twilight.png" Stretch="UniformToFill"/>
                   <StackPanel Margin="32,0" Spacing="8" VerticalAlignment="Center">
                     <TextBlock Foreground="White" FontSize="34" FontWeight="Bold" Text="Astral"/>
-                    <TextBlock Foreground="White" Text="Version 0.2.0"/>
+                    <TextBlock Foreground="White" Text="Version 0.3.0"/>
                   </StackPanel>
                 </Grid>
               </Border>

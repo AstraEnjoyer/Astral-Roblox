@@ -4,9 +4,9 @@
   <StackPanel Spacing="16">
     <Grid>
       <TextBlock Classes="title" Text="Recent activity"/>
-      <Button Content="Clear history" HorizontalAlignment="Right" Command="{Binding ClearHistoryCommand}" IsVisible="{Binding HasHistory}"/>
+      <Button Content="Clear history" HorizontalAlignment="Right" Command="{Binding ClearHistoryCommand}" IsVisible="{Binding CanClearHistory}"/>
     </Grid>
-    <TextBlock Classes="sub" Text="Your last 50 launches and profile changes are stored on this device."/>
+    <TextBlock Classes="sub" Text="Clearing history also resets the game genres saved for your feed on this device."/>
     <Border Classes="group" Padding="20">
       <Grid>
         <TextBlock Margin="0,36" HorizontalAlignment="Center" Text="No activity yet" IsVisible="{Binding !HasHistory}"/>
