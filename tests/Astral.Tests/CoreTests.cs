@@ -1,0 +1,152 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Astral.Core;
+using Astral.Desktop.ViewModels;
+
+namespace Astral.Tests;
+
+public class CoreTests : Fixture
+{
+    private string Build => Path.Combine(Root, "version-1234");
+    private string Target => Path.Combine(Build, "ClientSettings", "ClientAppSettings.json");
+    private JsonObject Read() => JsonNode.Parse(File.ReadAllText(Target))!.AsObject();
+
+    private void Write(string json)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(Target)!);
+        File.WriteAllText(Target, json);
+    }
+
+    [Fact]
+    public void DefaultsDoNotTouchAnUnmanagedInstallation()
+    {
+        new ClientSettings(Root).Apply(Build, new());
+        Assert.False(File.Exists(Target));
+    }
+
+    [Fact]
+    public void SwitchingProfilesRoundTripsUnrelatedAndPreexistingValues()
+    {
+        const string original = """{"DFIntTextureQualityOverride":2,"FIntDebugForceMSAASamples":null,"other":[1,2]}""";
+        Write(original);
+        var settings = new ClientSettings(Root);
+        settings.Apply(Build, Profile.Create(Preset.Performance).Graphics);
+        Assert.Equal("0", Read()["FIntFRMMaxGrassDistance"]!.GetValue<string>());
+        settings.Apply(Build, Profile.Create(Preset.Quality).Graphics);
+        Assert.False(Read().ContainsKey("FIntFRMMaxGrassDistance"));
+        Assert.Equal("3", Read()["DFIntTextureQualityOverride"]!.GetValue<string>());
+        new ClientSettings(Root).Apply(Build, new());
+        Assert.True(JsonNode.DeepEquals(JsonNode.Parse(original), Read()));
+    }
+
+    [Fact]
+    public void ExternalChangesSurviveRestore()
+    {
+        var settings = new ClientSettings(Root);
+        settings.Apply(Build, new(GraySky: true));
+        Write("""{"FFlagDebugSkyGray":"False","newValue":123}""");
+        settings.Apply(Build, new());
+        Assert.Equal("False", Read()["FFlagDebugSkyGray"]!.GetValue<string>());
+        Assert.Equal(123, Read()["newValue"]!.GetValue<int>());
+    }
+
+    [Fact]
+    public void InvalidRobloxJsonIsNeverReplaced()
+    {
+        Write("bad json");
+        Assert.ThrowsAny<JsonException>(() => new ClientSettings(Root).Apply(Build, new(Texture.Low)));
+        Assert.Equal("bad json", File.ReadAllText(Target));
+    }
+
+    [Fact]
+    public void DetectionSkipsNonPlayerDirectoriesAndSelectsLatestExecutable()
+    {
+        Directory.CreateDirectory(Build);
+        Assert.Null(Player.Find(Root));
+        var old = Path.Combine(Root, "version-old");
+        Directory.CreateDirectory(old);
+        File.WriteAllText(new Player(old).Executable, "");
+        File.SetLastWriteTimeUtc(new Player(old).Executable, DateTime.UtcNow.AddDays(-1));
+        File.WriteAllText(new Player(Build).Executable, "");
+        Assert.Equal(Build, Player.Find(Root)?.Directory);
+    }
+
+    [Theory]
+    [InlineData("broken")]
+    [InlineData("{\"Active\":-1}")]
+    [InlineData("{\"Profiles\":[null,null,null]}")]
+    public void InvalidPreferencesAreQuarantined(string json)
+    {
+        File.WriteAllText(Path.Combine(Root, "preferences.json"), json);
+        Assert.Throws<InvalidDataException>(() => Store.Load());
+        Assert.Single(Directory.GetFiles(Root, "*.invalid"));
+        Assert.Equal(Preset.Balanced, Store.Load().Current.Preset);
+    }
+
+    [Fact]
+    public void CustomProfilesAreIndependentAndSurviveReload()
+    {
+        var model = new MainViewModel(Store, PlayerService);
+        model.Choices[1].Select.Execute(null);
+        model.NewName = "  My profile  ";
+        model.CreateProfileCommand.Execute(null);
+        model.TextureIndex = (int)Texture.High;
+        model.ThemeIndex = (int)Appearance.Dark;
+        var reloaded = new MainViewModel(Store, PlayerService);
+        Assert.Equal(1, reloaded.ThemeIndex);
+        Assert.Equal("My profile", reloaded.ActiveName);
+        Assert.Equal((int)Texture.High, reloaded.TextureIndex);
+        reloaded.NewName = "my PROFILE";
+        reloaded.CreateProfileCommand.Execute(null);
+        Assert.Equal(4, reloaded.Choices.Length);
+        reloaded.DeleteProfileCommand.Execute(null);
+        Assert.Equal(3, reloaded.Choices.Length);
+        reloaded.Choices[1].Select.Execute(null);
+        Assert.Equal((int)Texture.Low, reloaded.TextureIndex);
+    }
+
+    [Fact]
+    public async Task MissingPlayerRunsSetupThenRefreshesBeforeLaunching()
+    {
+        PlayerService.SupportsPlayer = true;
+        var model = new MainViewModel(Store, PlayerService);
+        var minimized = false;
+        model.MinimizeRequested += () => minimized = true;
+        await model.LaunchCommand.ExecuteAsync(null);
+        Assert.True(model.Installed);
+        Assert.Null(PlayerService.Launched);
+        Assert.False(minimized);
+        await model.CheckVersionCommand.ExecuteAsync(null);
+        Assert.Equal("Up to date", model.PlayerStatus);
+        model.Choices[2].Select.Execute(null);
+        await model.LaunchCommand.ExecuteAsync(null);
+        Assert.True(minimized);
+        Assert.Equal(Texture.Maximum, PlayerService.Launched?.Texture);
+        Assert.Equal("Started Roblox Player", Store.Load().History[0].Title);
+    }
+
+    [Fact]
+    public async Task FailedInstallerNeverLaunchesPlayer()
+    {
+        PlayerService.SupportsPlayer = PlayerService.Fail = true;
+        var model = new MainViewModel(Store, PlayerService);
+        await model.LaunchCommand.ExecuteAsync(null);
+        Assert.Contains("Untrusted installer", model.Notice);
+        Assert.False(model.Busy);
+        Assert.Null(PlayerService.Launched);
+    }
+
+    [Fact]
+    public async Task LaunchFailureDoesNotMinimizeOrReportSuccess()
+    {
+        PlayerService.Installation = new(Build);
+        PlayerService.SupportsPlayer = PlayerService.Fail = true;
+        var model = new MainViewModel(Store, PlayerService);
+        var minimized = false;
+        model.MinimizeRequested += () => minimized = true;
+        await model.LaunchCommand.ExecuteAsync(null);
+        Assert.False(minimized);
+        Assert.Equal("Launch failed", model.History[0].Title);
+        Assert.False(model.Busy);
+    }
+}

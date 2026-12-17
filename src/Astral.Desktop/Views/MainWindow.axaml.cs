@@ -1,0 +1,266 @@
+using Astral.Core;
+using Astral.Desktop.ViewModels;
+using Avalonia;
+using Avalonia.Animation;
+using Avalonia.Animation.Easings;
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Media;
+using Avalonia.Platform;
+using Avalonia.Styling;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+
+namespace Astral.Desktop.Views;
+
+public partial class MainWindow : Window
+{
+    private readonly MainViewModel _model;
+    private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(5) };
+    private readonly CancellationTokenSource _lifetime = new();
+    private bool _collapsed;
+    private CancellationTokenSource? _animation;
+    private IInputElement? _previousFocus;
+    private readonly DispatcherTimer _scrollTimer = new() { Interval = TimeSpan.FromMilliseconds(16) };
+    private double _destination;
+
+    public MainWindow() : this(App.CreateMainViewModel()) { }
+
+    public MainWindow(MainViewModel model)
+    {
+        _model = model;
+        InitializeComponent();
+        if (OperatingSystem.IsWindows())
+        {
+            ExtendClientAreaToDecorationsHint = true;
+            ExtendClientAreaChromeHints = ExtendClientAreaChromeHints.NoChrome;
+            ExtendClientAreaTitleBarHeightHint = 0;
+        }
+        DataContext = model;
+        model.MinimizeRequested += () => WindowState = WindowState.Minimized;
+        model.ThemeChanged += ApplyTheme;
+        ActualThemeVariantChanged += (_, _) => ApplyPalette();
+        ApplyTheme();
+        _timer.Tick += (_, _) => { _timer.Stop(); model.Notice = null; };
+        model.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(model.Page))
+            {
+                _scrollTimer.Stop();
+                Scroll.Offset = default;
+                Animate(Pages);
+            }
+            if (args.PropertyName == nameof(model.Notice))
+            {
+                _timer.Stop();
+                if (model.HasNotice) _timer.Start();
+            }
+        };
+        model.Search.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName != nameof(SearchViewModel.IsOpen)) return;
+            if (model.Search.IsOpen)
+            {
+                _previousFocus = FocusManager?.GetFocusedElement();
+                _scrollTimer.Stop();
+                Animate(Spotlight);
+                Dispatcher.UIThread.Post(Spotlight.FocusInput, DispatcherPriority.Loaded);
+            }
+            else if (_previousFocus?.Focus() != true) Find.Focus();
+        };
+        model.Search.FocusSetting += name => Dispatcher.UIThread.Post(() => Reveal(name), DispatcherPriority.Loaded);
+        AddHandler(KeyDownEvent, OnKey, RoutingStrategies.Tunnel);
+        Scroll.AddHandler(PointerWheelChangedEvent, Wheel, RoutingStrategies.Tunnel);
+        Scroll.ScrollChanged += (_, _) => LoadNearEnd();
+        model.Browse.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(DiscoveryViewModel.Loading) && !model.Browse.Loading)
+                Dispatcher.UIThread.Post(LoadNearEnd);
+        };
+        _scrollTimer.Tick += (_, _) => ScrollStep();
+        SizeChanged += (_, _) => UpdateLayoutSize();
+        PropertyChanged += (_, args) =>
+        {
+            if (args.Property == WindowStateProperty)
+                SizeIcon.Kind = WindowState == WindowState.Maximized ? "Restore" : "Square";
+        };
+        Opened += (_, _) =>
+        {
+            model.Browse.RefreshCommand.Execute(null);
+            _ = MonitorPlayer(_lifetime.Token);
+        };
+        Closed += (_, _) =>
+        {
+            _timer.Stop();
+            _scrollTimer.Stop();
+            _animation?.Cancel();
+            _lifetime.Cancel();
+            model.Browse.Dispose();
+        };
+    }
+
+    private async Task MonitorPlayer(CancellationToken token)
+    {
+        if (!_model.Supported) return;
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(3));
+        var iteration = 0;
+        try
+        {
+            do
+            {
+                await _model.PollAsync(iteration == 0 || (_model.Running && iteration % 5 == 0), token);
+                iteration++;
+            } while (await timer.WaitForNextTickAsync(token));
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+    }
+
+    private void Reveal(string name)
+    {
+        var target = Pages.GetVisualDescendants().OfType<Control>()
+            .FirstOrDefault(c => c.IsEffectivelyVisible && AutomationProperties.GetName(c) == name);
+        if (target == null) return;
+        if (!target.Focus(NavigationMethod.Tab))
+            target.GetVisualDescendants().OfType<Button>().FirstOrDefault()?.Focus(NavigationMethod.Tab);
+        target.BringIntoView();
+    }
+
+    private void OnKey(object? sender, KeyEventArgs e)
+    {
+        var search = _model.Search;
+        if (e.Key == Key.K && e.KeyModifiers.HasFlag(KeyModifiers.Control))
+        {
+            if (search.IsOpen) Spotlight.FocusInput();
+            else search.ShowCommand.Execute(null);
+        }
+        else if (search.IsOpen)
+        {
+            switch (e.Key)
+            {
+                case Key.Escape: search.CloseCommand.Execute(null); break;
+                case Key.Down: Spotlight.Step(1); break;
+                case Key.Up: Spotlight.Step(-1); break;
+                case Key.Enter: search.Activate(); break;
+                default: return;
+            }
+        }
+        else return;
+        e.Handled = true;
+    }
+
+    private void ApplyTheme()
+    {
+        RequestedThemeVariant = _model.Artwork ? ThemeVariant.Dark : (Appearance)_model.ThemeIndex switch
+        {
+            Appearance.Light => ThemeVariant.Light, Appearance.Dark => ThemeVariant.Dark, _ => ThemeVariant.Default
+        };
+        ApplyPalette();
+    }
+
+    private void ApplyPalette()
+    {
+        var dark = _model.Dark = ActualThemeVariant == ThemeVariant.Dark;
+        var colour = HighlightChoice.Palette.Single(c => c.Value == _model.Highlight);
+        var solid = Color.Parse(colour.Colour);
+        var ink = Color.Parse(dark ? colour.Dark : colour.Light);
+        Resources["Rail"] = Brush.Parse(_model.Artwork ? "#960B1020" : dark ? "#16171B" : "#F7F7F9");
+        Resources["Accent"] = new SolidColorBrush(ink);
+        Resources["SolidAccent"] = new SolidColorBrush(solid);
+        Resources["Active"] = new SolidColorBrush(ink, dark ? 0.18 : 0.105);
+        Resources["Selected"] = new SolidColorBrush(ink, dark ? 0.1 : 0.05);
+        Resources["SystemAccentColor"] = solid;
+        Resources["ToggleSwitchFillOn"] = new SolidColorBrush(solid);
+        Resources["AccentButtonBackground"] = new SolidColorBrush(solid);
+        if (_model.Artwork)
+        {
+            Resources["Line"] = Brush.Parse("#42FFFFFF");
+            Resources["Secondary"] = Brush.Parse("#E1E5F4");
+            Resources["Muted"] = Brush.Parse("#D7DAED");
+        }
+        else
+        {
+            Resources.Remove("Line");
+            Resources.Remove("Secondary");
+            Resources.Remove("Muted");
+        }
+    }
+
+    private async void Animate(Control target)
+    {
+        _animation?.Cancel();
+        if (_model.ReducedMotion) return;
+        _animation = new CancellationTokenSource();
+        var animation = new Animation
+        {
+            Duration = TimeSpan.FromMilliseconds(195),
+            Easing = new CubicEaseOut(),
+            Children =
+            {
+                new KeyFrame { Cue = new Cue(0), Setters =
+                    { new Setter(OpacityProperty, 0.2), new Setter(TranslateTransform.YProperty, 10d) } },
+                new KeyFrame { Cue = new Cue(1), Setters =
+                    { new Setter(OpacityProperty, 1d), new Setter(TranslateTransform.YProperty, 0d) } }
+            }
+        };
+        var token = _animation.Token;
+        try { await animation.RunAsync(target, token); }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+    }
+
+    private void Wheel(object? sender, PointerWheelEventArgs e)
+    {
+        if (!_model.Home || _model.ReducedMotion || e.Delta.Y == 0 || e.KeyModifiers != KeyModifiers.None) return;
+        var max = Math.Max(0, Scroll.Extent.Height - Scroll.Viewport.Height);
+        _destination = Math.Clamp((_scrollTimer.IsEnabled ? _destination : Scroll.Offset.Y) - e.Delta.Y * 96, 0, max);
+        e.Handled = true;
+        _scrollTimer.Start();
+    }
+
+    private void ScrollStep()
+    {
+        var gap = _destination - Scroll.Offset.Y;
+        if (Math.Abs(gap) < 1 || _destination > Scroll.Extent.Height - Scroll.Viewport.Height)
+        {
+            _scrollTimer.Stop();
+            Scroll.Offset = new Vector(0, _destination);
+        }
+        else Scroll.Offset = new Vector(0, Scroll.Offset.Y + gap * 0.26);
+    }
+
+    private void LoadNearEnd()
+    {
+        if (!_lifetime.IsCancellationRequested && _model.Home && Scroll.Offset.Y > 0 && Scroll.Offset.Y + Scroll.Viewport.Height >= Scroll.Extent.Height - 100
+            && _model.Browse.HasMore && !_model.Browse.Loading)
+            _model.Browse.MoreCommand.Execute(null);
+    }
+
+    private void UpdateLayoutSize()
+    {
+        Classes.Set("folded", _collapsed && Bounds.Width >= 970);
+        Classes.Set("small", Bounds.Width < 970);
+        Classes.Set("compact", _collapsed || Bounds.Width < 970);
+        Classes.Set("narrow", Bounds.Width < 880 || (Bounds.Width >= 970 && Bounds.Width < 1050));
+    }
+
+    private void ToggleSidebar(object? sender, RoutedEventArgs args)
+    {
+        _collapsed = !_collapsed;
+        UpdateLayoutSize();
+    }
+
+    private void DragWindow(object? sender, PointerPressedEventArgs args)
+    {
+        if (args.Source is Visual source && source.FindAncestorOfType<Button>(includeSelf: true) != null) return;
+        if (!args.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
+        if (args.ClickCount == 2) MaximizeWindow(sender, args);
+        else BeginMoveDrag(args);
+    }
+
+    private void CloseWindow(object? sender, RoutedEventArgs args) => Close();
+    private void MinimizeWindow(object? sender, RoutedEventArgs args) => WindowState = WindowState.Minimized;
+    private void MaximizeWindow(object? sender, RoutedEventArgs args) =>
+        WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+}

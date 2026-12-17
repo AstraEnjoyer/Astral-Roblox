@@ -1,0 +1,119 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace Astral.Core;
+
+public enum Texture { Automatic, Low, Medium, High, Maximum }
+public enum Renderer { Automatic, Direct3D11, Vulkan }
+public enum Antialiasing { Automatic, Off, X2, X4 }
+public enum Preset { Balanced, Performance, Quality, Custom }
+public enum Appearance { Light, Dark, System }
+public enum Highlight { Violet, Blue, Teal, Green, Amber, Rose }
+
+public sealed record Graphics(Texture Texture = Texture.Automatic, Renderer Renderer = Renderer.Automatic,
+    Antialiasing Antialiasing = Antialiasing.Automatic, bool GraySky = false, bool HideGrass = false)
+{
+    public Dictionary<string, string> Overrides()
+    {
+        Dictionary<string, string> values = [];
+        if (Texture != Texture.Automatic)
+        {
+            values["DFFlagTextureQualityOverrideEnabled"] = "True";
+            values["DFIntTextureQualityOverride"] = ((int)Texture - 1).ToString();
+        }
+        if (Renderer != Renderer.Automatic)
+        {
+            values["FFlagDebugGraphicsPreferD3D11"] = (Renderer == Renderer.Direct3D11).ToString();
+            values["FFlagDebugGraphicsPreferVulkan"] = (Renderer == Renderer.Vulkan).ToString();
+        }
+        if (Antialiasing != Antialiasing.Automatic)
+            values["FIntDebugForceMSAASamples"] = Antialiasing switch
+            {
+                Antialiasing.X4 => "4", Antialiasing.X2 => "2", _ => "0"
+            };
+        if (GraySky) values["FFlagDebugSkyGray"] = "True";
+        if (HideGrass)
+        {
+            values["FIntFRMMinGrassDistance"] = "0";
+            values["FIntFRMMaxGrassDistance"] = "0";
+        }
+        return values;
+    }
+}
+
+public sealed record Profile(string Name, Preset Preset, Graphics Graphics)
+{
+    public static Profile Create(Preset preset) => new(preset.ToString(), preset, preset switch
+    {
+        Preset.Performance => new(Texture.Low, Antialiasing: Antialiasing.Off, HideGrass: true),
+        Preset.Quality => new(Texture.Maximum, Antialiasing: Antialiasing.X4),
+        _ => new()
+    });
+}
+
+public sealed record ActivityEntry(DateTimeOffset Timestamp, string Title, string Detail);
+
+public sealed record Preferences
+{
+    public Profile[] Profiles { get; init; } = [Profile.Create(Preset.Balanced), Profile.Create(Preset.Performance),
+        Profile.Create(Preset.Quality)];
+    public int Active { get; init; }
+    public bool Minimize { get; init; } = true;
+    public bool ReducedMotion { get; init; }
+    public Appearance Theme { get; init; }
+    public Highlight Highlight { get; init; }
+    public bool Artwork { get; init; }
+    public ActivityEntry[] History { get; init; } = [];
+    [JsonIgnore] public Profile Current => Profiles[Active];
+
+    public Preferences Log(string title, string detail) => this with
+    {
+        History = History.Prepend(new(DateTimeOffset.Now, title, detail)).Take(50).ToArray()
+    };
+
+    public bool IsValid() => Profiles is { Length: >= 3 } && Active >= 0 && Active < Profiles.Length
+        && Enum.IsDefined(Theme) && Enum.IsDefined(Highlight) && History != null && History.All(x => x != null)
+        && Profiles.Select((p, i) => p is { Graphics: { } g } && !string.IsNullOrWhiteSpace(p.Name)
+            && p.Preset == (i < 3 ? (Preset)i : Preset.Custom)
+            && Enum.IsDefined(g.Texture) && Enum.IsDefined(g.Renderer) && Enum.IsDefined(g.Antialiasing)).All(x => x);
+}
+
+public sealed class PreferenceStore(string directory)
+{
+    private readonly string _path = Path.Combine(directory, "preferences.json");
+
+    public Preferences Load()
+    {
+        if (!File.Exists(_path)) return new();
+        try
+        {
+            var settings = JsonSerializer.Deserialize<Preferences>(File.ReadAllText(_path), JsonFile.Options);
+            if (settings?.IsValid() == true) return settings;
+        }
+        catch (JsonException) { }
+        File.Move(_path, _path + $".{Guid.NewGuid():N}.invalid");
+        throw new InvalidDataException("Astral saved a copy of the unreadable preferences and loaded defaults.");
+    }
+
+    public void Save(Preferences preferences) => JsonFile.Write(_path, preferences);
+}
+
+internal static class JsonFile
+{
+    internal static readonly JsonSerializerOptions Options = new()
+    {
+        WriteIndented = true, Converters = { new JsonStringEnumConverter() }
+    };
+
+    internal static void Write<T>(string path, T data)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        var temp = path + $".{Guid.NewGuid():N}.tmp";
+        try
+        {
+            File.WriteAllText(temp, JsonSerializer.Serialize(data, Options));
+            File.Move(temp, path, overwrite: true);
+        }
+        finally { File.Delete(temp); }
+    }
+}

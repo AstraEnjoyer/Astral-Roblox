@@ -1,0 +1,104 @@
+using Astral.Core;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+
+namespace Astral.Desktop.ViewModels;
+
+public sealed record SearchResult(string Label, string Group, string Icon, Action Run, string Keywords = "");
+
+public sealed partial class SearchViewModel(MainViewModel main) : ObservableObject
+{
+    [ObservableProperty] private bool _isOpen;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(ShowHint))]
+    private string _query = "";
+    public bool ShowHint => Query.Length == 0;
+    [ObservableProperty] private int _index = -1;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Empty))]
+    private SearchResult[] _results = [];
+
+    public bool Empty => Results.Length == 0;
+    public event Action<string>? FocusSetting;
+
+    [RelayCommand]
+    private void Show()
+    {
+        Query = "";
+        Update();
+        IsOpen = true;
+    }
+
+    [RelayCommand] private void Close() => IsOpen = false;
+
+    public void Activate(SearchResult? result = null)
+    {
+        result ??= Results.ElementAtOrDefault(Index);
+        if (result == null) return;
+        IsOpen = false;
+        result.Run();
+    }
+
+    public void Move(int offset)
+    {
+        if (!Empty) Index = (Index + Results.Length + offset) % Results.Length;
+    }
+
+    partial void OnQueryChanged(string value) => Update();
+
+    private void Update()
+    {
+        var terms = Query.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        Results = Entries().Where(r => terms.All(term =>
+                $"{r.Label} {r.Group} {r.Keywords}".Contains(term, StringComparison.OrdinalIgnoreCase)))
+            .OrderByDescending(r => r.Label.StartsWith(Query.Trim(), StringComparison.OrdinalIgnoreCase))
+            .ToArray();
+        Index = Empty ? -1 : 0;
+    }
+
+    private IEnumerable<SearchResult> Entries()
+    {
+        foreach (var (page, icon) in new[] { (Section.Home, "Home"), (Section.Profiles, "Layers"),
+                     (Section.Graphics, "Monitor"), (Section.Activity, "History"), (Section.Settings, "Settings"), (Section.About, "Info") })
+            yield return new(page.ToString(), "Page", icon, () => main.NavigateCommand.Execute(page));
+
+        if (main.CanLaunch)
+            yield return new(main.LaunchLabel, "Action", "External", () => main.LaunchCommand.Execute(null), "player");
+        yield return new("Create profile", "Action", "Plus", () =>
+        {
+            main.NavigateCommand.Execute(Section.Profiles);
+            main.BeginCreateCommand.Execute(null);
+        }, "new");
+        yield return new("Refresh Player detection", "Action", "Refresh", () => main.RefreshCommand.Execute(null), "roblox status");
+        if (main.Installed)
+            yield return new("Check for updates", "Action", "Refresh", () => main.CheckVersionCommand.Execute(null), "roblox");
+        yield return new("Refresh games", "Action", "Refresh", () => main.Browse.RefreshCommand.Execute(null), "reload discover");
+        yield return new("Recently played", "Action", "History", () => main.OpenCommand.Execute(Destination.Website), "roblox continue");
+        yield return new("Roblox website", "Action", "Globe", () => main.OpenCommand.Execute(Destination.Website));
+        yield return new("Get Roblox", "Action", "External", () => main.OpenCommand.Execute(Destination.Download), "download install");
+        if (!main.Artwork)
+            yield return new("Switch theme", "Action", "Moon", () => main.ToggleThemeCommand.Execute(null), "light dark");
+        yield return new("Friends on Roblox", "Action", "Friends", () => main.OpenCommand.Execute(Destination.Friends), "connections");
+        yield return new("Server status", "Action", "Pulse", () => main.OpenCommand.Execute(Destination.Status));
+        yield return new("Discover games", "Action", "Globe", () => main.OpenCommand.Execute(Destination.Charts), "roblox charts");
+
+        foreach (var name in new[] { "Theme", "Highlight colour", "Background artwork", "Reduce motion", "Minimize on launch" })
+            yield return Setting(name, Section.Settings);
+        foreach (var name in new[] { "Graphics renderer", "Texture quality", "Anti-aliasing", "Use gray sky", "Hide terrain grass" })
+            yield return Setting(name, Section.Graphics);
+
+        foreach (var choice in main.Choices)
+            yield return new(choice.Name, "Profile", "Layers", () =>
+            {
+                choice.Select.Execute(null);
+                main.NavigateCommand.Execute(Section.Profiles);
+            });
+        foreach (var game in main.Browse.Catalog.Concat(main.Browse.Recent).DistinctBy(c => c.Game.PlaceId))
+            yield return new(game.Name, "Game", "External", () => game.Open.Execute(null), $"{game.Game.Name} {game.Game.Genre} {game.Game.PlaceId}");
+    }
+
+    private SearchResult Setting(string label, Section page) => new(label, "Setting", "Sliders", () =>
+    {
+        main.NavigateCommand.Execute(page);
+        FocusSetting?.Invoke(label);
+    }, page + (label == "Highlight colour" ? " color accent" : ""));
+}

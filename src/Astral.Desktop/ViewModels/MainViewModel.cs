@@ -1,0 +1,271 @@
+using Astral.Core;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+
+namespace Astral.Desktop.ViewModels;
+
+public enum Section { Home, Profiles, Graphics, Activity, Settings, About }
+
+public sealed partial class MainViewModel : ObservableObject
+{
+    private readonly PreferenceStore _store;
+    private readonly IBootstrapper _bootstrapper;
+    private Preferences _preferences = new();
+    private Player? _player;
+    private string? _updateStatus;
+
+    public MainViewModel(PreferenceStore store, IBootstrapper bootstrapper, IDiscovery? discovery = null)
+    {
+        _store = store;
+        _bootstrapper = bootstrapper;
+        try { _preferences = store.Load(); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            Notice = e.Message;
+        }
+        Browse = new DiscoveryViewModel(discovery, OpenGame);
+        Search = new SearchViewModel(this);
+        RebuildChoices();
+        Detect();
+    }
+
+    public DiscoveryViewModel Browse { get; }
+    public SearchViewModel Search { get; }
+    public event Action? MinimizeRequested;
+    public event Action? ThemeChanged;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Home), nameof(Profiles), nameof(GraphicsPage), nameof(Activity), nameof(Settings), nameof(About))]
+    private Section _page;
+
+    public bool Home => Page == Section.Home;
+    public bool Profiles => Page == Section.Profiles;
+    public bool GraphicsPage => Page == Section.Graphics;
+    public bool Activity => Page == Section.Activity;
+    public bool Settings => Page == Section.Settings;
+    public bool About => Page == Section.About;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasNotice))]
+    private string? _notice;
+    public bool HasNotice => Notice != null;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(CanLaunch))] private bool _busy;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(LaunchLabel), nameof(TopStatus))]
+    private bool _installing;
+    [ObservableProperty] private bool _dark;
+    [ObservableProperty] private bool _creating;
+    [ObservableProperty] private string _newName = "";
+    [ObservableProperty] private ProfileChoice[] _choices = [];
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TopStatus), nameof(LaunchLabel), nameof(CanLaunch), nameof(PlayerStatus))]
+    private bool _running;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TopStatus), nameof(CanLaunch))]
+    private bool _detectionFailed;
+
+    public string TopStatus => DetectionFailed ? "Roblox · Check failed" : Installing ? "Roblox · Installing" :
+        Running ? "Roblox running" : Installed ? "Roblox installed" : Supported ? "Roblox not installed" : "Roblox · Website mode";
+    public bool CanLaunch => !Running && !Busy && !DetectionFailed;
+    public HighlightChoice[] Colours => HighlightChoice.Palette.Select(c => c with
+    {
+        Selected = Highlight == c.Value,
+        Choose = new RelayCommand(() => SetHighlight(c.Value))
+    }).ToArray();
+    public Highlight Highlight => _preferences.Highlight;
+    public bool Artwork
+    {
+        get => _preferences.Artwork;
+        set
+        {
+            if (Artwork == value || !Commit(_preferences with { Artwork = value })) return;
+            OnPropertyChanged();
+            ThemeChanged?.Invoke();
+        }
+    }
+
+    [RelayCommand]
+    private void SetHighlight(Highlight colour)
+    {
+        if (colour == Highlight || !Commit(_preferences with { Highlight = colour })) return;
+        OnPropertyChanged(nameof(Highlight));
+        OnPropertyChanged(nameof(Colours));
+        ThemeChanged?.Invoke();
+    }
+
+    public string ActiveRenderer => Renderers[RendererIndex];
+    public string ActiveTexture => Textures[TextureIndex];
+    public string ActiveAntialiasing => AntialiasingModes[AntialiasingIndex];
+    public string ActiveName => _preferences.Current.Name;
+    public bool CanDelete => _preferences.Current.Preset == Preset.Custom;
+    public ActivityEntry[] History => _preferences.History;
+    public bool HasHistory => History.Length > 0;
+    public bool Installed => _player != null;
+    public string HistoryHint => Supported ? "No local games yet · View on Roblox" : "See your history on Roblox";
+    public bool Supported => _bootstrapper.SupportsPlayer;
+    public string PlayerStatus => Running ? "Roblox running" : _updateStatus ?? (_player != null ? "Ready to launch" :
+        Supported ? "Installation required" : "Website mode");
+    public string PlayerDetail => _player?.Version ?? (Supported
+        ? "Install Roblox from its website, then refresh."
+        : "Player launch and graphics settings require Windows.");
+    public string LaunchLabel => Running ? "Roblox running" : Installing ? "Running setup…" : _player != null ? "Launch Roblox" : Supported ? "Install Roblox" : "Open Roblox";
+
+    [RelayCommand]
+    private void Navigate(Section section)
+    {
+        Creating = false;
+        Page = section;
+    }
+
+    [RelayCommand] private void Dismiss() => Notice = null;
+
+    private bool Commit(Preferences next)
+    {
+        try { _store.Save(next); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            Notice = "Could not save Astral preferences. Check folder permissions.";
+            return false;
+        }
+        var old = _preferences;
+        _preferences = next;
+        if (old.History != next.History)
+        {
+            OnPropertyChanged(nameof(History));
+            OnPropertyChanged(nameof(HasHistory));
+        }
+        if (old.Profiles != next.Profiles || old.Active != next.Active)
+        {
+            RebuildChoices();
+            OnPropertyChanged(nameof(ActiveName));
+            OnPropertyChanged(nameof(ActiveRenderer));
+            OnPropertyChanged(nameof(ActiveTexture));
+            OnPropertyChanged(nameof(ActiveAntialiasing));
+            OnPropertyChanged(nameof(CanDelete));
+            OnPropertyChanged(nameof(TextureIndex));
+            OnPropertyChanged(nameof(RendererIndex));
+            OnPropertyChanged(nameof(AntialiasingIndex));
+            OnPropertyChanged(nameof(GraySky));
+            OnPropertyChanged(nameof(HideGrass));
+        }
+        return true;
+    }
+
+    private void RebuildChoices()
+    {
+        Choices = _preferences.Profiles.Select((profile, i) =>
+            new ProfileChoice(profile, i == _preferences.Active, () => SelectProfile(i))).ToArray();
+
+    }
+
+    private void SelectProfile(int index)
+    {
+        if (index == _preferences.Active) return;
+        var next = _preferences with { Active = index };
+        Commit(next.Log("Selected profile", next.Current.Name));
+    }
+
+    [RelayCommand]
+    private void BeginCreate()
+    {
+        NewName = "";
+        Creating = true;
+    }
+
+    [RelayCommand] private void CancelCreate() => Creating = false;
+
+    [RelayCommand]
+    private void CreateProfile()
+    {
+        var name = NewName.Trim();
+        if (name.Length is 0 or > 24 ||
+            _preferences.Profiles.Any(p => p.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
+        {
+            Notice = "Choose a unique profile name with 1–24 characters.";
+            return;
+        }
+        var next = _preferences with
+        {
+            Profiles = [.. _preferences.Profiles, new Profile(name, Preset.Custom, Graphics)],
+            Active = _preferences.Profiles.Length
+        };
+        if (Commit(next.Log("Created profile", name))) Creating = false;
+    }
+
+    [RelayCommand]
+    private void DeleteProfile()
+    {
+        if (!CanDelete) return;
+        Commit((_preferences with
+        {
+            Profiles = _preferences.Profiles.Where((_, i) => i != _preferences.Active).ToArray(),
+            Active = 0
+        }).Log("Deleted profile", ActiveName));
+    }
+
+    [RelayCommand]
+    private void ResetGraphics() => ChangeGraphics(Profile.Create(_preferences.Current.Preset).Graphics);
+
+    private Graphics Graphics => _preferences.Current.Graphics;
+    private void ChangeGraphics(Graphics graphics)
+    {
+        if (Graphics == graphics) return;
+        var profiles = _preferences.Profiles.ToArray();
+        profiles[_preferences.Active] = _preferences.Current with { Graphics = graphics };
+        Commit(_preferences with { Profiles = profiles });
+    }
+
+    public string[] Textures { get; } = ["Automatic", "Low", "Medium", "High", "Maximum"];
+    public string[] Renderers { get; } = ["Automatic", "Direct3D 11", "Vulkan"];
+    public string[] AntialiasingModes { get; } = ["Automatic", "Off", "2× MSAA", "4× MSAA"];
+    public string[] Themes { get; } = ["Light", "Dark", "System"];
+
+    public int TextureIndex
+    {
+        get => (int)Graphics.Texture;
+        set { if (value >= 0) ChangeGraphics(Graphics with { Texture = (Texture)value }); }
+    }
+    public int RendererIndex
+    {
+        get => (int)Graphics.Renderer;
+        set { if (value >= 0) ChangeGraphics(Graphics with { Renderer = (Renderer)value }); }
+    }
+    public int AntialiasingIndex
+    {
+        get => (int)Graphics.Antialiasing;
+        set { if (value >= 0) ChangeGraphics(Graphics with { Antialiasing = (Antialiasing)value }); }
+    }
+    public bool GraySky
+    {
+        get => Graphics.GraySky;
+        set => ChangeGraphics(Graphics with { GraySky = value });
+    }
+    public bool HideGrass
+    {
+        get => Graphics.HideGrass;
+        set => ChangeGraphics(Graphics with { HideGrass = value });
+    }
+    public bool Minimize
+    {
+        get => _preferences.Minimize;
+        set { if (value != Minimize && Commit(_preferences with { Minimize = value })) OnPropertyChanged(); }
+    }
+    public bool ReducedMotion
+    {
+        get => _preferences.ReducedMotion;
+        set { if (value != ReducedMotion && Commit(_preferences with { ReducedMotion = value })) OnPropertyChanged(); }
+    }
+    public int ThemeIndex
+    {
+        get => (int)_preferences.Theme;
+        set
+        {
+            if (value < 0 || value == ThemeIndex || !Commit(_preferences with { Theme = (Appearance)value })) return;
+            OnPropertyChanged();
+            ThemeChanged?.Invoke();
+        }
+    }
+
+    [RelayCommand] private void ToggleTheme() => ThemeIndex = Dark ? 0 : 1;
+    [RelayCommand] private void ClearHistory() => Commit(_preferences with { History = [] });
+}

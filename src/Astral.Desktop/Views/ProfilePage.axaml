@@ -1,0 +1,51 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:v="using:Astral.Desktop.Views" xmlns:vm="using:Astral.Desktop.ViewModels" xmlns:c="using:Astral.Core"
+             x:Class="Astral.Desktop.Views.ProfilePage" x:DataType="vm:MainViewModel">
+  <StackPanel Spacing="18">
+    <Grid>
+      <TextBlock Classes="title" Text="Launch profiles"/>
+      <Button Classes="primary" HorizontalAlignment="Right" Command="{Binding BeginCreateCommand}">
+        <StackPanel Orientation="Horizontal" Spacing="7"><v:Glyph Classes="small" Kind="Plus"/><TextBlock Text="New profile"/></StackPanel>
+      </Button>
+    </Grid>
+    <TextBlock Classes="sub" Text="Select a profile to use on your next launch. New profiles copy the selected graphics settings."/>
+    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10" IsVisible="{Binding Creating}">
+      <TextBox Text="{Binding NewName}" MaxLength="24" Watermark="Profile name" CornerRadius="8"/>
+      <Button Grid.Column="1" Content="Cancel" Command="{Binding CancelCreateCommand}"/>
+      <Button Grid.Column="2" Classes="primary" Content="Create" Command="{Binding CreateProfileCommand}"/>
+    </Grid>
+    <v:ProfileGrid DataContext="{Binding Choices}"/>
+    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10" Margin="0,8,0,0">
+      <TextBlock Classes="title" Text="{Binding ActiveName}" TextTrimming="CharacterEllipsis"/>
+      <Button Name="Delete" Grid.Column="1" IsVisible="{Binding CanDelete}" Content="Delete">
+        <Button.Flyout>
+          <Flyout>
+            <StackPanel Spacing="12">
+              <TextBlock Text="Delete this profile permanently?"/>
+              <Button Content="Delete profile" Command="{Binding DeleteProfileCommand}" Click="DismissFlyout"/>
+            </StackPanel>
+          </Flyout>
+        </Button.Flyout>
+      </Button>
+      <Button Grid.Column="2" Content="Edit graphics" Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:Section.Graphics}"/>
+    </Grid>
+    <Border Classes="group" Padding="20,2">
+      <StackPanel>
+        <Grid Classes="row" ColumnDefinitions="*,Auto">
+          <StackPanel><v:Glyph Kind="Monitor"/><TextBlock Text="Graphics renderer"/></StackPanel>
+          <TextBlock Grid.Column="1" Classes="sub" Text="{Binding ActiveRenderer}"/>
+        </Grid>
+        <Border Classes="rule"/>
+        <Grid Classes="row" ColumnDefinitions="*,Auto">
+          <StackPanel><v:Glyph Kind="Box"/><TextBlock Text="Texture quality"/></StackPanel>
+          <TextBlock Grid.Column="1" Classes="sub" Text="{Binding ActiveTexture}"/>
+        </Grid>
+        <Border Classes="rule"/>
+        <Grid Classes="row" ColumnDefinitions="*,Auto">
+          <StackPanel><v:Glyph Kind="Layers"/><TextBlock Text="Anti-aliasing"/></StackPanel>
+          <TextBlock Grid.Column="1" Classes="sub" Text="{Binding ActiveAntialiasing}"/>
+        </Grid>
+      </StackPanel>
+    </Border>
+  </StackPanel>
+</UserControl>

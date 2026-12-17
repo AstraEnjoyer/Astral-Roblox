@@ -1,0 +1,68 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:v="using:Astral.Desktop.Views" xmlns:vm="using:Astral.Desktop.ViewModels"
+             x:Class="Astral.Desktop.Views.ProfileGrid">
+  <UserControl.Styles>
+    <Style Selector="Button.profile">
+      <Setter Property="HorizontalAlignment" Value="Stretch"/>
+      <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+      <Setter Property="Background" Value="{DynamicResource Surface}"/>
+      <Setter Property="CornerRadius" Value="14"/><Setter Property="Padding" Value="17,0"/>
+      <Setter Property="Height" Value="92"/><Setter Property="Margin" Value="7,6"/>
+    </Style>
+    <Style Selector="Button.profile:pointerover">
+      <Setter Property="Background" Value="{DynamicResource Sidebar}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource Ring}"/>
+    </Style>
+    <Style Selector="Button.profile.chosen">
+      <Setter Property="BorderBrush" Value="{DynamicResource Accent}"/>
+      <Setter Property="Background" Value="{DynamicResource Selected}"/>
+      <Setter Property="BorderThickness" Value="1.5"/>
+    </Style>
+    <Style Selector="Border.tile">
+      <Setter Property="Background" Value="{DynamicResource Active}"/>
+      <Setter Property="CornerRadius" Value="12"/><Setter Property="Width" Value="42"/><Setter Property="Height" Value="42"/>
+    </Style>
+    <Style Selector="Border.tile v|Glyph">
+      <Setter Property="Kind" Value="Layers"/><Setter Property="Foreground" Value="{DynamicResource Accent}"/>
+      <Setter Property="Width" Value="23"/><Setter Property="Height" Value="23"/>
+    </Style>
+    <Style Selector="Border.tile.fast"><Setter Property="Background" Value="{DynamicResource Peach}"/></Style>
+    <Style Selector="Border.tile.fast v|Glyph"><Setter Property="Foreground" Value="{DynamicResource Orange}"/><Setter Property="Kind" Value="Bolt"/></Style>
+    <Style Selector="Border.tile.quality"><Setter Property="Background" Value="{DynamicResource Mint}"/></Style>
+    <Style Selector="Border.tile.quality v|Glyph"><Setter Property="Foreground" Value="{DynamicResource Teal}"/><Setter Property="Kind" Value="Gem"/></Style>
+    <Style Selector="Border.tile.custom v|Glyph"><Setter Property="Kind" Value="Star"/></Style>
+    <Style Selector="Border.radio">
+      <Setter Property="BorderThickness" Value="1.5"/><Setter Property="BorderBrush" Value="{DynamicResource Ring}"/>
+    </Style>
+    <Style Selector="Button.chosen Border.radio">
+      <Setter Property="BorderBrush" Value="Transparent"/><Setter Property="Background" Value="{DynamicResource SolidAccent}"/>
+    </Style>
+    <Style Selector="Window.narrow Button.profile"><Setter Property="Padding" Value="10,0"/></Style>
+    <Style Selector="Window.narrow Border.tile"><Setter Property="Width" Value="32"/><Setter Property="Height" Value="34"/></Style>
+    <Style Selector="Window.narrow StackPanel.copy"><Setter Property="Margin" Value="8,0,3,0"/></Style>
+    <Style Selector="StackPanel.copy"><Setter Property="Margin" Value="13,0,6,0"/></Style>
+  </UserControl.Styles>
+  <ItemsControl ItemsSource="{ReflectionBinding}" Margin="-7,-6">
+    <ItemsControl.ItemsPanel>
+      <ItemsPanelTemplate><UniformGrid Columns="3"/></ItemsPanelTemplate>
+    </ItemsControl.ItemsPanel>
+    <ItemsControl.ItemTemplate>
+      <DataTemplate x:DataType="vm:ProfileChoice">
+        <Button Classes="profile" Classes.chosen="{Binding Selected}" Command="{Binding Select}" ToolTip.Tip="{Binding Name}">
+          <Grid ColumnDefinitions="Auto,*,Auto">
+            <Border Classes="tile" Classes.fast="{Binding Performance}" Classes.quality="{Binding Quality}" Classes.custom="{Binding Custom}">
+              <v:Glyph/>
+            </Border>
+            <StackPanel Grid.Column="1" Classes="copy" VerticalAlignment="Center" Spacing="5">
+              <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" FontSize="15" FontWeight="SemiBold"/>
+              <TextBlock Text="{Binding Caption}" FontSize="12" FontWeight="Normal" Foreground="{DynamicResource Secondary}" TextTrimming="CharacterEllipsis"/>
+            </StackPanel>
+            <Border Grid.Column="2" Classes="radio" Width="18" Height="18" CornerRadius="10">
+              <v:Glyph Kind="Check" Foreground="White" Width="14" Height="14" IsVisible="{Binding Selected}"/>
+            </Border>
+          </Grid>
+        </Button>
+      </DataTemplate>
+    </ItemsControl.ItemTemplate>
+  </ItemsControl>
+</UserControl>
