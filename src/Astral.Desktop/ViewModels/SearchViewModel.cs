@@ -6,15 +6,57 @@ namespace Astral.Desktop.ViewModels;
 
 public sealed record SearchResult(string Label, string Group, string Icon, Action Run, string Keywords = "");
 
-public sealed partial class SearchViewModel(MainViewModel main) : ObservableObject
+public sealed partial class SearchViewModel : ObservableObject
 {
+    private readonly MainViewModel main;
+    public GameSearch Games { get; }
+    public SearchViewModel(MainViewModel main)
+    {
+        this.main = main;
+        Games = main.Browse.CreateSearch();
+        Games.PropertyChanged += (_, e) =>
+        {
+            if (GamesOnly && e.PropertyName == nameof(GameSearch.Cards)) ShowGames();
+        };
+    }
+
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(Hint), nameof(ShowEmpty))]
+    private bool _gamesOnly;
+    public string Hint => GamesOnly ? "Search Roblox games or enter a place ID" : "Search Astral, settings and games";
+    public bool ShowEmpty => Empty && !GamesOnly;
+    [RelayCommand] private void ToggleGames() => GamesOnly = !GamesOnly;
+    partial void OnGamesOnlyChanged(bool value)
+    {
+        if (!value) Games.Clear();
+        Update();
+    }
+
+    partial void OnIsOpenChanged(bool value)
+    {
+        if (!value) Games.Clear();
+    }
+
+    public void OpenGames()
+    {
+        if (!IsOpen) Show();
+        GamesOnly = true;
+    }
+
+    private void ShowGames()
+    {
+        var selected = Results.ElementAtOrDefault(Index)?.Keywords;
+        Results = Games.Cards.Select(card => new SearchResult(card.Name, "Game", "Gamepad",
+            () => card.Open.Execute(null), card.Game.PlaceId.ToString())).ToArray();
+        Index = Empty ? -1 : Math.Max(0, Array.FindIndex(Results, r => r.Keywords == selected));
+    }
+
     [ObservableProperty] private bool _isOpen;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(ShowHint))]
     private string _query = "";
     public bool ShowHint => Query.Length == 0;
     [ObservableProperty] private int _index = -1;
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Empty))]
+    [NotifyPropertyChangedFor(nameof(Empty), nameof(ShowEmpty))]
     private SearchResult[] _results = [];
 
     public bool Empty => Results.Length == 0;
@@ -23,6 +65,7 @@ public sealed partial class SearchViewModel(MainViewModel main) : ObservableObje
     [RelayCommand]
     private void Show()
     {
+        GamesOnly = false;
         Query = "";
         Update();
         IsOpen = true;
@@ -47,6 +90,15 @@ public sealed partial class SearchViewModel(MainViewModel main) : ObservableObje
 
     private void Update()
     {
+        if (GamesOnly)
+        {
+            var previous = Games.Cards;
+            if (Games.Query != Query) Games.Query = Query;
+            else if (Query.Length == 0) Games.Submit();
+            // Empty arrays can be shared, so switching scope may not raise a Cards notification.
+            if (ReferenceEquals(previous, Games.Cards)) ShowGames();
+            return;
+        }
         var terms = Query.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         Results = Entries().Where(r => terms.All(term =>
                 $"{r.Label} {r.Group} {r.Keywords}".Contains(term, StringComparison.OrdinalIgnoreCase)))
@@ -87,6 +139,7 @@ public sealed partial class SearchViewModel(MainViewModel main) : ObservableObje
         if (!main.Artwork)
             yield return new("Switch theme", "Action", "Moon", () => main.ToggleThemeCommand.Execute(null), "light dark");
         yield return new("Friends on Roblox", "Action", "Friends", () => main.OpenCommand.Execute(Destination.Friends), "connections");
+        yield return new("Latest Astral release", "Action", "External", () => main.OpenCommand.Execute(Destination.Releases), "update download GitHub");
         yield return new("Server status", "Action", "Pulse", () => main.OpenCommand.Execute(Destination.Status));
         yield return new("Discover games", "Action", "Globe", () => main.OpenCommand.Execute(Destination.Charts), "roblox charts");
 

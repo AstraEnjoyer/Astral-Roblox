@@ -122,6 +122,7 @@ public partial class MainWindow : Window
         Scroll.AddHandler(KeyDownEvent, (_, _) => _lastScrollTick = _returnStart = 0, RoutingStrategies.Tunnel);
         model.Browse.Trimming += count =>
         {
+            if (model.Browse.Search.Active || !model.Home) return;
             var columns = Classes.Contains("narrow") ? 3 : 4;
             var row = Pages.GetVisualDescendants().OfType<Button>().FirstOrDefault(b => b.Classes.Contains("game"));
             if (row == null) return;
@@ -149,7 +150,10 @@ public partial class MainWindow : Window
         PropertyChanged += (_, args) =>
         {
             if (args.Property == WindowStateProperty)
+            {
                 SizeIcon.Kind = WindowState == WindowState.Maximized ? "Restore" : "Square";
+                Shell.CornerRadius = WindowState is WindowState.Maximized or WindowState.FullScreen ? default : new CornerRadius(14);
+            }
         };
         Opened += (_, _) =>
         {
@@ -169,6 +173,7 @@ public partial class MainWindow : Window
             model.DisconnectDiscord();
             model.UpdateClock(false);
             _customArt?.Dispose();
+            model.Search.Games.Dispose();
             model.Browse.Dispose();
         };
     }
@@ -197,7 +202,7 @@ public partial class MainWindow : Window
         if (target == null) return;
         if (!target.Focus(NavigationMethod.Tab))
             target.GetVisualDescendants().OfType<Button>().FirstOrDefault()?.Focus(NavigationMethod.Tab);
-        target.BringIntoView();
+        target.BringIntoView(new Rect(0, -28, target.Bounds.Width, target.Bounds.Height + 56));
     }
 
     private void OnKey(object? sender, KeyEventArgs e)
@@ -208,7 +213,21 @@ public partial class MainWindow : Window
             return;
         }
         var search = _model.Search;
-        if (e.Key == Key.K && e.KeyModifiers.HasFlag(KeyModifiers.Control))
+        if (e.Key == Key.G && e.KeyModifiers.HasFlag(KeyModifiers.Control))
+        {
+            if (search.IsOpen)
+            {
+                search.ToggleGamesCommand.Execute(null);
+                Spotlight.FocusInput();
+            }
+            else search.OpenGames();
+        }
+        else if (!search.IsOpen && _model.Home && e.Key == Key.F && e.KeyModifiers.HasFlag(KeyModifiers.Control))
+        {
+            _lastScrollTick = _returnStart = 0;
+            HomeView.FocusSearch();
+        }
+        else if (e.Key == Key.K && e.KeyModifiers.HasFlag(KeyModifiers.Control))
         {
             if (search.IsOpen) Spotlight.FocusInput();
             else search.ShowCommand.Execute(null);
@@ -259,7 +278,7 @@ public partial class MainWindow : Window
             1 => [WindowTransparencyLevel.Mica, WindowTransparencyLevel.None],
             2 => [WindowTransparencyLevel.AcrylicBlur, WindowTransparencyLevel.None],
             3 => [WindowTransparencyLevel.Blur, WindowTransparencyLevel.None],
-            _ => [WindowTransparencyLevel.None]
+            _ => [WindowTransparencyLevel.Transparent, WindowTransparencyLevel.None]
         };
         var previous = ActualThemeVariant;
         RequestedThemeVariant = _model.Artwork ? ThemeVariant.Dark : (Appearance)_model.ThemeIndex switch
@@ -281,8 +300,8 @@ public partial class MainWindow : Window
         Resources["Rail"] = _model.Artwork ? Brush.Parse("#960B1020") : palette.Sidebar;
         Resources["Surface"] = palette.Surface;
         if (_model.Backdrop > 0 && OperatingSystem.IsWindows() && !_model.Artwork && palette.Surface is ISolidColorBrush background)
-            Background = new SolidColorBrush(background.Color, .84);
-        else ClearValue(BackgroundProperty);
+            Shell.Background = new SolidColorBrush(background.Color, .84);
+        else Shell.Background = palette.Surface;
         Resources["Sidebar"] = palette.Sidebar;
         Resources["Ink"] = palette.Ink;
         Resources["Hover"] = palette.Hover;
@@ -422,7 +441,9 @@ public partial class MainWindow : Window
 
     private void Wheel(object? sender, PointerWheelEventArgs e)
     {
-        if (!_model.Home || _model.ReducedMotion || e.Delta.Y == 0 || e.KeyModifiers != KeyModifiers.None) return;
+        if (_model.ReducedMotion || e.Delta.Y == 0 || e.KeyModifiers != KeyModifiers.None) return;
+        if (e.Source is Visual source && source.FindAncestorOfType<ScrollViewer>(includeSelf: true) is { } nested
+            && nested != Scroll && nested.Extent.Height > nested.Viewport.Height) return;
         _returnStart = 0;
         var offset = Scroll.Offset.Y;
         var delta = -e.Delta.Y * 96;
@@ -488,7 +509,7 @@ public partial class MainWindow : Window
     private void LoadNearEnd()
     {
         var feed = _model.Browse;
-        if (_lifetime.IsCancellationRequested || !_model.Home || !feed.HasMore || feed.Loading || feed.Paused)
+        if (_lifetime.IsCancellationRequested || !_model.Home || feed.Search.Active || !feed.HasMore || feed.Loading || feed.Paused)
             return;
         var remaining = Scroll.Extent.Height - Scroll.Viewport.Height - Scroll.Offset.Y;
         if (Scroll.Viewport.Height > 0 && Scroll.Extent.Height > 0 &&

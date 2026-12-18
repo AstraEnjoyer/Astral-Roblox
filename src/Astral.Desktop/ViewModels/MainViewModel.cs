@@ -23,7 +23,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
         _library = new(store.Folder);
         _discovery = discovery;
-        Browse = new DiscoveryViewModel(discovery, OpenGame, () => Tools.Personalize ? _preferences.Interests ?? [] : []) { Personalize = Tools.Personalize };
+        Browse = new DiscoveryViewModel(discovery, OpenGame, () => Tools.Personalize ? _preferences.Interests ?? [] : [], () => Tools.Shortcuts) { Personalize = Tools.Personalize };
         if (_bootstrapper is Bootstrapper client) client.PreferredBuild = Tools.PlayerBuild;
         var links = NavigationItem.Pages.Select(page => new NavigationItem(page, Navigate)).ToArray();
         PrimaryPages = links.Where(link => !NavigationItem.IsFooter(link.Page) && !NavigationItem.Advanced(link.Page)).ToArray();
@@ -42,6 +42,7 @@ public sealed partial class MainViewModel : ObservableObject
         Detect();
     }
 
+    public string AstralVersion => $"Version {typeof(MainViewModel).Assembly.GetName().Version?.ToString(3)}";
     public DiscoveryViewModel Browse { get; }
     public SearchViewModel Search { get; }
     public event Action? MinimizeRequested;

@@ -91,10 +91,23 @@ public sealed partial class DiscoveryViewModel : ObservableObject, IDisposable
     private GameCard[] _recent = [];
     public bool HasRecent => Recent.Length != 0;
 
-    public DiscoveryViewModel(IDiscovery? service, Action<long> open, Func<string[]>? interests = null)
+    private readonly Func<Shortcut[]> _shortcuts;
+    public GameSearch Search { get; }
+    public IEnumerable<GameCard> Displayed => Search.Active ? Search.Cards : VisibleGames;
+    public GameSearch CreateSearch(bool thumbnails = false) => new(this, _service, _open, _shortcuts, thumbnails);
+
+    public DiscoveryViewModel(IDiscovery? service, Action<long> open, Func<string[]>? interests = null,
+        Func<Shortcut[]>? shortcuts = null)
     {
         _service = service;
         _open = open;
+        _shortcuts = shortcuts ?? (() => []);
+        Search = CreateSearch(true);
+        Search.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName is nameof(GameSearch.Active) or nameof(GameSearch.Cards))
+                OnPropertyChanged(nameof(Displayed));
+        };
         _interests = interests ?? (() => []);
         _feed = service == null ? null : new GameFeed(service);
         var interestsNow = _interests();
@@ -190,24 +203,31 @@ public sealed partial class DiscoveryViewModel : ObservableObject, IDisposable
         Loading = true;
         try
         {
-            var details = await _service.FetchAsync(cards.Select(c => c.Game).ToArray(), token);
-            token.ThrowIfCancellationRequested();
-            Offline = details.Length == 0;
-            var tasks = new List<Task>();
-            foreach (var card in cards)
-            {
-                var item = details.FirstOrDefault(x => x.PlaceId == card.Game.PlaceId);
-                if (item == null) continue;
-                card.Apply(item);
-                if (item.Thumbnail != null) tasks.Add(LoadThumbnail(card, item.Thumbnail, token));
-            }
-            await Task.WhenAll(tasks);
+            var available = await EnrichAsync(cards, token);
+            if (!token.IsCancellationRequested) Offline = !available;
         }
         catch (Exception e) when (e is HttpRequestException or JsonException or OperationCanceledException or IOException)
         {
             if (!token.IsCancellationRequested) Offline = true;
         }
         finally { Loading = false; }
+    }
+
+    internal async Task<bool> EnrichAsync(GameCard[] cards, CancellationToken token)
+    {
+        var details = await _service!.FetchAsync(cards.Select(c => c.Game).ToArray(), token);
+        token.ThrowIfCancellationRequested();
+
+        var tasks = new List<Task>();
+        foreach (var card in cards)
+        {
+            var item = details.FirstOrDefault(x => x.PlaceId == card.Game.PlaceId);
+            if (item == null) continue;
+            card.Apply(item);
+            if (item.Thumbnail != null) tasks.Add(LoadThumbnail(card, item.Thumbnail, token));
+        }
+        await Task.WhenAll(tasks);
+        return details.Length > 0;
     }
 
     private async Task LoadThumbnail(GameCard card, Uri url, CancellationToken token)
@@ -234,6 +254,7 @@ public sealed partial class DiscoveryViewModel : ObservableObject, IDisposable
 
     public void Dispose()
     {
+        Search.Dispose();
         _lifetime.Cancel();
         foreach (var card in Catalog) card.ReplaceThumbnail(null);
         _lifetime.Dispose();

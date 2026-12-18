@@ -86,7 +86,7 @@ public class WindowTests : Fixture
                 {
                     ClickControl(window, $"{mode} theme");
                     var colours = mode == Appearance.Dark ? family.Dark : family.Light;
-                    Assert.Same(colours.Surface, window.Background);
+                    Assert.Same(colours.Surface, window.FindControl<Border>("Shell")!.Background);
                     Assert.Same(colours.Sidebar, window.FindControl<Border>("Sidebar")!.Background);
                     if (Environment.GetEnvironmentVariable("ASTRAL_CAPTURE_DIR") != null)
                         Capture(window, $"{family.Name}-{mode}");
@@ -133,6 +133,94 @@ public class WindowTests : Fixture
             AvaloniaHeadlessPlatform.ForceRenderTimerTick(2);
             Dispatcher.UIThread.RunJobs();
             Assert.Equal(0, viewer.Offset.Y);
+        }
+        finally { window.Close(); }
+    }
+
+    [AvaloniaFact]
+    public void HomeAndSpotlightHaveIndependentGameSearchAndKeyboardNavigation()
+    {
+        var model = new MainViewModel(Store, PlayerService) { ReducedMotion = true };
+        var window = new MainWindow(model);
+        window.Show();
+        try
+        {
+            Capture(window, "home-new");
+            Press(window, PhysicalKey.K, RawInputModifiers.Control);
+            window.KeyTextInput("highlight colour");
+            Assert.False(model.Search.Empty);
+            ClickControl(window, "Search Roblox games");
+            Assert.True(model.Search.Empty);
+            Press(window, PhysicalKey.Escape);
+            Press(window, PhysicalKey.F, RawInputModifiers.Control);
+            window.KeyTextInput("horror");
+            Assert.Equal(2, model.Browse.Displayed.Count());
+            Capture(window, "home-search");
+            Press(window, PhysicalKey.K, RawInputModifiers.Control);
+            window.KeyTextInput("adventure");
+            Assert.False(model.Search.GamesOnly);
+            ClickControl(window, "Search Roblox games");
+            Assert.True(model.Search.GamesOnly);
+            Assert.Equal(4, model.Search.Results.Length);
+            Assert.All(model.Search.Results, r => Assert.Equal("Game", r.Group));
+            Press(window, PhysicalKey.ArrowDown);
+            Assert.Equal(1, model.Search.Index);
+            Capture(window, "games-pill");
+            Press(window, PhysicalKey.Enter);
+            Assert.Equal(16732694052L, PlayerService.OpenedPlace);
+            Assert.False(model.Search.IsOpen);
+            Assert.Equal("horror", model.Browse.Search.Query);
+            Press(window, PhysicalKey.G, RawInputModifiers.Control);
+            Assert.True(model.Search.GamesOnly);
+            Assert.True(model.Search.IsOpen);
+            window.KeyTextInput("pizza");
+            Assert.Equal("Work at a Pizza Place", Assert.Single(model.Search.Results).Label);
+            Press(window, PhysicalKey.Escape);
+            Press(window, PhysicalKey.F, RawInputModifiers.Control);
+            Press(window, PhysicalKey.Escape);
+            Assert.False(model.Browse.Search.Active);
+            Assert.Same(model.Browse.VisibleGames, model.Browse.Displayed);
+        }
+        finally { window.Close(); }
+    }
+
+    [AvaloniaFact]
+    public void AdvancedPagesScrollSmoothlyWithFadingEdgesAndActiveGlyph()
+    {
+        var model = new MainViewModel(Store, PlayerService);
+        var window = new MainWindow(model) { Height = 600 };
+        window.Show();
+        try
+        {
+            var scroll = window.FindControl<ScrollViewer>("Scroll")!;
+            var shell = window.FindControl<Border>("Shell")!;
+            Assert.Equal(new CornerRadius(14), shell.CornerRadius);
+            model.NavigateCommand.Execute(Section.GlobalSettings);
+            Capture(window, "global-top");
+            var glyph = Assert.Single(window.GetVisualDescendants().OfType<Glyph>(),
+                g => g.Filled && g.IsEffectivelyVisible);
+            Assert.Equal("Sliders", glyph.Kind);
+            var point = new Point(700, 420);
+            Assert.True(scroll.Extent.Height > scroll.Viewport.Height);
+            Assert.NotNull(scroll.OpacityMask);
+            window.MouseWheel(point, new Vector(0, -1));
+            var first = scroll.Offset.Y;
+            Assert.InRange(first, 1, 96);
+            window.MouseWheel(point, new Vector(0, 1));
+            Assert.True(scroll.Offset.Y < first);
+            model.ReducedMotion = true;
+            scroll.Offset = new Vector(0, 120);
+            Capture(window, "global-edges");
+            var mask = Assert.IsType<LinearGradientBrush>(scroll.OpacityMask);
+            Assert.Equal(0, mask.GradientStops[0].Color.A);
+            Assert.Equal(0, mask.GradientStops.Last().Color.A);
+            scroll.ScrollToEnd();
+            Capture(window, "global-end");
+            mask = Assert.IsType<LinearGradientBrush>(scroll.OpacityMask);
+            Assert.Equal(255, mask.GradientStops.Last().Color.A);
+            model.NavigateCommand.Execute(Section.About);
+            Capture(window, "about");
+            Assert.Null(scroll.OpacityMask);
         }
         finally { window.Close(); }
     }

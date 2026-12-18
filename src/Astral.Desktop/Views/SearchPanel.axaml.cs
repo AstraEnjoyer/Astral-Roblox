@@ -10,6 +10,13 @@ public partial class SearchPanel : UserControl
 {
     public SearchPanel() => InitializeComponent();
 
+    private void ChangeMode(object? sender, Avalonia.Interactivity.RoutedEventArgs args)
+    {
+        if (DataContext is SearchViewModel search) search.ToggleGamesCommand.Execute(null);
+        Input.Focus();
+        Input.CaretIndex = Input.Text?.Length ?? 0;
+    }
+
     public void FocusInput()
     {
         Input.Focus();
