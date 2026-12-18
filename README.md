@@ -84,7 +84,9 @@ dotnet publish src/Astral.Desktop -c Release -r win-x64 --self-contained true -o
 
 ### Milestone releases
 
-Set the desktop project version and add release notes in `docs/releases/vX.Y.Z.md` for the milestone. From the tested commit on Linux, run `scripts/package-windows.sh vX.Y.Z` to create a clean ZIP and SHA-256 checksum under `artifacts`. The script requires `zip` and `unzip`. After pushing the matching Git tag to GitHub, an authenticated maintainer can run `scripts/publish-release.sh vX.Y.Z` with GitHub CLI to attach and publish the package. The publisher works with a new or draft release and refuses to replace a published version.
+Set the desktop project version and add release notes in `docs/releases/vX.Y.Z.md` for the milestone. Push the matching `vX.Y.Z` tag to run the Windows milestone workflow. It tests the app, builds the ZIP and publishes it to GitHub Releases with a SHA-256 checksum. A regular branch push does not publish a release.
+
+For manual publishing from the tested commit on Linux, run `scripts/package-windows.sh vX.Y.Z` to create a clean ZIP and SHA-256 checksum under `artifacts`. The script requires `zip` and `unzip`. After pushing the matching Git tag to GitHub, an authenticated maintainer can run `scripts/publish-release.sh vX.Y.Z` with GitHub CLI to attach and publish the package. The publisher works with a new or draft release and refuses to replace a published version.
 
 ### UI performance
 
