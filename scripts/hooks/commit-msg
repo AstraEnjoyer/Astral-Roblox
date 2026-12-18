@@ -1,0 +1,23 @@
+#!/bin/sh
+set -eu
+
+# Only credit commits made in a Codex session, or explicitly opted in.
+case ${ASTRAL_CODEX_COAUTHOR:-auto} in
+    1) ;;
+    auto) [ -n "${CODEX_THREAD_ID:-}${CODEX_SESSION_ID:-}" ] || exit 0 ;;
+    *) exit 0 ;;
+esac
+
+# Keep merge, replay, autosquash and empty messages intact.
+for state in MERGE_HEAD CHERRY_PICK_HEAD REVERT_HEAD rebase-merge rebase-apply; do
+    [ ! -e "$(git rev-parse --git-path "$state")" ] || exit 0
+done
+subject=$(git stripspace --strip-comments < "$1" | sed -n '1p')
+case "$subject" in
+    ''|fixup\!*|squash\!*|amend\!*) exit 0 ;;
+esac
+
+if git interpret-trailers --parse "$1" | grep -Eiq '^co-authored-by:.*<codex@openai\.com>[[:space:]]*$'; then
+    exit 0
+fi
+git interpret-trailers --in-place --trailer 'Co-authored-by: codex <codex@openai.com>' "$1"
