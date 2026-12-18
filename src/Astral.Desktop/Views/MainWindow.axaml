@@ -1,14 +1,14 @@
 <Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:v="using:Astral.Desktop.Views" xmlns:vm="using:Astral.Desktop.ViewModels" xmlns:c="using:Astral.Core"
         x:Class="Astral.Desktop.Views.MainWindow" x:DataType="vm:MainViewModel"
-        Width="1180" Height="820" SystemDecorations="BorderOnly" MinWidth="720" MinHeight="590" Title="{Binding WindowTitle}" Icon="/Assets/Astral.ico"
+        Background="Transparent" Width="1180" Height="820" SystemDecorations="BorderOnly" MinWidth="720" MinHeight="590" Title="{Binding WindowTitle}" Icon="/Assets/Astral.ico"
         WindowStartupLocation="CenterScreen" Classes.motion="{Binding !ReducedMotion}" Classes.art="{Binding Artwork}">
   <Window.Resources>
     <DataTemplate x:Key="SidebarItem" x:DataType="vm:NavigationItem">
       <Button Classes="nav" ToolTip.Tip="{Binding Title}" Classes.current="{Binding Selected}"
               Command="{Binding Select}" AutomationProperties.Name="{Binding Title}">
         <Grid ColumnDefinitions="Auto,*">
-          <v:Glyph Kind="{Binding Icon}"/>
+          <v:Glyph Kind="{Binding Icon}" Filled="{Binding Selected}"/>
           <TextBlock Classes="wide" Grid.Column="1" Margin="13,0,0,0" Text="{Binding Title}"/>
         </Grid>
       </Button>
@@ -66,6 +66,7 @@
     <Style Selector="Button.exit:pointerover"><Setter Property="Foreground" Value="White"/></Style>
     <Style Selector="Button.caption v|Glyph, v|Glyph.small"><Setter Property="Height" Value="16"/><Setter Property="Width" Value="16"/></Style>
   </Window.Styles>
+  <Border Name="Shell" CornerRadius="14" ClipToBounds="True" Background="{DynamicResource Surface}">
   <Grid ColumnDefinitions="Auto,*">
     <Grid Grid.ColumnSpan="2" IsVisible="{Binding Artwork}" IsHitTestVisible="False">
       <Image Name="Wallpaper" Source="{StaticResource Twilight}" Stretch="UniformToFill" HorizontalAlignment="Stretch" RenderOptions.BitmapInterpolationMode="MediumQuality"/>
@@ -190,7 +191,7 @@
       <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" Name="Scroll">
         <Grid Name="ContentArea" MaxWidth="1120">
           <Grid Name="Pages" Margin="0,0,0,30" VerticalAlignment="Top">
-            <v:HomePage IsVisible="{Binding Home}"/>
+            <v:HomePage Name="HomeView" IsVisible="{Binding Home}"/>
             <v:ProfilePage IsVisible="{Binding Profiles}"/>
             <StackPanel IsVisible="{Binding GraphicsPage}" Spacing="18">
               <TextBlock Classes="title" Text="{Binding ActiveName, StringFormat='{}Profile · {0}'}"/>
@@ -210,17 +211,26 @@
                   <Image Source="{StaticResource Twilight}" Stretch="UniformToFill"/>
                   <StackPanel Margin="32,0" Spacing="8" VerticalAlignment="Center">
                     <TextBlock Foreground="White" FontSize="34" FontWeight="Bold" Text="Astral"/>
-                    <TextBlock Foreground="White" Text="Version 0.6.0"/>
+                    <TextBlock Foreground="White" Text="{Binding AstralVersion}"/>
                   </StackPanel>
                 </Grid>
               </Border>
-              <TextBlock Classes="title" Text="An independent launcher for Roblox"/>
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <TextBlock Classes="title" Text="An independent launcher for Roblox" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                <Button Grid.Column="1" Command="{Binding OpenCommand}" CommandParameter="{x:Static c:Destination.Releases}"
+                        AutomationProperties.Name="Latest Astral release" ToolTip.Tip="View downloads on GitHub">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Text="Latest release"/><v:Glyph Kind="External" Classes="small"/>
+                  </StackPanel>
+                </Button>
+              </Grid>
               <TextBlock Classes="sub" Text="Astral manages local graphics profiles for the Windows desktop Player. Roblox handles installation, updates and sign-in."/>
               <TextBlock Classes="sub" Text="Built with .NET and Avalonia. Licensed under Apache 2.0. Astral is not affiliated with Roblox Corporation."/>
             </StackPanel>
           </Grid>
         </Grid>
       </ScrollViewer>
+      <v:ScrollEdges Grid.Row="1"/>
       <Button Name="ToTop" Grid.Row="1" VerticalAlignment="Bottom" HorizontalAlignment="Right"
               Margin="0,0,32,24" Width="46" Height="46" IsVisible="False" CornerRadius="23"
               Padding="0" Click="BackToTop" ToolTip.Tip="Back to top" AutomationProperties.Name="Back to top">
@@ -251,4 +261,5 @@
     </Grid>
     <v:SearchPanel Grid.ColumnSpan="2" Name="Spotlight" DataContext="{Binding Search}" IsVisible="{Binding IsOpen}"/>
   </Grid>
+  </Border>
 </Window>

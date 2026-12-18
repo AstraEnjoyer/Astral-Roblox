@@ -41,6 +41,28 @@
     <Style Selector="Button.shortcut:pointerover"><Setter Property="Background" Value="{DynamicResource Hover}"/></Style>
     <Style Selector="Window.art Button.shortcut"><Setter Property="Background" Value="#5B0C1022"/></Style>
     <Style Selector="Window.art Button.shortcut:pointerover"><Setter Property="Background" Value="#8B19213E"/></Style>
+    <Style Selector="Border.lookup">
+      <Setter Property="Background" Value="{DynamicResource Sidebar}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource Line}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="20"/>
+      <Setter Property="Height" Value="38"/>
+      <Setter Property="Width" Value="248"/>
+      <Setter Property="Padding" Value="13,0,4,0"/>
+      <Setter Property="HorizontalAlignment" Value="Right"/>
+    </Style>
+    <Style Selector="Border.lookup:focus-within">
+      <Setter Property="BorderBrush" Value="{DynamicResource Accent}"/>
+    </Style>
+    <Style Selector="Window.narrow Button.charts"><Setter Property="IsVisible" Value="False"/></Style>
+    <Style Selector="TextBox#GameInput /template/ Border#PART_BorderElement">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderThickness" Value="0"/>
+    </Style>
+    <Style Selector="TextBox#GameInput:focus /template/ Border, TextBox#GameInput:pointerover /template/ Border">
+      <Setter Property="BorderBrush" Value="Transparent"/>
+      <Setter Property="Background" Value="Transparent"/>
+    </Style>
   </UserControl.Styles>
   <StackPanel>
     <Border Name="Banner" CornerRadius="18" ClipToBounds="True" Height="188">
@@ -69,21 +91,24 @@
               <Button.Flyout>
                 <Flyout Placement="BottomEdgeAlignedLeft">
                   <StackPanel Spacing="4">
-                    <ScrollViewer MaxHeight="230">
-                      <ItemsControl ItemsSource="{Binding Choices}">
-                        <ItemsControl.ItemTemplate>
-                          <DataTemplate x:DataType="vm:ProfileChoice">
-                            <Button Classes="flat" Command="{Binding Select}" Click="HidePicker" HorizontalAlignment="Stretch"
-                                    HorizontalContentAlignment="Stretch" MinWidth="170">
-                              <Grid ColumnDefinitions="*,Auto">
-                                <TextBlock Text="{Binding Name}"/>
-                                <v:Glyph Grid.Column="1" Kind="Check" IsVisible="{Binding Selected}" Foreground="{DynamicResource Accent}"/>
-                              </Grid>
-                            </Button>
-                          </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                      </ItemsControl>
-                    </ScrollViewer>
+                    <Grid>
+                      <ScrollViewer MaxHeight="230">
+                        <ItemsControl ItemsSource="{Binding Choices}">
+                          <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ProfileChoice">
+                              <Button Classes="flat" Command="{Binding Select}" Click="HidePicker" HorizontalAlignment="Stretch"
+                                      HorizontalContentAlignment="Stretch" MinWidth="170">
+                                <Grid ColumnDefinitions="*,Auto">
+                                  <TextBlock Text="{Binding Name}"/>
+                                  <v:Glyph Grid.Column="1" Kind="Check" IsVisible="{Binding Selected}" Foreground="{DynamicResource Accent}"/>
+                                </Grid>
+                              </Button>
+                            </DataTemplate>
+                          </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                      </ScrollViewer>
+                      <v:ScrollEdges/>
+                    </Grid>
                     <Border Classes="rule"/>
                     <Button Classes="flat" Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:Section.Profiles}"
                             Click="HidePicker" Content="Manage profiles"/>
@@ -149,9 +174,23 @@
       </ScrollViewer>
     </StackPanel>
 
-    <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,18,0,13">
-      <TextBlock Classes="title" Text="{Binding Browse.Heading}" ToolTip.Tip="Ranked locally using games you open and recent play. Clear activity to reset saved interests." FontSize="21" LetterSpacing="-0.4"/>
-      <StackPanel Orientation="Horizontal" Spacing="7" Grid.Column="1" VerticalAlignment="Center">
+    <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8" Margin="0,18,0,13">
+      <TextBlock Classes="title" Text="{Binding Browse.Heading}" IsVisible="{Binding !Browse.Search.Active}" ToolTip.Tip="Ranked locally using games you open and recent play. Clear activity to reset saved interests." FontSize="21" LetterSpacing="-0.4"/>
+      <TextBlock Classes="title" IsVisible="{Binding Browse.Search.Active}" FontSize="21" Text="Results"/>
+      <Border Grid.Column="1" Classes="lookup">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+          <v:Glyph Kind="Search" Classes="small" Foreground="{DynamicResource Muted}"/>
+          <TextBox Grid.Column="1" Name="GameInput" Watermark="Search games" AutomationProperties.Name="Search games"
+                   KeyDown="SearchKey" Text="{Binding Browse.Search.Query, Mode=TwoWay}" MaxLength="100"
+                   BorderThickness="0" Padding="0,4" VerticalAlignment="Center" VerticalContentAlignment="Center"
+                   Background="Transparent" FocusAdorner="{x:Null}"/>
+          <Button Grid.Column="2" Classes="icon" Width="28" Height="28" AutomationProperties.Name="Clear game search"
+                  IsVisible="{Binding Browse.Search.Active}" ToolTip.Tip="Clear search  ·  Esc" Click="ClearSearch">
+            <v:Glyph Kind="Close" Classes="small"/>
+          </Button>
+        </Grid>
+      </Border>
+      <StackPanel Orientation="Horizontal" Spacing="7" Grid.Column="2" IsVisible="{Binding !Browse.Search.Active}" VerticalAlignment="Center">
         <TextBlock Classes="sub" VerticalAlignment="Center" FontSize="12" IsVisible="{Binding Browse.Offline}" Text="Offline picks"
                    ToolTip.Tip="Live data is unavailable. Showing the built-in collection."/>
         <TextBlock Classes="sub" VerticalAlignment="Center" FontSize="12" IsVisible="{Binding Browse.Loading}" Text="Updating…"/>
@@ -160,13 +199,18 @@
           <v:Glyph Kind="Refresh" Classes="small"/>
         </Button>
       </StackPanel>
-      <Button Grid.Column="2" Classes="link" Command="{Binding OpenCommand}" CommandParameter="{x:Static c:Destination.Charts}">
+      <Button Grid.Column="3" Classes="link charts" Command="{Binding OpenCommand}" CommandParameter="{x:Static c:Destination.Charts}">
         <StackPanel Orientation="Horizontal" Spacing="6">
           <TextBlock Text="Roblox charts"/><v:Glyph Classes="small" Kind="External"/>
         </StackPanel>
       </Button>
     </Grid>
-    <ItemsControl ItemsSource="{Binding Browse.VisibleGames}" Margin="-8,0">
+    <Grid IsVisible="{Binding Browse.Search.Active}" ColumnDefinitions="*,Auto">
+      <TextBlock Classes="sub" Text="{Binding Browse.Search.Status}" Margin="0,0,0,14" VerticalAlignment="Center"
+                 IsVisible="{Binding Browse.Search.Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+      <Button Classes="link" Grid.Column="1" Margin="8,0,0,10" Content="Retry" IsVisible="{Binding Browse.Search.Failed}" Command="{Binding Browse.Search.SubmitCommand}"/>
+    </Grid>
+    <ItemsControl ItemsSource="{Binding Browse.Displayed}" Margin="-8,0">
       <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Classes="covers"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
       <ItemsControl.ItemTemplate>
         <DataTemplate x:DataType="vm:GameCard">
@@ -187,11 +231,14 @@
         </DataTemplate>
       </ItemsControl.ItemTemplate>
     </ItemsControl>
-    <TextBlock Classes="sub" HorizontalAlignment="Center" IsVisible="{Binding Browse.Paused}" Margin="0,0,0,10"
-               Text="No new games loaded. Try again in a moment."/>
-    <TextBlock Classes="sub" HorizontalAlignment="Center" IsVisible="{Binding Browse.Loading}" Text="Finding games…"/>
-    <TextBlock Classes="sub" HorizontalAlignment="Center" IsVisible="{Binding !Browse.HasMore}" Text="You’ve seen all available games."/>
-    <Button HorizontalAlignment="Center" Content="Show more games" Command="{Binding Browse.MoreCommand}"
-            IsEnabled="{Binding !Browse.Loading}" IsVisible="{Binding Browse.HasMore}"/>
+    <Button HorizontalAlignment="Center" IsVisible="{Binding Browse.Search.CanLoad}" Content="More results" Command="{Binding Browse.Search.MoreCommand}"/>
+    <StackPanel IsVisible="{Binding !Browse.Search.Active}">
+      <TextBlock Classes="sub" HorizontalAlignment="Center" IsVisible="{Binding Browse.Paused}" Margin="0,0,0,10"
+                 Text="No new games loaded. Try again in a moment."/>
+      <TextBlock Classes="sub" HorizontalAlignment="Center" IsVisible="{Binding Browse.Loading}" Text="Finding games…"/>
+      <TextBlock Classes="sub" HorizontalAlignment="Center" IsVisible="{Binding !Browse.HasMore}" Text="You’ve seen all available games."/>
+      <Button HorizontalAlignment="Center" Content="Show more games" Command="{Binding Browse.MoreCommand}"
+              IsEnabled="{Binding !Browse.Loading}" IsVisible="{Binding Browse.HasMore}"/>
+    </StackPanel>
   </StackPanel>
 </UserControl>

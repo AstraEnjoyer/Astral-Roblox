@@ -6,7 +6,9 @@ Astral is an independent desktop launcher for Roblox Player, built with C#, .NET
 
 ## Use Astral
 
-On Windows x64, extract the full release folder and open **Astral.exe**. A self-contained build includes the .NET runtime. The development build is unsigned.
+[**Download the latest Windows x64 release**](https://github.com/AstraEnjoyer/Astral-Roblox/releases/latest) while signed in to GitHub with access to this repository. Choose the Astral ZIP ending in **win-x64.zip**. Right-click the ZIP, choose **Extract All**, and open **Astral.exe**. The unsigned build includes the .NET runtime.
+
+To update Astral, use **About Astral → Latest release**. Close the old app and extract the new version into a fresh folder. Your settings and profiles stay in your Windows user account. The update check in Settings is for Roblox Player.
 
 1. If Player is missing, choose **Install Roblox**. Astral downloads the official installer over HTTPS, checks its Windows signature and Roblox Corporation publisher, then starts setup. If setup fails, **Settings → Get Roblox** opens Roblox’s download page.
 2. Pick Balanced, Performance or Quality. **Profiles → New profile** copies the currently selected settings. The profile picker beside **Launch Roblox** saves the selected profile immediately. Reopen the picker to see the checkmark, or choose **Manage profiles** to edit it. Changes in **Graphics** save to the selected profile immediately.
@@ -27,6 +29,8 @@ See the [feature guide and Froststrap comparison](docs/froststrap-coverage.md) f
 
 ## Home and search
 
+- **Search games** on Home or press **Ctrl+F**. Local matches appear immediately. Enter two or more characters to search Roblox by name, or paste a place ID or public game link. **More results** fetches another page when available. **Esc** or the clear button restores the current feed.
+- In **Ctrl+K**, choose **Games** to search Roblox, or use **Ctrl+G** from any page. Toggle Games again to return to Astral search. Ordinary Spotlight queries stay local. Home and Spotlight have independent queries. Live game searches send the search text to Roblox after a short typing pause.
 - **Discover** starts with 16 bundled games, eight at a time. Scroll down for more. Use the floating up arrow to animate back to the top. Scroll again to interrupt the animation. Astral rotates through public Roblox searches and follows page tokens, skipping duplicate games. It keeps up to 96 cards on screen and in scrollback. The feed pauses if the network fails or no new games are available. Use **Show more games** to retry.
 - **For you** ranks results locally using genres from the last 16 game links you opened and recognized recent games. Half of each full batch is reserved for exploring other results. **Activity → Clear history** resets saved genre choices. Local Player logs are separate. Select a game to visit its official Roblox page. Use **Launch Roblox** separately to apply graphics settings.
 - The app requests current game names, player counts and thumbnails from Roblox’s public games and thumbnail APIs. Requests use public search topics, an ephemeral session ID, page tokens and game universe IDs. Astral does not send its saved genre history or Player logs. The app verifies root place IDs before attaching metadata. When offline, it keeps bundled names, genres and original illustrations. Use the refresh icon to retry.
@@ -34,6 +38,8 @@ See the [feature guide and Froststrap comparison](docs/froststrap-coverage.md) f
 - **Friends** opens Roblox’s own connections page. Sign in on Roblox to see private activity. Astral has no authenticated access to your social graph.
 - Press **Ctrl+K** or the search icon to find pages, profiles, settings, commands or games, including games not yet scrolled into view. Use **↑** and **↓** to select, **Enter** to open and **Esc** to dismiss.
 - The title bar checks the standard Windows installation and running Player processes about every three seconds. Click its status to refresh immediately. Drag a blank area to move the window or double-click to maximize and restore.
+
+![Searching for games in Spotlight](docs/search.png)
 
 ## Appearance
 
@@ -43,7 +49,7 @@ The three previews use your chosen colours and cycle through the sidebar pages t
 
 **Advanced → Appearance** also supports an installed font, a custom title, a local image, a gradient and Windows backdrops. **Background artwork** uses dark colours for readability. Turning it off restores your previous mode. Selecting a colour theme or mode also turns off artwork.
 
-When you navigate, the sidebar highlight moves to the new page. Lower pages enter from below and higher pages enter from above. **Reduce motion** makes navigation immediate and disables automatic preview rotation, slide, blur, search, hover and wheel animations.
+When you navigate, the selected icon fills in and lifts briefly as the sidebar highlight moves to the new page. Lower pages enter from below and higher pages enter from above. **Reduce motion** makes navigation immediate and disables automatic preview rotation, slide transitions, icon motion, search, hover and wheel animations.
 
 [Watch page transitions and theme changes](docs/theme-tour.mp4)
 
@@ -76,9 +82,13 @@ Publish a self-contained Windows x64 build with the following command.
 dotnet publish src/Astral.Desktop -c Release -r win-x64 --self-contained true -o artifacts/win-x64
 ```
 
+### Milestone releases
+
+Set the desktop project version and add release notes in `docs/releases/vX.Y.Z.md` for the milestone. From the tested commit on Linux, run `scripts/package-windows.sh vX.Y.Z` to create a clean ZIP and SHA-256 checksum under `artifacts`. The script requires `zip` and `unzip`. After pushing the matching Git tag to GitHub, an authenticated maintainer can run `scripts/publish-release.sh vX.Y.Z` with GitHub CLI to attach and publish the package. The publisher works with a new or draft release and refuses to replace a published version.
+
 ### UI performance
 
-Home applies the first wheel movement immediately, then uses Avalonia frame callbacks and elapsed time for smooth scrolling. Windows uses Avalonia’s default hardware acceleration and composition options, with software rendering available as a fallback. The actual frame rate depends on the display and graphics driver. Theme previews reuse temporary images during a slide and return to vector rendering at rest.
+All pages apply the first wheel movement immediately, then use Avalonia frame callbacks and elapsed time for smooth scrolling. Vertical scroll edges fade only where content continues. Skia adds a light blur in the edge strips when the drawing surface is available. Windows uses Avalonia’s default hardware acceleration and composition options, with software rendering available as a fallback. The actual frame rate depends on the display and graphics driver. Theme previews reuse temporary images during a slide and return to vector rendering at rest.
 
 ### Project structure
 
@@ -88,7 +98,7 @@ Home applies the first wheel movement immediately, then uses Avalonia frame call
 
 ### Adding a page
 
-Register each internal sidebar page in `Section` and wire its view into `MainWindow`. The sidebar, search, page transitions and theme preview rotation use the same order defined by `NavigationItem.Pages`. Give the new entry an icon in `NavigationItem` and a text-free layout in `ThemePreview.DrawPage`. The preview uses a generic layout until the custom one is ready. External Roblox links open in a browser and stay outside the rotation.
+Register each internal sidebar page in `Section` and wire its view into `MainWindow`. The sidebar, search, page transitions and theme preview rotation use the same order defined by `NavigationItem.Pages`. Give the new entry an icon in `NavigationItem` with both outlined and filled paths in `Glyph` and a text-free layout in `ThemePreview.DrawPage`. The preview uses a generic layout until the custom one is ready. External Roblox links open in a browser and stay outside the rotation.
 
 ### Windows verification checklist
 

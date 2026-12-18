@@ -20,6 +20,17 @@
     <Style Selector="TextBox:focus /template/ Border">
       <Setter Property="BorderBrush" Value="Transparent"/>
     </Style>
+    <Style Selector="Button.mode">
+      <Setter Property="Background" Value="{DynamicResource Hover}"/>
+      <Setter Property="CornerRadius" Value="16"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="Height" Value="32"/>
+      <Setter Property="Padding" Value="12,0"/>
+    </Style>
+    <Style Selector="Button.mode.active">
+      <Setter Property="Background" Value="{DynamicResource Active}"/>
+      <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
+    </Style>
   </UserControl.Styles>
   <Grid>
     <Border Background="#64090A17" PointerPressed="Dismiss"/>
@@ -36,27 +47,43 @@
               <Thickness x:Key="TextControlBorderThemeThicknessFocused">0</Thickness>
             </TextBox.Resources>
           </TextBox>
-          <TextBlock Grid.Column="1" Text="Search Astral, settings and games" FontSize="16"
+          <TextBlock Grid.Column="1" Text="{Binding Hint}" TextTrimming="CharacterEllipsis" FontSize="16"
                      IsVisible="{Binding ShowHint}" IsHitTestVisible="False" VerticalAlignment="Center"
                      Margin="15,0" Foreground="{DynamicResource Muted}"/>
-          <Button Grid.Column="2" Content="Esc" FontSize="12" Padding="9,4" CornerRadius="10" Command="{Binding CloseCommand}"/>
+          <StackPanel Grid.Column="2" Spacing="8" Orientation="Horizontal">
+            <Button Classes="mode" Classes.active="{Binding GamesOnly}" Click="ChangeMode"
+                    AutomationProperties.Name="Search Roblox games" ToolTip.Tip="Toggle game search  ·  Ctrl+G">
+              <StackPanel Orientation="Horizontal" Spacing="7">
+                <v:Glyph Kind="Gamepad" Width="18" Height="18"/>
+                <TextBlock Text="Games" FontSize="13" VerticalAlignment="Center"/>
+                <v:Glyph Kind="Check" Width="14" Height="14" IsVisible="{Binding GamesOnly}"/>
+              </StackPanel>
+            </Button>
+            <Button Content="Esc" FontSize="12" Padding="9,4" CornerRadius="10" Command="{Binding CloseCommand}"/>
+          </StackPanel>
         </Grid>
       </Border>
       <Border Background="{DynamicResource Surface}" CornerRadius="21" Padding="9" BoxShadow="0 12 35 0 #28000000">
         <StackPanel>
-          <ListBox Name="Matches" MaxHeight="326" Background="Transparent" ItemsSource="{Binding Results}"
-                   SelectedIndex="{Binding Index, Mode=TwoWay}" IsVisible="{Binding !Empty}" Tapped="Choose">
-            <ListBox.ItemTemplate>
-              <DataTemplate x:DataType="vm:SearchResult">
-                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
-                  <v:Glyph Kind="{Binding Icon}" Width="18" Height="18"/>
-                  <TextBlock Grid.Column="1" Text="{Binding Label}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                  <TextBlock Grid.Column="2" Classes="sub" Text="{Binding Group}" VerticalAlignment="Center"/>
-                </Grid>
-              </DataTemplate>
-            </ListBox.ItemTemplate>
-          </ListBox>
-          <TextBlock IsVisible="{Binding Empty}" Text="No matches. Try a page, setting or game." Classes="sub" Margin="14,26" HorizontalAlignment="Center"/>
+          <Grid IsVisible="{Binding !Empty}">
+            <ListBox Name="Matches" MaxHeight="326" Background="Transparent" ItemsSource="{Binding Results}"
+                     SelectedIndex="{Binding Index, Mode=TwoWay}" IsVisible="{Binding !Empty}" Tapped="Choose">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:SearchResult">
+                  <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+                    <v:Glyph Kind="{Binding Icon}" Width="18" Height="18"/>
+                    <TextBlock Grid.Column="1" Text="{Binding Label}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Grid.Column="2" Classes="sub" Text="{Binding Group}" VerticalAlignment="Center"/>
+                  </Grid>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+            <v:ScrollEdges/>
+          </Grid>
+          <StackPanel IsVisible="{Binding GamesOnly}">
+            <TextBlock Classes="sub" Margin="14,9,14,4" Text="{Binding Games.Status}" IsVisible="{Binding Games.Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+          </StackPanel>
+          <TextBlock IsVisible="{Binding ShowEmpty}" Text="No matches. Try a page, setting or game." Classes="sub" Margin="14,26" HorizontalAlignment="Center"/>
           <Border Classes="rule" Margin="6,8,6,0"/>
           <TextBlock Classes="sub" FontSize="12" Margin="14,11,14,4" Text="↑ ↓  Navigate       Enter  Open       Esc  Close"/>
         </StackPanel>
