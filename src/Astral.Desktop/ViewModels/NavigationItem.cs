@@ -4,7 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 namespace Astral.Desktop.ViewModels;
 
 // Adding a Section includes it in the sidebar, search and theme previews.
-public enum Section { Home, Avatar, Profiles, Graphics, Customize, QuickPlay, Activity, Bootstrapper, Deployment, Mods, FastFlags, GlobalSettings, Integrations, Settings, About }
+public enum Section { Home, Profiles, Graphics, Customize, QuickPlay, Activity, Bootstrapper, Deployment, Mods, FastFlags, GlobalSettings, Integrations, Settings, About }
 
 public sealed partial class NavigationItem(Section section, Action<Section> navigate) : ObservableObject
 {
@@ -30,7 +30,6 @@ public sealed partial class NavigationItem(Section section, Action<Section> navi
     public string Icon => Page switch
     {
         Section.Home => "Home",
-        Section.Avatar => "Avatar",
         Section.Profiles => "Layers",
         Section.Graphics => "Monitor",
         Section.Customize => "Gem",

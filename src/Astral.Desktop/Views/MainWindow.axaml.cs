@@ -20,20 +20,7 @@ public partial class MainWindow : Window
     private readonly MainViewModel _model;
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(5) };
     private readonly CancellationTokenSource _lifetime = new();
-    private bool _collapsed, _beforeAvatar;
-    private AvatarViewModel? _avatar;
-    private void ShowAvatar(bool active)
-    {
-        if (AvatarView.IsVisible == active) return;
-        if (active)
-        {
-            _beforeAvatar = _collapsed;
-            AvatarView.DataContext = _avatar ??= new AvatarViewModel(AvatarApi.Create());
-        }
-        _collapsed = active || _beforeAvatar;
-        AvatarView.IsVisible = active;
-        UpdateLayoutSize();
-    }
+    private bool _collapsed;
     private readonly TranslateTransform _markerOffset = new();
     private readonly TranslateTransform _pageOffset = new();
     private int _transition;
@@ -78,7 +65,6 @@ public partial class MainWindow : Window
         SubRail.IsVisible = model.InSubmenu;
         MainRail.IsVisible = !model.InSubmenu;
         ToolHost.Show(model.Page);
-        ShowAvatar(model.Page == Section.Avatar);
         ExperienceView.IsVisible = model.ViewingGame;
         model.ShowResults += () =>
         {
@@ -98,7 +84,6 @@ public partial class MainWindow : Window
                 _lastScrollTick = _returnStart = 0;
                 if (!ExperienceView.IsVisible && model.ViewingGame) _beforeGame = Scroll.Offset.Y;
                 ExperienceView.IsVisible = model.ViewingGame;
-                ShowAvatar(model.Page == Section.Avatar && !model.ViewingGame);
                 ToTop.IsVisible = false;
                 Scroll.Offset = default;
                 if (!model.ViewingGame)
@@ -118,7 +103,6 @@ public partial class MainWindow : Window
                 ToTop.IsVisible = false;
                 Scroll.Offset = default;
                 ToolHost.Show(model.Page);
-                ShowAvatar(model.Page == Section.Avatar);
                 var railChanged = NavigationItem.Advanced(_previousPage) != model.IsAdvanced
                     || (_previousPage == Section.Settings) != model.Settings;
                 if (railChanged)
@@ -218,7 +202,6 @@ public partial class MainWindow : Window
             model.DisconnectDiscord();
             model.UpdateClock(false);
             _customArt?.Dispose();
-            _avatar?.Dispose();
             model.Experience?.Dispose();
             model.Search.Games.Dispose();
             model.Browse.Dispose();
@@ -641,7 +624,7 @@ public partial class MainWindow : Window
         Classes.Set("folded", _collapsed && Bounds.Width >= 970);
         Classes.Set("small", Bounds.Width < 970);
         if (Classes.Contains("compact") != (_collapsed || Bounds.Width < 970))
-            MotionPulse(Navigation, 220, 2.8);
+            MotionPulse(Navigation, 220, 1.3);
         Classes.Set("compact", _collapsed || Bounds.Width < 970);
         Classes.Set("narrow", Bounds.Width < 880 || (Bounds.Width >= 970 && Bounds.Width < 1050));
     }

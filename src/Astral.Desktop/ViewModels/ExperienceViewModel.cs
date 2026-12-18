@@ -60,6 +60,7 @@ public sealed partial class ExperienceViewModel : ObservableObject, IDisposable
     private readonly CancellationTokenSource _lifetime = new();
     private string? _cursor;
     private Bitmap? _art;
+    private bool _firstLoad = true;
     public long Place => _source.Game.PlaceId;
     public IImage? Cover => _art ?? _source.Cover;
     public bool MissingArt => Cover == null;
@@ -121,9 +122,16 @@ public sealed partial class ExperienceViewModel : ObservableObject, IDisposable
         try
         {
             if (_service == null) throw new HttpRequestException();
-            var results = await _service.FetchAsync([_source.Game], token);
-            token.ThrowIfCancellationRequested();
-            var details = results.FirstOrDefault(d => d.PlaceId == Place) ?? throw new InvalidDataException();
+            // Newly loaded feed cards already have the complete response. A manual
+            // retry always revalidates, even if the previous failure was the image.
+            var details = _firstLoad ? _source.FreshDetails : null;
+            _firstLoad = false;
+            if (details == null)
+            {
+                var results = await _service.FetchAsync([_source.Game], token);
+                token.ThrowIfCancellationRequested();
+                details = results.FirstOrDefault(d => d.PlaceId == Place) ?? throw new InvalidDataException();
+            }
             Apply(details);
             Status = "";
             if (details.Thumbnail == null) return;

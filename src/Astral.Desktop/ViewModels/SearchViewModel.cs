@@ -9,10 +9,12 @@ public sealed record SearchResult(string Label, string Group, string Icon, Actio
 public sealed partial class SearchViewModel : ObservableObject
 {
     private readonly MainViewModel main;
+    private readonly SearchResult[] _settings;
     public GameSearch Games { get; }
     public SearchViewModel(MainViewModel main)
     {
         this.main = main;
+        _settings = StaticEntries().ToArray();
         Games = main.Browse.CreateSearch();
         Games.PropertyChanged += (_, e) =>
         {
@@ -100,14 +102,28 @@ public sealed partial class SearchViewModel : ObservableObject
             return;
         }
         var terms = Query.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        Results = Entries().Where(r => terms.All(term =>
-                $"{r.Label} {r.Group} {r.Keywords}".Contains(term, StringComparison.OrdinalIgnoreCase)))
-            .OrderByDescending(r => r.Label.StartsWith(Query.Trim(), StringComparison.OrdinalIgnoreCase))
-            .ToArray();
+        var prefix = Query.Trim();
+        var preferred = new List<SearchResult>();
+        var other = new List<SearchResult>();
+        foreach (var entry in AllEntries())
+        {
+            if (!Matches(entry, terms)) continue;
+            (entry.Label.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ? preferred : other).Add(entry);
+        }
+        Results = [..preferred, ..other];
         Index = Empty ? -1 : 0;
     }
 
-    private IEnumerable<SearchResult> Entries()
+    private static bool Matches(SearchResult entry, string[] terms)
+    {
+        foreach (var term in terms)
+            if (!entry.Label.Contains(term, StringComparison.OrdinalIgnoreCase)
+                && !entry.Group.Contains(term, StringComparison.OrdinalIgnoreCase)
+                && !entry.Keywords.Contains(term, StringComparison.OrdinalIgnoreCase)) return false;
+        return true;
+    }
+
+    private IEnumerable<SearchResult> StaticEntries()
     {
         foreach (var item in main.PrimaryPages.Concat(main.AdvancedPages).Concat(main.FooterPages))
             yield return new(item.Title, "Page", item.Icon, () => item.Select.Execute(null));
@@ -120,6 +136,17 @@ public sealed partial class SearchViewModel : ObservableObject
         }
         foreach (var label in new[] { "Cursor", "Shift Lock", "Death sound", "Game font · Builder Sans Regular", "Emoji font" })
             yield return Setting(label, Section.Customize);
+        foreach (var name in new[] { "Appearance", "Roblox Player", "Window title", "Dynamic title", "Cycle colour themes",
+                     "Interface font", "Artwork shade", "Artwork transparency", "Motion blur", "Window backdrop", "Acrylic strength", "Theme", "Highlight colour", "Background artwork", "Reduce motion", "Minimize on launch" })
+            yield return Setting(name, Section.Settings);
+        foreach (var name in new[] { "Graphics renderer", "Texture quality", "Anti-aliasing", "Use gray sky", "Hide terrain grass" })
+            yield return Setting(name, Section.Graphics);
+
+    }
+
+    private IEnumerable<SearchResult> AllEntries()
+    {
+        foreach (var item in _settings) yield return item;
         foreach (var saved in main.Tools.Shortcuts)
             yield return new(saved.Name, "Shortcut", "Bolt", () => main.PlayCommand.Execute(saved.Place));
         if (main.CanLaunch)
@@ -145,12 +172,6 @@ public sealed partial class SearchViewModel : ObservableObject
 
         foreach (var theme in main.Themes)
             yield return new(theme.Label, "Appearance", "Sun", () => theme.Choose.Execute(null), "color palette");
-
-        foreach (var name in new[] { "Appearance", "Roblox Player", "Window title", "Dynamic title", "Cycle colour themes",
-                     "Interface font", "Artwork shade", "Artwork transparency", "Motion blur", "Window backdrop", "Acrylic strength", "Theme", "Highlight colour", "Background artwork", "Reduce motion", "Minimize on launch" })
-            yield return Setting(name, Section.Settings);
-        foreach (var name in new[] { "Graphics renderer", "Texture quality", "Anti-aliasing", "Use gray sky", "Hide terrain grass" })
-            yield return Setting(name, Section.Graphics);
 
         foreach (var choice in main.Choices)
             yield return new(choice.Name, "Profile", "Layers", () =>

@@ -107,6 +107,7 @@ public partial class MainWindow
     private TextBox? _editor;
     private IBrush? _nativeBrush;
     private Point? _last;
+    private bool _caretHidden;
     private int _caretVersion;
     private readonly TranslateTransform _caretOffset = new();
 
@@ -128,7 +129,8 @@ public partial class MainWindow
 
     private void RestoreCaret()
     {
-        if (!TypingCaret.IsVisible) return;
+        if (!_caretHidden) return;
+        _caretHidden = false;
         TypingCaret.IsVisible = false;
         _presenter?.SetCurrentValue(TextPresenter.CaretBrushProperty, _nativeBrush);
     }
@@ -146,23 +148,35 @@ public partial class MainWindow
     private void MoveCaret(object? sender, EventArgs args)
     {
         int version = ++_caretVersion;
+        // The presenter raises this event before publishing its new index. Hide
+        // the native line now so it cannot flash at the destination for a frame.
+        if (!_caretHidden && !_model.ReducedMotion && _last != null && _presenter is { } active)
+        {
+            _nativeBrush = active.CaretBrush;
+            active.SetCurrentValue(TextPresenter.CaretBrushProperty, Brushes.Transparent);
+            _caretHidden = true;
+        }
         Dispatcher.UIThread.Post(() =>
         {
             if (version != _caretVersion || _editor is not { } box || _presenter is not { } presenter) return;
-            Rect bounds = presenter.TextLayout.HitTestTextPosition(presenter.CaretIndex);
+            var layout = presenter.TextLayout;
+            var index = presenter.CaretIndex;
+            var bounds = layout.HitTestTextPosition(index);
+            // Match Avalonia TextPresenter.GetCaretPoints: the last caret sits
+            // one pixel inside the line. Overshooting it causes a snap on handoff.
+            var line = layout.TextLines[layout.GetLineIndexFromCharacterIndex(index, true)];
+            var x = Math.Floor(bounds.X);
+            if (bounds.X > 0 && bounds.X >= line.WidthIncludingTrailingWhitespace) x--;
+            var target = new Point(x, Math.Floor(bounds.Y));
+            // Retarget a running slide from its last drawn position, not its prior goal.
             Point? before = _last;
-            _last = bounds.TopLeft;
-            if (_model.ReducedMotion || !string.IsNullOrEmpty(presenter.PreeditText) || box.SelectionStart != box.SelectionEnd ||
-                before is not { } old || Math.Abs(old.Y - bounds.Y) > 1 ||
-                Math.Abs(old.X - bounds.X) is < .2 or > 65 || bounds.Height < 1)
+            _last = target;
+            if (!_caretHidden || _model.ReducedMotion || !string.IsNullOrEmpty(presenter.PreeditText) || box.SelectionStart != box.SelectionEnd ||
+                before is not { } old || Math.Abs(old.Y - target.Y) > 1 ||
+                Math.Abs(old.X - target.X) is < .2 or > 65 || bounds.Height < 1)
             {
                 RestoreCaret();
                 return;
-            }
-            if (!TypingCaret.IsVisible)
-            {
-                _nativeBrush = presenter.CaretBrush;
-                presenter.SetCurrentValue(TextPresenter.CaretBrushProperty, Brushes.Transparent);
             }
             TypingCaret.Background = _nativeBrush ?? box.Foreground;
             TypingCaret.Height = bounds.Height;
@@ -173,15 +187,17 @@ public partial class MainWindow
             void Frame(TimeSpan _)
             {
                 if (version != _caretVersion) return;
-                double t = Math.Min(1, Stopwatch.GetElapsedTime(start).TotalMilliseconds / 72);
-                var point = bounds.TopLeft.WithX(bounds.X + (old.X - bounds.X) * Math.Pow(1 - t, 3));
+                double t = Math.Min(1, Stopwatch.GetElapsedTime(start).TotalMilliseconds / 96);
+                var point = target.WithX(target.X + (old.X - target.X) * Math.Pow(1 - t, 3));
                 if (t >= 1 || _model.ReducedMotion || !presenter.IsEffectivelyVisible ||
                     presenter.TranslatePoint(point, box) is not { } local || !new Rect(box.Bounds.Size).Contains(local) ||
                     presenter.TranslatePoint(point, Shell) is not { } at)
                 {
+                    _last = target;
                     RestoreCaret();
                     return;
                 }
+                _last = point;
                 _caretOffset.X = at.X;
                 _caretOffset.Y = at.Y;
                 Soften(TypingCaret, 1 - t);

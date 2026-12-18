@@ -35,6 +35,12 @@ public class WindowTests : Fixture
         {
             var caret = window.FindControl<Border>("TypingCaret")!;
             var moved = false;
+            var positions = new List<double>();
+            var transform = Assert.IsType<TranslateTransform>(caret.RenderTransform);
+            transform.PropertyChanged += (_, e) =>
+            {
+                if (e.Property == TranslateTransform.XProperty && caret.IsVisible) positions.Add(transform.X);
+            };
             caret.PropertyChanged += (_, e) =>
             {
                 if (e.Property == Visual.IsVisibleProperty && caret.IsVisible) moved = true;
@@ -45,6 +51,14 @@ public class WindowTests : Fixture
             window.KeyTextInput("b");
             Dispatcher.UIThread.RunJobs();
             Assert.True(moved);
+            foreach (var letter in "cdefghi")
+            {
+                window.KeyTextInput(letter.ToString());
+                Dispatcher.UIThread.RunJobs();
+                AvaloniaHeadlessPlatform.ForceRenderTimerTick(1);
+            }
+            Assert.NotEmpty(positions);
+            Assert.Equal(positions.Order(), positions);
             Press(window, PhysicalKey.K, RawInputModifiers.Control);
             Assert.False(caret.IsVisible);
             model.ReducedMotion = true;
@@ -57,7 +71,7 @@ public class WindowTests : Fixture
     }
 
     [AvaloniaFact]
-    public async Task AvatarRestoresSidebarAndSearchReopensDuringExit()
+    public void SidebarToggleStaysAnchoredAndSearchReopensDuringExit()
     {
         var model = new MainViewModel(Store, PlayerService) { ReducedMotion = true };
         Assert.Equal(Highlight.Blue, model.Highlight);
@@ -65,21 +79,13 @@ public class WindowTests : Fixture
         window.Show();
         try
         {
-            Click(window, "Avatar");
+            var toggle = window.FindControl<Button>("Collapse")!;
+            var origin = toggle.Bounds.Center;
+            ClickAt(window, toggle);
             Assert.Contains("folded", window.Classes);
-            var page = window.FindControl<AvatarPage>("AvatarView")!;
-            var avatar = Assert.IsType<AvatarViewModel>(page.DataContext);
-            var before = avatar.Background;
-            avatar.Backgrounds[2].Choose.Execute(null);
-            Assert.NotSame(before, avatar.Background);
-            avatar.Colours[1].Choose.Execute(null);
-            Assert.Single(avatar.Edits);
-            await Task.Delay(150);
-            Capture(window, "avatar");
-            window.Width = 720;
-            Capture(window, "avatar-small");
-            window.Width = 1180;
-            model.NavigateCommand.Execute(Section.Home);
+            Assert.Equal(origin, toggle.Bounds.Center);
+            Capture(window, "folded");
+            ClickAt(window, toggle);
             Assert.DoesNotContain("folded", window.Classes);
             model.Browse.Catalog.First().Open.Execute(null);
             Capture(window, "experience");
@@ -548,6 +554,20 @@ public class WindowTests : Fixture
         try
         {
             Capture(window, "recent");
+            var home = window.FindControl<HomePage>("HomeView")!;
+            Button Tile(string name) => home.FindControl<ItemsControl>(name)!.GetVisualDescendants()
+                .OfType<Button>().First(b => b.Classes.Contains("game"));
+            foreach (var width in new[] { 1180, 720, 1180 })
+            {
+                window.Width = width;
+                Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
+                var recent = Tile("RecentCards");
+                var discover = Tile("DiscoverCards");
+                Assert.True(recent.Bounds.Width > 140);
+                Assert.InRange(Math.Abs(recent.Bounds.Width - discover.Bounds.Width), 0, 1);
+                Assert.Equal(discover.Bounds.Height, recent.Bounds.Height);
+            }
             Click(window, "Place 123456");
             Assert.Equal(123456, model.Experience?.Place);
             ClickControl(window, "Search");
