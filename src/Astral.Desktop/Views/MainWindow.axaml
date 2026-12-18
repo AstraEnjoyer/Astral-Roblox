@@ -26,25 +26,32 @@
     </Style>
     <Style Selector="Window.compact Border#Sidebar"><Setter Property="Width" Value="74"/></Style>
     <Style Selector="Window.compact TextBlock.wide, Window.compact StackPanel.wide, Window.compact v|Glyph.wide"><Setter Property="IsVisible" Value="False"/></Style>
-    <Style Selector="Window.compact Button.nav"><Setter Property="HorizontalContentAlignment" Value="Center"/></Style>
-    <Style Selector="Grid#Navigation"><Setter Property="Margin" Value="14,0"/></Style>
-    <Style Selector="Window.compact Grid#Navigation"><Setter Property="Margin" Value="13,0"/></Style>
-    <Style Selector="Window.compact Grid#Brand"><Setter Property="Margin" Value="0"/></Style>
+    <Style Selector="Window.compact Button.nav">
+      <Setter Property="Width" Value="47"/><Setter Property="HorizontalAlignment" Value="Left"/>
+    </Style>
     <Style Selector="Window.compact StackPanel#Signature"><Setter Property="IsVisible" Value="False"/></Style>
+    <Style Selector="Button#Find"><Setter Property="HorizontalAlignment" Value="Right"/></Style>
     <Style Selector="Window.small Button#Collapse"><Setter Property="IsVisible" Value="False"/></Style>
     <Style Selector="Window.compact Button#Find"><Setter Property="IsVisible" Value="False"/></Style>
+    <Style Selector="Window.small Button#Find"><Setter Property="HorizontalAlignment" Value="Left"/></Style>
     <Style Selector="Window.small Button#Find"><Setter Property="IsVisible" Value="True"/></Style>
-    <Style Selector="StackPanel#Actions"><Setter Property="HorizontalAlignment" Value="Right"/></Style>
-    <Style Selector="Window.compact StackPanel#Actions"><Setter Property="HorizontalAlignment" Value="Center"/></Style>
+    <Style Selector="Grid#SearchSlot"><Setter Property="Width" Value="0"/></Style>
+    <Style Selector="Window.motion Grid#SearchSlot">
+      <Setter Property="Transitions">
+        <Transitions><DoubleTransition Property="Width" Duration="0:0:0.22" Easing="CubicEaseOut"/></Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="Window.folded Grid#SearchSlot"><Setter Property="Width" Value="42"/></Style>
     <Style Selector="Window.folded Button#FindCompact"><Setter Property="IsVisible" Value="True"/></Style>
     <Style Selector="Button#FindCompact"><Setter Property="IsVisible" Value="False"/></Style>
     <Style Selector="Grid#ContentArea, Grid#TopBar"><Setter Property="Margin" Value="34,0"/></Style>
-    <Style Selector="Window.compact Grid#ContentArea, Window.compact Grid#TopBar"><Setter Property="Margin" Value="24,0"/></Style>
+    <Style Selector="Window.small Grid#ContentArea, Window.small Grid#TopBar"><Setter Property="Margin" Value="24,0"/></Style>
     <Style Selector="Window.art TextBlock.title, Window.art TextBlock.gameTitle, Window.art TextBlock#Heading">
       <Setter Property="Effect"><DropShadowEffect Color="#B0000000" BlurRadius="4" OffsetX="0" OffsetY="1"/></Setter>
     </Style>
     <Style Selector="Window.art Border.group"><Setter Property="Background" Value="#76101426"/></Style>
     <Style Selector="Window.art Button.profile.chosen"><Setter Property="Background" Value="#BF20243C"/></Style>
+    <Style Selector="Window.compact TextBlock#WebTitle"><Setter Property="Opacity" Value="0"/></Style>
     <Style Selector="Window.short StackPanel#WebLinks"><Setter Property="IsVisible" Value="False"/></Style>
     <Style Selector="Button#ToTop:pointerover"><Setter Property="Background" Value="{DynamicResource Hover}"/></Style>
     <Style Selector="Button.launch">
@@ -82,27 +89,28 @@
       <Border Name="Shade" Background="#101830" Opacity="0.58"/>
     </Grid>
     <Border Name="Sidebar" Background="{DynamicResource Rail}" BorderThickness="0,0,1,0"
-            BorderBrush="{DynamicResource Line}" ClipToBounds="True"/>
-    <Grid RowDefinitions="78,*,Auto" Name="Navigation" ClipToBounds="True">
+            BorderBrush="{DynamicResource Line}" ClipToBounds="True">
+    <!-- The rail stays at its final width. Only its viewport changes while folding. -->
+    <Grid Width="205" HorizontalAlignment="Left" Margin="13,0,0,0" RowDefinitions="78,*,Auto" Name="Navigation" ClipToBounds="True">
       <Canvas Grid.RowSpan="3" ZIndex="3" IsHitTestVisible="False">
         <Ellipse Name="PageMarker" Width="38" Height="38" Canvas.Left="4" Opacity="0"
                  Fill="{DynamicResource Active}"/>
       </Canvas>
       <Grid Name="Brand" Background="Transparent" PointerPressed="DragWindow">
-        <StackPanel Name="Signature" Orientation="Horizontal" Spacing="9" VerticalAlignment="Center" Margin="5,0,0,0">
+        <StackPanel Name="Signature" Orientation="Horizontal" Spacing="9" VerticalAlignment="Center" Margin="53,0,0,0">
           <Border Width="31" Height="31" Background="{DynamicResource Accent}">
             <Border.OpacityMask><ImageBrush Source="/Assets/Planet.png" Stretch="Uniform"/></Border.OpacityMask>
           </Border>
           <TextBlock Text="Astral" FontSize="22" FontWeight="Bold" LetterSpacing="-0.8" VerticalAlignment="Center"/>
         </StackPanel>
-        <StackPanel Name="Actions" Orientation="Horizontal" Spacing="2">
-          <Button Name="Collapse" Classes="icon" ToolTip.Tip="Toggle sidebar" Click="ToggleSidebar" AutomationProperties.Name="Toggle sidebar">
+        <Grid Margin="6,0,0,0">
+          <Button Name="Collapse" HorizontalAlignment="Left" Classes="icon" ToolTip.Tip="Toggle sidebar" Click="ToggleSidebar" AutomationProperties.Name="Toggle sidebar">
             <v:Glyph Kind="Panel" Width="18" Height="18"/>
           </Button>
           <Button Name="Find" Classes="icon" ToolTip.Tip="Search Astral  ·  Ctrl+K" Command="{Binding Search.ShowCommand}" AutomationProperties.Name="Search">
             <v:Glyph Kind="Search"/>
           </Button>
-        </StackPanel>
+        </Grid>
       </Grid>
       <StackPanel Name="MainRail" Grid.Row="1" Spacing="4" IsEnabled="{Binding !InSubmenu}">
         <ItemsControl ItemsSource="{Binding PrimaryPages}" ItemTemplate="{StaticResource SidebarItem}"
@@ -117,7 +125,7 @@
         </Button>
         <StackPanel Name="WebLinks" Spacing="4">
         <Border Classes="rule" Margin="10,14"/>
-        <TextBlock Classes="wide" Text="Roblox" Foreground="{DynamicResource Muted}" FontSize="12" FontWeight="SemiBold" Margin="13,0,0,6"/>
+        <TextBlock Name="WebTitle" Text="Roblox" Foreground="{DynamicResource Muted}" FontSize="12" FontWeight="SemiBold" Margin="13,0,0,6"/>
         <Button Classes="nav" ToolTip.Tip="Roblox website"
                 Command="{Binding OpenCommand}" CommandParameter="{x:Static c:Destination.Website}">
           <Grid ColumnDefinitions="Auto,*,Auto">
@@ -173,13 +181,17 @@
       </Grid>
     </Grid>
 
+    </Border>
+
     <Grid Grid.Column="1" RowDefinitions="78,*">
       <Border Background="Transparent" PointerPressed="DragWindow">
         <Grid Name="TopBar" ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto">
-          <Button Name="FindCompact" Classes="icon" Margin="-8,0,10,0" Command="{Binding Search.ShowCommand}"
+          <Grid Name="SearchSlot" ClipToBounds="True">
+          <Button Name="FindCompact" Classes="icon" HorizontalAlignment="Left" Command="{Binding Search.ShowCommand}"
                   ToolTip.Tip="Search Astral  ·  Ctrl+K" AutomationProperties.Name="Search">
             <v:Glyph Kind="Search"/>
           </Button>
+          </Grid>
           <TextBlock Grid.Column="1" Name="Heading" Text="{Binding PageTitle}" FontSize="26" FontWeight="SemiBold"
                      LetterSpacing="-0.8" VerticalAlignment="Center"/>
           <Button Grid.Column="2" Classes="flat" ToolTip.Tip="{Binding PlayerDetail}" Command="{Binding RefreshCommand}"
@@ -212,7 +224,6 @@
                             DataContext="{Binding Experience}" IsVisible="False"/>
           <Grid Name="Pages" IsVisible="{Binding !ViewingGame}" Margin="0,0,0,30" VerticalAlignment="Top">
             <v:HomePage Name="HomeView" IsVisible="{Binding Home}"/>
-            <v:AvatarPage Name="AvatarView" DataContext="{x:Null}" IsVisible="False"/>
             <v:ProfilePage IsVisible="{Binding Profiles}"/>
             <StackPanel IsVisible="{Binding GraphicsPage}" Spacing="18">
               <TextBlock Classes="title" Text="{Binding ActiveName, StringFormat='{}Profile · {0}'}"/>
@@ -279,7 +290,7 @@
       </Border>
     </Grid>
     <v:SearchPanel Grid.ColumnSpan="2" Name="Spotlight" DataContext="{Binding Search}" IsVisible="False" IsHitTestVisible="{Binding IsOpen}"/>
-    <Border Name="TypingCaret" Grid.ColumnSpan="2" IsVisible="False" Width="1.25" VerticalAlignment="Top"
+    <Border Name="TypingCaret" Grid.ColumnSpan="2" IsVisible="False" Width="1" VerticalAlignment="Top"
             HorizontalAlignment="Left" IsHitTestVisible="False"/>
   </Grid>
   </Border>

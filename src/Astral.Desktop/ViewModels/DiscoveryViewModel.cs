@@ -21,6 +21,10 @@ public sealed partial class GameCard : ObservableObject
 
     public Game Game { get; }
     public GameDetails? Details { get; private set; }
+    private long _updated;
+    internal GameDetails? FreshDetails => Details is { Thumbnail: not null } &&
+        Environment.TickCount64 - _updated < 30_000 ? Details : null;
+    internal Uri? LoadedThumbnail { get; private set; }
     public bool HasThumbnail => _thumbnail != null;
     public IRelayCommand Open { get; }
     [ObservableProperty] private string _name;
@@ -52,14 +56,16 @@ public sealed partial class GameCard : ObservableObject
     public void Apply(GameDetails details)
     {
         Details = details;
+        _updated = Environment.TickCount64;
         Name = details.Name;
-        Detail = $"{Game.Genre}  ·  {details.Playing:N0} playing";
+        Detail = $"{(string.IsNullOrWhiteSpace(details.Genre) ? Game.Genre : details.Genre)}  ·  {details.Playing:N0} playing";
     }
 
-    public void ReplaceThumbnail(Bitmap? image)
+    public void ReplaceThumbnail(Bitmap? image, Uri? url = null)
     {
         if (ReferenceEquals(_thumbnail, image)) return;
         var previous = _thumbnail;
+        LoadedThumbnail = image == null ? null : url;
         _thumbnail = image;
         OnPropertyChanged(nameof(Cover));
         if (!HasArt && (previous == null || image == null)) OnPropertyChanged(nameof(ShowPlaceholder));
@@ -266,7 +272,8 @@ public sealed partial class DiscoveryViewModel : ObservableObject, IDisposable
             var item = details.FirstOrDefault(x => x.PlaceId == card.Game.PlaceId);
             if (item == null) continue;
             card.Apply(item);
-            if (item.Thumbnail != null) tasks.Add(LoadThumbnail(card, item.Thumbnail, token));
+            if (item.Thumbnail != null && item.Thumbnail != card.LoadedThumbnail)
+                tasks.Add(LoadThumbnail(card, item.Thumbnail, token));
         }
         await Task.WhenAll(tasks);
         return details.Length > 0;
@@ -284,7 +291,7 @@ public sealed partial class DiscoveryViewModel : ObservableObject, IDisposable
                 return Bitmap.DecodeToWidth(stream, 384);
             }, token);
             if (token.IsCancellationRequested) bitmap.Dispose();
-            else card.ReplaceThumbnail(bitmap);
+            else card.ReplaceThumbnail(bitmap, url);
         }
         catch (Exception e) when (e is IOException or HttpRequestException or OperationCanceledException
             or InvalidDataException or ArgumentException or InvalidOperationException)

@@ -1,6 +1,5 @@
 using System.Net;
 using Astral.Core;
-using Astral.Desktop.Services;
 using Astral.Desktop.ViewModels;
 using Avalonia.Headless.XUnit;
 using Avalonia.Platform;
@@ -52,6 +51,10 @@ public sealed class ExperienceTests : Fixture
         Assert.Equal("Place 457", browse.Recent[1].Name);
         var card = browse.Recent[0];
         Assert.True(card.HasThumbnail);
+        var cover = card.Cover;
+        browse.RefreshRecentCommand.Execute(null);
+        await browse.RecentLoad;
+        Assert.Same(cover, card.Cover);
         Assert.Equal("Orbital", card.Name);
         card.Open.Execute(null);
         var experience = Assert.IsType<ExperienceViewModel>(model.Experience);
@@ -85,41 +88,5 @@ public sealed class ExperienceTests : Fixture
         Assert.Null(PlayerService.Joined);
         Assert.NotNull(model.Notice);
         model.CloseExperience();
-    }
-
-    [Fact]
-    public async Task PublicAvatarAndInventoryUseOnlyRecognisedAssets()
-    {
-        using var http = new HttpClient(new Responses(uri => uri.AbsolutePath switch
-        {
-            "/v1/usernames/users" => """{"data":[{"id":4}]}""",
-            "/v1/users/avatar-3d" => """{"state":"Completed","imageUrl":"https://t1.rbxcdn.com/scene"}""",
-            "/scene" => """{"obj":"https://t1.rbxcdn.com/model","mtl":"https://t1.rbxcdn.com/materials"}""",
-            "/model" => "v 0 0 0\nv 1 0 0\nv 0 1 0\nusemtl hat\nf 1 2 3",
-            "/materials" => "newmtl hat\nKd 1 0 0",
-            "/v2/users/4/inventory/8" => """{"data":[{"assetId":15,"name":"Star"}],"nextPageCursor":"next"}""",
-            "/v1/search/items/details" => """{"data":[{"id":4,"itemType":"Bundle"},{"id":5,"name":"Cap"}]}""",
-            _ => throw new Xunit.Sdk.XunitException(uri.AbsoluteUri)
-        }));
-        var api = new AvatarApi(http);
-        using var model = new AvatarViewModel(api) { Username = "Example" };
-        await model.LoadCommand.ExecuteAsync(null);
-        Assert.Equal("hat", Assert.Single(model.Parts));
-        Assert.Contains(model.Mesh.Render(48, 0, 0, 1, model.Edits), p => p != 0);
-        model.HidePartCommand.Execute(null);
-        Assert.All(model.Mesh.Render(48, 0, 0, 1, model.Edits), p => Assert.Equal(0, p));
-        var inventory = await api.ItemsAsync(4, 8, "", null, default);
-        Assert.Equal(15L, Assert.Single(inventory.Items).Id);
-        Assert.Equal("next", inventory.Next);
-        Assert.Equal("Cap", Assert.Single((await api.ItemsAsync(0, -1, "cap", null, default)).Items).Name);
-        Assert.Throws<InvalidDataException>(() => AvatarMesh.Parse(new("f 1 2 3", "", [])));
-    }
-
-    [Fact]
-    public async Task RejectUntrustedScene()
-    {
-        using var http = new HttpClient(new Responses(_ =>
-            """{"state":"Completed","imageUrl":"https://rbxcdn.com.example.com/scene"}"""));
-        await Assert.ThrowsAsync<InvalidDataException>(() => new AvatarApi(http).AvatarAsync(4, default));
     }
 }

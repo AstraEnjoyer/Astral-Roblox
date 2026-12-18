@@ -20,6 +20,8 @@ public sealed class ThemePreview : Control
         AvaloniaProperty.Register<ThemePreview, ThemeFamily>(nameof(Family), ThemeFamily.All[0]);
     public ThemeFamily Family { get => GetValue(FamilyProperty); set => SetValue(FamilyProperty, value); }
 
+    private static readonly Section[] MainPages = NavigationItem.Pages.Where(p => !NavigationItem.Advanced(p)).ToArray();
+    private static readonly Section[] AdvancedPages = NavigationItem.Pages.Where(NavigationItem.Advanced).ToArray();
     private static readonly IBrush[] Tiles = [Brush.Parse("#A49AE6"), Brush.Parse("#F4B18A"),
         Brush.Parse("#72C7BC"), Brush.Parse("#89A9EB")];
     private static readonly StreamGeometry Split = StreamGeometry.Parse("M161 0H256V128H95Z");
@@ -76,7 +78,7 @@ public sealed class ThemePreview : Control
         Box(c, p.Secondary, 19, 9, 21, 4);
         var pages = NavigationItem.Pages;
         var current = pages[Math.Abs(_offset) < .5 ? _from : _to];
-        var rail = pages.Where(s => NavigationItem.Advanced(s) == NavigationItem.Advanced(current)).ToArray();
+        var rail = NavigationItem.Advanced(current) ? AdvancedPages : MainPages;
         double step = Math.Min(12, 88d / rail.Length);
         for (int i = 0; i < rail.Length; i++)
         {
@@ -156,18 +158,6 @@ public sealed class ThemePreview : Control
                 }
                 break;
 
-            case Section.Avatar:
-                Box(c, p.Line, 0, 22, 183, 12);
-                Box(c, p.Sidebar, 0, 40, 92, 83, 6);
-                Dot(c, p.Ring, 46, 61, 11);
-                Box(c, Accent, 32, 74, 28, 23);
-                for (int i = 0; i < 2; i++) Box(c, p.Ring, 33 + i*15, 98, 11, 16);
-                for (int i = 0; i < 4; i++)
-                {
-                    Box(c, p.Line, 102, 44 + i*18, 78, 11);
-                    Dot(c, Tiles[i], 110+i*18, 118, 5);
-                }
-                break;
             case Section.Profiles:
                 Box(c, Accent, 148, 22, 35, 9);
                 Box(c, p.Ring, 0, 25, 55, 3);
