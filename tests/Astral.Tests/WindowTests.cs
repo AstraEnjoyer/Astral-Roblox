@@ -314,7 +314,7 @@ public class WindowTests : Fixture
             Assert.Equal("Preview · Home", title.Text);
             ClickControl(window, "Previous preview");
             Assert.Equal($"Preview · {pages.Last()}", title.Text);
-            Click(window, "Home");
+            ClickControl(window, "Back to main menu");
             Click(window, "Settings");
             Assert.Equal("Preview · Home", title.Text);
 
@@ -367,6 +367,8 @@ public class WindowTests : Fixture
             Capture(window, "activity");
             Click(window, "Settings");
             Capture(window, "settings");
+            ClickControl(window, "Back to main menu");
+            Assert.True(model.Activity);
             Click(window, "Home");
             model.ThemeIndex = 1;
             Assert.True(model.Dark);
@@ -432,7 +434,7 @@ public class WindowTests : Fixture
             ClickControl(window, "Background artwork");
             Assert.True(model.Artwork);
             Capture(window, "appearance");
-            Click(window, "Home");
+            ClickControl(window, "Back to main menu");
             Capture(window, "art");
             Press(window, PhysicalKey.K, RawInputModifiers.Control);
             window.KeyTextInput("no result here");
@@ -503,7 +505,7 @@ public class WindowTests : Fixture
             ClickControl(window, "Global settings");
             ClickControl(window, "FPS limit");
             Assert.Equal("144", Store.Load().Tools.Globals["FramerateCap"]);
-            var input = window.GetVisualDescendants().OfType<NumericUpDown>()
+            var input = window.GetVisualDescendants().OfType<Scrubber>()
                 .Single(n => n.IsEffectivelyVisible && AutomationProperties.GetName(n) == "FramerateCap");
             input.Value = 240;
             Assert.Equal("240", Store.Load().Tools.Globals["FramerateCap"]);
@@ -528,6 +530,125 @@ public class WindowTests : Fixture
             Capture(window, "compact-advanced");
         }
         finally { window.Close(); }
+    }
+
+    [AvaloniaFact]
+    public async Task SettingsRailScrollsAndTracksTheSectionWithoutChangingPages()
+    {
+        var model = new MainViewModel(Store, PlayerService) { ReducedMotion = true };
+        var window = new MainWindow(model) { Width = 720, Height = 610 };
+        window.Show();
+        try
+        {
+            model.Page = Section.Profiles;
+            model.Page = Section.Settings;
+            Capture(window, "settings-small");
+            var scroll = window.FindControl<ScrollViewer>("Scroll")!;
+            Assert.DoesNotContain(model.AdvancedPages, p => p.Title == "Appearance");
+            Assert.False(model.PlayerSection);
+            model.ReducedMotion = false;
+            ClickControl(window, "Go to Roblox Player");
+            await Task.Delay(90);
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick(3);
+            Dispatcher.UIThread.RunJobs();
+            var end = scroll.Extent.Height - scroll.Viewport.Height;
+            Assert.InRange(scroll.Offset.Y, 1, end - 1);
+            await Task.Delay(550);
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick(3);
+            Capture(window, "settings-player");
+            Assert.True(model.PlayerSection);
+            Assert.True(model.Settings);
+            Assert.InRange(scroll.Offset.Y, end - 1, end + 1);
+            model.ReducedMotion = true;
+            ClickControl(window, "Go to Appearance");
+            Assert.Equal(0, scroll.Offset.Y);
+            Assert.False(model.PlayerSection);
+            scroll.ScrollToEnd();
+            Capture(window, "settings-scrolled");
+            Assert.True(model.PlayerSection);
+            Press(window, PhysicalKey.Escape);
+            Assert.True(model.Profiles);
+        }
+        finally { window.Close(); }
+    }
+
+    [AvaloniaFact]
+    public void ArtworkSlidersPreviewDragSaveAndKeepTheSidebarTranslucent()
+    {
+        var model = new MainViewModel(Store, PlayerService) { ReducedMotion = true };
+        var window = new MainWindow(model);
+        window.Show();
+        try
+        {
+            Click(window, "Settings");
+            Click(window, "Starlight");
+            Assert.True(model.Artwork);
+            var rail = window.FindControl<Border>("Sidebar")!;
+            Assert.InRange(rail.Background!.Opacity, .05, .4);
+            var tint = window.FindControl<Border>("Shade")!;
+            var layer = window.FindControl<Grid>("ArtLayer")!;
+            var page = window.FindControl<PreferencesPage>("PreferencesView")!;
+            var shade = page.FindControl<Scrubber>("ShadeSlider")!;
+            var blur = page.FindControl<Scrubber>("BlurSlider")!;
+            var p = shade.TranslatePoint(new Point(shade.Bounds.Width * .75, shade.Bounds.Height / 2), window)!.Value;
+            window.MouseMove(p);
+            window.MouseDown(p, MouseButton.Left);
+            window.MouseMove(p.WithX(p.X + 14));
+            Assert.True(shade.Value > 70);
+            Assert.Equal(shade.Value / 100, tint.Opacity, 3);
+            Assert.Equal(58, Store.Load().Tools.Shade);
+            window.MouseUp(p.WithX(p.X + 14), MouseButton.Left);
+            Assert.Equal(shade.Value, Store.Load().Tools.Shade);
+            model.Backdrop = 2;
+            blur.Value = 75;
+            Assert.Equal(18, Assert.IsType<BlurEffect>(layer.Effect).Radius);
+            var restored = new MainViewModel(Store, PlayerService);
+            Assert.True(restored.Acrylic);
+            Assert.Equal(75, restored.AcrylicStrength);
+            Assert.Equal(shade.Value, restored.ArtworkShade);
+            var scroll = window.FindControl<ScrollViewer>("Scroll")!;
+            scroll.Offset = new Vector(0, 440);
+            Capture(window, "acrylic");
+            blur.Value = 0;
+            Assert.Null(layer.Effect);
+            Assert.DoesNotContain(WindowTransparencyLevel.AcrylicBlur, window.TransparencyLevelHint);
+            blur.Value = 50;
+            Assert.Equal(8, Assert.IsType<BlurEffect>(layer.Effect).Radius);
+            Assert.Contains(WindowTransparencyLevel.AcrylicBlur, window.TransparencyLevelHint);
+            model.Backdrop = 1;
+            Assert.Null(layer.Effect);
+            model.Artwork = false;
+            Assert.False(blur.IsEffectivelyVisible);
+        }
+        finally { window.Close(); }
+    }
+
+    [Fact]
+    public void SlidersMapOnlyToSupportedValues()
+    {
+        var model = new MainViewModel(Store, PlayerService) { Page = Section.GlobalSettings };
+        OptionRow Row(string name) => model.Groups.SelectMany(g => g.Rows).Single(r => r.Spec.Name == name);
+        var fps = Row("FramerateCap");
+        fps.Enabled = true;
+        fps.Position = 0;
+        Assert.Equal("-1", Store.Load().Tools.Globals["FramerateCap"]);
+        fps.Position = 240;
+        Assert.Equal("240", Store.Load().Tools.Globals["FramerateCap"]);
+        var sensitivity = Row("MouseSensitivity");
+        sensitivity.Enabled = true;
+        sensitivity.Position = 0;
+        Assert.Equal("0.001", Store.Load().Tools.Globals["MouseSensitivity"]);
+        sensitivity.Position = .85;
+        Assert.Equal("0.85", Store.Load().Tools.Globals["MouseSensitivity"]);
+        model.Page = Section.FastFlags;
+        var samples = Row("FIntDebugForceMSAASamples");
+        samples.Enabled = true;
+        for (var i = 0; i < 5; i++)
+        {
+            samples.Position = i;
+            Assert.Equal(new[] { 0, 1, 2, 4, 8 }[i], samples.Number);
+        }
+        Assert.False((model.Tools with { AcrylicStrength = 101 }).Valid());
     }
 
     [AvaloniaTheory]

@@ -70,7 +70,7 @@
   </UserControl.Styles>
   <StackPanel Spacing="16">
     <Grid ColumnDefinitions="*,Auto">
-      <TextBlock Classes="title" Text="Appearance"/>
+      <TextBlock Classes="title" Text="Appearance" AutomationProperties.Name="Appearance"/>
       <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2">
         <TextBlock Name="PreviewTitle" Classes="sub" VerticalAlignment="Center" Margin="0,0,8,0"/>
         <Button Classes="icon" Click="Previous" AutomationProperties.Name="Previous preview" ToolTip.Tip="Previous preview">
@@ -135,7 +135,7 @@
         <Grid Classes="row" ColumnDefinitions="*,Auto" MinHeight="74">
           <Grid RowDefinitions="Auto,Auto" VerticalAlignment="Center" RowSpacing="4">
             <TextBlock Text="Background artwork"/>
-            <TextBlock Classes="sub" Grid.Row="1" IsVisible="{Binding !Artwork}" Text="Use a dark theme over your selected image or gradient. Choose one in Advanced → Appearance."/>
+            <TextBlock Classes="sub" Grid.Row="1" IsVisible="{Binding !Artwork}" Text="Use a dark theme over the star field, a gradient or your own image."/>
             <TextBlock Classes="sub" Grid.Row="1" IsVisible="{Binding Artwork}" Text="Choosing a theme above turns off background artwork."/>
           </Grid>
           <ToggleSwitch Grid.Column="1" IsChecked="{Binding Artwork, Mode=TwoWay}" AutomationProperties.Name="Background artwork"/>
@@ -147,7 +147,69 @@
         </Grid>
       </StackPanel>
     </Border>
-    <TextBlock IsVisible="{Binding Settings}" Classes="title" Text="Roblox Player" Margin="0,10,0,0"/>
+    <Border Classes="group" Padding="20,2">
+      <StackPanel>
+        <Grid Classes="row" ColumnDefinitions="*,Auto">
+          <TextBlock Text="Artwork"/>
+          <StackPanel Orientation="Horizontal" Grid.Column="1" Spacing="6">
+            <Button Content="Starlight" Click="SetBackground" Tag="starlight"/>
+            <Button Content="Gradient" Click="SetBackground" Tag="gradient"/>
+            <Button Content="Choose image" Click="ChooseWallpaper"/>
+          </StackPanel>
+        </Grid>
+        <Border Classes="rule"/>
+        <Grid Classes="row" ColumnDefinitions="*,218,48" ColumnSpacing="10">
+          <TextBlock Text="Artwork shade"/>
+          <v:Scrubber Name="ShadeSlider" Grid.Column="1" Minimum="40" Maximum="90" Suffix="%"
+                      Setting="{Binding ArtworkShade, Mode=TwoWay}" AutomationProperties.Name="Artwork shade"/>
+          <TextBlock Classes="readout" Grid.Column="2" Text="{Binding #ShadeSlider.Readout}"/>
+        </Grid>
+        <Border Classes="rule"/>
+        <Grid Classes="row" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+          <Grid RowDefinitions="Auto,Auto" VerticalAlignment="Center" RowSpacing="4">
+            <TextBlock Text="Window backdrop"/>
+            <TextBlock Classes="sub" Grid.Row="1" IsVisible="{Binding !Supported}" Text="Native effects require Windows. Acrylic also softens artwork."/>
+          </Grid>
+          <ComboBox Grid.Column="1" Width="210" ItemsSource="{Binding Backdrops}" SelectedIndex="{Binding Backdrop, Mode=TwoWay}" AutomationProperties.Name="Window backdrop"/>
+        </Grid>
+        <StackPanel IsVisible="{Binding Acrylic}">
+          <Border Classes="rule"/>
+          <Grid Classes="row" ColumnDefinitions="*,218,48" ColumnSpacing="10">
+            <TextBlock Text="Acrylic strength"/>
+            <v:Scrubber Name="BlurSlider" Grid.Column="1" Minimum="0" Maximum="100" Suffix="%"
+                        Setting="{Binding AcrylicStrength, Mode=TwoWay}" AutomationProperties.Name="Acrylic strength"/>
+            <TextBlock Classes="readout" Grid.Column="2" Text="{Binding #BlurSlider.Readout}"/>
+          </Grid>
+          <TextBlock Classes="sub" Margin="0,-4,0,16" Text="Adjusts artwork blur and window tint. Set to zero to turn off blur. Windows sets the desktop blur radius."/>
+        </StackPanel>
+      </StackPanel>
+    </Border>
+    <Border Classes="group" Padding="20,2">
+      <StackPanel>
+        <Grid Classes="row" ColumnDefinitions="*,Auto">
+          <TextBlock Text="Interface font"/>
+          <ComboBox Name="Fonts" Grid.Column="1" Width="230" AutomationProperties.Name="Interface font"/>
+        </Grid>
+        <Border Classes="rule"/>
+        <Grid Classes="row" ColumnDefinitions="*,Auto">
+          <TextBlock Text="Cycle colour themes on startup without artwork"/>
+          <ToggleSwitch Grid.Column="1" IsChecked="{Binding RotateTheme, Mode=TwoWay}" AutomationProperties.Name="Cycle colour themes"/>
+        </Grid>
+        <Border Classes="rule"/>
+        <Grid Classes="row" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+          <TextBlock Text="Window title"/>
+          <TextBox Grid.Column="1" Width="192" MaxLength="32" CornerRadius="9"
+                   Background="{DynamicResource Sidebar}" BorderBrush="{DynamicResource Line}" Text="{Binding TitleDraft}" Watermark="Astral" AutomationProperties.Name="Window title" VerticalAlignment="Center"/>
+          <Button Grid.Column="2" Content="Set title" Command="{Binding SaveTitleCommand}"/>
+        </Grid>
+        <Border Classes="rule"/>
+        <Grid Classes="row" ColumnDefinitions="*,Auto">
+          <TextBlock Text="Include the current page in the window title"/>
+          <ToggleSwitch Grid.Column="1" IsChecked="{Binding PageInTitle, Mode=TwoWay}" AutomationProperties.Name="Dynamic title"/>
+        </Grid>
+      </StackPanel>
+    </Border>
+    <TextBlock Name="PlayerHeading" Classes="title" Text="Roblox Player" AutomationProperties.Name="Roblox Player" Margin="0,10,0,0"/>
     <Border IsVisible="{Binding Settings}" Classes="group" Padding="20,2">
       <StackPanel>
         <Grid Classes="row" ColumnDefinitions="*,Auto">

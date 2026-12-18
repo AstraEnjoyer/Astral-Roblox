@@ -18,6 +18,7 @@ public sealed record Toolkit
     public bool RotateTheme { get; init; }
     public bool PageInTitle { get; init; }
     public int Backdrop { get; init; }
+    public int AcrylicStrength { get; init; } = 45;
     public bool CheckUpdates { get; init; }
     public bool TrackTime { get; init; }
     public bool ShowRecent { get; init; } = true;
@@ -40,5 +41,5 @@ public sealed record Toolkit
         && Identifier(Channel) && (StudioBuild == "" || Identifier(StudioBuild)) && (PlayerBuild == "" || Identifier(PlayerBuild))
         && Font is { Length: <= 150 } && Font.IndexOfAny([':', '/', '\\', '#']) < 0
         && WindowTitle is { Length: > 0 and <= 32 } && !WindowTitle.Any(char.IsControl)
-        && Shade is >= 40 and <= 90 && Seconds >= 0 && Backdrop is >= 0 and <= 3;
+        && AcrylicStrength is >= 0 and <= 100 && Shade is >= 40 and <= 90 && Seconds >= 0 && Backdrop is >= 0 and <= 3;
 }

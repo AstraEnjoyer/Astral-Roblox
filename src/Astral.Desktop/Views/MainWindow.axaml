@@ -68,15 +68,17 @@
   </Window.Styles>
   <Border Name="Shell" CornerRadius="14" ClipToBounds="True" Background="{DynamicResource Surface}">
   <Grid ColumnDefinitions="Auto,*">
-    <Grid Grid.ColumnSpan="2" IsVisible="{Binding Artwork}" IsHitTestVisible="False">
-      <Image Name="Wallpaper" Source="{StaticResource Twilight}" Stretch="UniformToFill" HorizontalAlignment="Stretch" RenderOptions.BitmapInterpolationMode="MediumQuality"/>
-      <Border Name="Gradient" IsVisible="{Binding Tools.Gradient}">
-        <Border.Background>
-          <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
-            <GradientStop Offset="0" Color="#142040"/><GradientStop Offset="0.53" Color="#51478B"/><GradientStop Offset="1" Color="#115F70"/>
-          </LinearGradientBrush>
-        </Border.Background>
-      </Border>
+    <Grid Grid.ColumnSpan="2" IsVisible="{Binding Artwork}" IsHitTestVisible="False" ClipToBounds="True">
+      <Grid Name="ArtLayer">
+        <Image Name="Wallpaper" Source="{StaticResource Starlight}" Stretch="UniformToFill" HorizontalAlignment="Stretch" RenderOptions.BitmapInterpolationMode="MediumQuality"/>
+        <Border Name="Gradient" IsVisible="{Binding Tools.Gradient}">
+          <Border.Background>
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+              <GradientStop Offset="0" Color="#142040"/><GradientStop Offset="0.53" Color="#51478B"/><GradientStop Offset="1" Color="#115F70"/>
+            </LinearGradientBrush>
+          </Border.Background>
+        </Border>
+      </Grid>
       <Border Name="Shade" Background="#101830" Opacity="0.58"/>
     </Grid>
     <Border Name="Sidebar" Background="{DynamicResource Rail}" BorderThickness="0,0,1,0"
@@ -102,7 +104,7 @@
           </Button>
         </StackPanel>
       </Grid>
-      <StackPanel Name="MainRail" Grid.Row="1" Spacing="4" IsEnabled="{Binding !IsAdvanced}">
+      <StackPanel Name="MainRail" Grid.Row="1" Spacing="4" IsEnabled="{Binding !InSubmenu}">
         <ItemsControl ItemsSource="{Binding PrimaryPages}" ItemTemplate="{StaticResource SidebarItem}"
                       ItemsPanel="{StaticResource SidebarStack}"/>
         <Button Classes="nav" ToolTip.Tip="Advanced" AutomationProperties.Name="Advanced"
@@ -135,20 +137,36 @@
 
         </StackPanel>
       </StackPanel>
-      <ItemsControl IsVisible="{Binding !IsAdvanced}" Grid.Row="2" Margin="0,0,0,20" ItemsSource="{Binding FooterPages}"
+      <ItemsControl IsVisible="{Binding !InSubmenu}" Grid.Row="2" Margin="0,0,0,20" ItemsSource="{Binding FooterPages}"
                     ItemTemplate="{StaticResource SidebarItem}" ItemsPanel="{StaticResource SidebarStack}"/>
-      <Grid Grid.Row="1" Grid.RowSpan="2" Name="AdvancedRail" IsVisible="False" IsEnabled="{Binding IsAdvanced}" RowDefinitions="Auto,*,Auto">
+      <Grid Grid.Row="1" Grid.RowSpan="2" Name="SubRail" IsVisible="False" IsEnabled="{Binding InSubmenu}" RowDefinitions="Auto,*,Auto">
         <StackPanel Spacing="4">
           <Button Classes="nav" ToolTip.Tip="Back to main menu  ·  Esc" Command="{Binding BackCommand}" AutomationProperties.Name="Back to main menu">
             <Grid ColumnDefinitions="Auto,*">
               <v:Glyph Kind="Arrow" RenderTransform="rotate(180deg)"/>
-              <TextBlock Classes="wide" Grid.Column="1" Margin="13,0,0,0" Text="Advanced" FontWeight="SemiBold"/>
+              <TextBlock Classes="wide" Grid.Column="1" Margin="13,0,0,0" Text="{Binding SubmenuTitle}" FontWeight="SemiBold"/>
             </Grid>
           </Button>
           <Border Classes="rule" Margin="10,10,10,14"/>
-          <ItemsControl ItemsSource="{Binding AdvancedPages}" ItemTemplate="{StaticResource SidebarItem}" ItemsPanel="{StaticResource SidebarStack}"/>
+          <StackPanel IsVisible="{Binding SettingsMenu}" Spacing="4">
+            <Button Name="AppearanceLink" Classes="nav" Classes.current="{Binding !PlayerSection}" Click="GoToSetting"
+                    ToolTip.Tip="Appearance" AutomationProperties.Name="Go to Appearance">
+              <Grid ColumnDefinitions="Auto,*">
+                <v:Glyph Kind="Sun" Filled="{Binding !PlayerSection}"/>
+                <TextBlock Classes="wide" Grid.Column="1" Margin="13,0,0,0" Text="Appearance"/>
+              </Grid>
+            </Button>
+            <Button Name="PlayerLink" Classes="nav" Classes.current="{Binding PlayerSection}" Click="GoToSetting"
+                    ToolTip.Tip="Roblox Player" AutomationProperties.Name="Go to Roblox Player">
+              <Grid ColumnDefinitions="Auto,*">
+                <v:Glyph Kind="Monitor" Filled="{Binding PlayerSection}"/>
+                <TextBlock Classes="wide" Grid.Column="1" Margin="13,0,0,0" Text="Roblox Player"/>
+              </Grid>
+            </Button>
+          </StackPanel>
+          <ItemsControl IsVisible="{Binding !SettingsMenu}" ItemsSource="{Binding AdvancedPages}" ItemTemplate="{StaticResource SidebarItem}" ItemsPanel="{StaticResource SidebarStack}"/>
         </StackPanel>
-        <StackPanel Grid.Row="2" Classes="wide" Margin="12,0,8,26" Spacing="5">
+        <StackPanel Grid.Row="2" Classes="wide" IsVisible="{Binding !SettingsMenu}" Margin="12,0,8,26" Spacing="5">
           <TextBlock Classes="sub" Text="Active profile"/>
           <TextBlock Text="{Binding ActiveName}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"/>
         </StackPanel>
@@ -200,15 +218,13 @@
               <v:GraphicsOptions/>
               <Button Content="Reset profile to defaults" Command="{Binding ResetGraphicsCommand}"/>
             </StackPanel>
-            <StackPanel Spacing="22">
-              <v:ToolPage Name="ToolHost" IsVisible="False"/>
-              <v:PreferencesPage IsVisible="{Binding ShowAppearance}"/>
-            </StackPanel>
+            <v:ToolPage Name="ToolHost" IsVisible="False"/>
+            <v:PreferencesPage Name="PreferencesView" IsVisible="{Binding Settings}"/>
             <v:ActivityPage IsVisible="{Binding Activity}"/>
             <StackPanel IsVisible="{Binding About}" Spacing="18">
               <Border CornerRadius="18" ClipToBounds="True" Height="200">
                 <Grid>
-                  <Image Source="{StaticResource Twilight}" Stretch="UniformToFill"/>
+                  <v:StarBanner Source="{StaticResource Starlight}"/>
                   <StackPanel Margin="32,0" Spacing="8" VerticalAlignment="Center">
                     <TextBlock Foreground="White" FontSize="34" FontWeight="Bold" Text="Astral"/>
                     <TextBlock Foreground="White" Text="{Binding AstralVersion}"/>

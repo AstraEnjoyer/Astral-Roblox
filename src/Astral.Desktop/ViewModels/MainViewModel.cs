@@ -49,7 +49,7 @@ public sealed partial class MainViewModel : ObservableObject
     public event Action? ThemeChanged;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Home), nameof(Profiles), nameof(GraphicsPage), nameof(Activity), nameof(Settings), nameof(About))]
+    [NotifyPropertyChangedFor(nameof(Home), nameof(Profiles), nameof(GraphicsPage), nameof(Activity), nameof(About))]
     private Section _page;
 
     public NavigationItem[] PrimaryPages { get; }
@@ -59,13 +59,18 @@ public sealed partial class MainViewModel : ObservableObject
     private Section _returnPage;
     public string PageTitle => NavigationItem.Label(Page);
     public bool IsAdvanced => NavigationItem.Advanced(Page);
-    public bool ShowAppearance => Settings || Page == Section.Appearance;
+    public bool InSubmenu => IsAdvanced || Settings;
+    // Keep the outgoing rail intact until its slide has completed.
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(SubmenuTitle))] private bool _settingsMenu;
+    public string SubmenuTitle => SettingsMenu ? "Settings" : "Advanced";
+    [ObservableProperty] private bool _playerSection;
 
     [RelayCommand] private void Back() => Navigate(_returnPage);
 
     partial void OnPageChanging(Section oldValue, Section newValue)
     {
-        if (!NavigationItem.Advanced(oldValue) && NavigationItem.Advanced(newValue)) _returnPage = oldValue;
+        if (oldValue != Section.Settings && !NavigationItem.Advanced(oldValue))
+            _returnPage = oldValue;
     }
 
     partial void OnPageChanged(Section value)
@@ -74,7 +79,13 @@ public sealed partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(PageTitle));
         OnPropertyChanged(nameof(WindowTitle));
         OnPropertyChanged(nameof(IsAdvanced));
-        OnPropertyChanged(nameof(ShowAppearance));
+        OnPropertyChanged(nameof(Settings));
+        OnPropertyChanged(nameof(InSubmenu));
+        if (InSubmenu)
+        {
+            SettingsMenu = Settings;
+            PlayerSection = false;
+        }
         PrepareTools(value);
     }
 
