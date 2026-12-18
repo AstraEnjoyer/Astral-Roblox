@@ -102,7 +102,7 @@ public partial class PreferencesPage : UserControl
         var page = pages[Math.Abs(offset) < .5 ? _index : next];
         if (page != _displayed)
         {
-            PreviewTitle.Text = $"Preview · {page}";
+            PreviewTitle.Text = $"Preview · {NavigationItem.Label(page)}";
             _displayed = page;
         }
         LightPreview.SetFrame(_index, next, offset);

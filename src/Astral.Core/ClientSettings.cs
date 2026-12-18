@@ -8,7 +8,11 @@ public sealed class ClientSettings(string dataDirectory)
 {
     private sealed record Change(bool Existed, JsonNode? Original, string Written, string? PendingPrevious = null);
 
-    public void Apply(string playerDirectory, Graphics graphics)
+    public void Apply(string playerDirectory, Graphics graphics) => Process(playerDirectory, graphics, false);
+
+    internal void Validate(string playerDirectory, Graphics graphics) => Process(playerDirectory, graphics, true);
+
+    private void Process(string playerDirectory, Graphics graphics, bool validateOnly)
     {
         var version = Path.GetFileName(Path.TrimEndingDirectorySeparator(playerDirectory));
         var journal = Path.Combine(dataDirectory, "overrides", version + ".json");
@@ -29,7 +33,7 @@ public sealed class ClientSettings(string dataDirectory)
         // An external edit wins over a stale backup. Capture it as the new baseline on reapply.
         foreach (var (key, change) in previous)
         {
-            if (change == null) throw new InvalidDataException("Invalid recovery entry.");
+            if (change == null || !PlayerOptions.Flags.Any(f => f.Name == key)) throw new InvalidDataException("Invalid recovery entry.");
             if (!JsonNode.DeepEquals(settings[key], JsonValue.Create(change.Written)) &&
                 !(change.PendingPrevious != null && JsonNode.DeepEquals(settings[key], JsonValue.Create(change.PendingPrevious))))
                 continue;
@@ -44,6 +48,8 @@ public sealed class ClientSettings(string dataDirectory)
             next[key] = new(existed, original?.DeepClone(), value);
             settings[key] = value;
         }
+
+        if (validateOnly) return;
 
         // Keep recovery information through the settings replacement, including keys being retired.
         if (!JsonNode.DeepEquals(originalSettings, settings))

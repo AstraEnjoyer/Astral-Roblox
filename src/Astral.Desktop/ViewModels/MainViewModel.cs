@@ -21,12 +21,22 @@ public sealed partial class MainViewModel : ObservableObject
         {
             Notice = e.Message;
         }
-        Browse = new DiscoveryViewModel(discovery, OpenGame, () => _preferences.Interests ?? []);
+        _library = new(store.Folder);
+        _discovery = discovery;
+        Browse = new DiscoveryViewModel(discovery, OpenGame, () => Tools.Personalize ? _preferences.Interests ?? [] : []) { Personalize = Tools.Personalize };
+        if (_bootstrapper is Bootstrapper client) client.PreferredBuild = Tools.PlayerBuild;
         var links = NavigationItem.Pages.Select(page => new NavigationItem(page, Navigate)).ToArray();
-        PrimaryPages = links.Where(link => !NavigationItem.IsFooter(link.Page)).ToArray();
+        PrimaryPages = links.Where(link => !NavigationItem.IsFooter(link.Page) && !NavigationItem.Advanced(link.Page)).ToArray();
+        AdvancedPages = links.Where(link => NavigationItem.Advanced(link.Page)).ToArray();
         FooterPages = links.Where(link => NavigationItem.IsFooter(link.Page)).ToArray();
         Themes = ThemeFamily.All.Select(family => new ThemeChoice(family, ChooseScheme)
             { Selected = family.Name == _preferences.Scheme }).ToArray();
+        if (RotateTheme && !Artwork)
+        {
+            var families = ThemeFamily.All;
+            var current = Array.FindIndex(Themes, choice => choice.Selected);
+            ChooseScheme(families[(current + 1) % families.Count].Name);
+        }
         Search = new SearchViewModel(this);
         RebuildChoices();
         Detect();
@@ -42,11 +52,29 @@ public sealed partial class MainViewModel : ObservableObject
     private Section _page;
 
     public NavigationItem[] PrimaryPages { get; }
+    public NavigationItem[] AdvancedPages { get; }
     public NavigationItem[] FooterPages { get; }
+
+    private Section _returnPage;
+    public string PageTitle => NavigationItem.Label(Page);
+    public bool IsAdvanced => NavigationItem.Advanced(Page);
+    public bool ShowAppearance => Settings || Page == Section.Appearance;
+
+    [RelayCommand] private void Back() => Navigate(_returnPage);
+
+    partial void OnPageChanging(Section oldValue, Section newValue)
+    {
+        if (!NavigationItem.Advanced(oldValue) && NavigationItem.Advanced(newValue)) _returnPage = oldValue;
+    }
 
     partial void OnPageChanged(Section value)
     {
-        foreach (var item in PrimaryPages.Concat(FooterPages)) item.Selected = item.Page == value;
+        foreach (var item in PrimaryPages.Concat(AdvancedPages).Concat(FooterPages)) item.Selected = item.Page == value;
+        OnPropertyChanged(nameof(PageTitle));
+        OnPropertyChanged(nameof(WindowTitle));
+        OnPropertyChanged(nameof(IsAdvanced));
+        OnPropertyChanged(nameof(ShowAppearance));
+        PrepareTools(value);
     }
 
     public bool Home => Page == Section.Home;
@@ -165,6 +193,7 @@ public sealed partial class MainViewModel : ObservableObject
         {
             RebuildChoices();
             OnPropertyChanged(nameof(ActiveName));
+            OnPropertyChanged(nameof(CustomFlags));
             OnPropertyChanged(nameof(ActiveRenderer));
             OnPropertyChanged(nameof(ActiveTexture));
             OnPropertyChanged(nameof(ActiveAntialiasing));
@@ -233,10 +262,24 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void ResetGraphics() => ChangeGraphics(Profile.Create(_preferences.Current.Preset).Graphics);
 
+    public bool CustomFlags => Graphics.Flags is { Count: > 0 };
     private Graphics Graphics => _preferences.Current.Graphics;
     private void ChangeGraphics(Graphics graphics)
     {
         if (Graphics == graphics) return;
+        if (graphics.Flags != null && ReferenceEquals(graphics.Flags, Graphics.Flags))
+        {
+            // A subsequent change in Graphics takes back just the controls it owns.
+            var flags = new Dictionary<string, string>(graphics.Flags);
+            foreach (var key in graphics.Flags.Keys)
+                if ((graphics.Texture != Graphics.Texture && key.Contains("TextureQuality")) ||
+                    (graphics.Renderer != Graphics.Renderer && key.Contains("GraphicsPrefer")) ||
+                    (graphics.Antialiasing != Graphics.Antialiasing && key.Contains("MSAA")) ||
+                    (graphics.GraySky != Graphics.GraySky && key.Contains("SkyGray")) ||
+                    (graphics.HideGrass != Graphics.HideGrass && key.Contains("GrassDistance")))
+                    flags.Remove(key);
+            graphics = graphics with { Flags = flags.Count == 0 ? null : flags };
+        }
         var profiles = _preferences.Profiles.ToArray();
         profiles[_preferences.Active] = _preferences.Current with { Graphics = graphics };
         Commit(_preferences with { Profiles = profiles });

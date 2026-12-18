@@ -57,9 +57,19 @@ public sealed partial class SearchViewModel(MainViewModel main) : ObservableObje
 
     private IEnumerable<SearchResult> Entries()
     {
-        foreach (var item in main.PrimaryPages.Concat(main.FooterPages))
+        foreach (var item in main.PrimaryPages.Concat(main.AdvancedPages).Concat(main.FooterPages))
             yield return new(item.Title, "Page", item.Icon, () => item.Select.Execute(null));
 
+        yield return new("Advanced", "Page", "Sliders", () => main.NavigateCommand.Execute(Section.Bootstrapper));
+        foreach (var spec in PlayerOptions.Globals.Concat(PlayerOptions.Flags))
+        {
+            var section = PlayerOptions.Globals.Contains(spec) ? Section.GlobalSettings : Section.FastFlags;
+            yield return Setting(spec.Label, section) with { Keywords = $"{spec.Name} {section}" + (section == Section.FastFlags ? " FFlags" : "") };
+        }
+        foreach (var label in new[] { "Cursor", "Shift Lock", "Death sound", "Game font · Builder Sans Regular", "Emoji font" })
+            yield return Setting(label, Section.Customize);
+        foreach (var saved in main.Tools.Shortcuts)
+            yield return new(saved.Name, "Shortcut", "Bolt", () => main.PlayCommand.Execute(saved.Place));
         if (main.CanLaunch)
             yield return new(main.LaunchLabel, "Action", "External", () => main.LaunchCommand.Execute(null), "player");
         yield return new("Create profile", "Action", "Plus", () =>

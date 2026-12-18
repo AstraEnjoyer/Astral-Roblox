@@ -3,7 +3,7 @@ using System.Net.Http.Json;
 
 namespace Astral.Core;
 
-public enum Destination { Website, Download, Status, Friends, Charts }
+public enum Destination { Website, Download, Status, Friends, Charts, Account, Studio }
 public record Player(string Directory)
 {
     public string Version => Path.GetFileName(Directory);
@@ -38,15 +38,32 @@ public sealed class Bootstrapper(ClientSettings settings) : IBootstrapper
     private static readonly HttpClient Client = new() { Timeout = TimeSpan.FromSeconds(10) };
     public bool SupportsPlayer => OperatingSystem.IsWindows();
 
-    public Player? Detect() => SupportsPlayer
-        ? Player.Find(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "Roblox", "Versions"))
-        : null;
-
-    public bool IsRunning()
+    public static string Root => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Roblox");
+    public string PreferredBuild { get; set; } = "";
+    public static string[] Builds(bool studio)
     {
-        if (!SupportsPlayer) return false;
-        var running = Process.GetProcessesByName("RobloxPlayerBeta");
+        var versions = Path.Combine(Root, "Versions");
+        if (!OperatingSystem.IsWindows() || !Directory.Exists(versions)) return [];
+        var executable = studio ? "RobloxStudioBeta.exe" : "RobloxPlayerBeta.exe";
+        return Directory.EnumerateDirectories(versions, "version-*")
+            .Where(p => Toolkit.Identifier(Path.GetFileName(p)) && File.Exists(Path.Combine(p, executable)))
+            .OrderByDescending(p => File.GetLastWriteTimeUtc(Path.Combine(p, executable))).ToArray();
+    }
+
+    public Player? Detect()
+    {
+        var builds = Builds(false);
+        var path = builds.FirstOrDefault(b => Path.GetFileName(b) == PreferredBuild) ?? builds.FirstOrDefault();
+        return path == null ? null : new Player(path);
+    }
+
+
+    public bool IsRunning() => Running("RobloxPlayerBeta");
+
+    public static bool Running(string name)
+    {
+        if (!OperatingSystem.IsWindows()) return false;
+        var running = Process.GetProcessesByName(name);
         foreach (var process in running) process.Dispose();
         return running.Length > 0;
     }
@@ -65,6 +82,8 @@ public sealed class Bootstrapper(ClientSettings settings) : IBootstrapper
     {
         var url = destination switch
         {
+            Destination.Account => "https://www.roblox.com/my/account",
+            Destination.Studio => "https://create.roblox.com/landing",
             Destination.Download => "https://www.roblox.com/download",
             Destination.Status => "https://status.roblox.com/",
             Destination.Friends => "https://www.roblox.com/users/friends",
@@ -74,9 +93,46 @@ public sealed class Bootstrapper(ClientSettings settings) : IBootstrapper
         Process.Start(new ProcessStartInfo(url) { UseShellExecute = true })?.Dispose();
     }
 
+    public void Configure(Player player, Graphics graphics, Toolkit tools, string directory)
+    {
+        EnsureClosed(player);
+        if (Running("RobloxStudioBeta") && (tools.Globals.Count != 0 || File.Exists(Path.Combine(directory, "overrides", "global.json"))))
+            throw new InvalidOperationException("Close Studio before changing global settings.");
+        var profile = tools.ApplyProfile ? graphics : new Graphics();
+        var globals = new GlobalSettings(directory);
+        settings.Validate(player.Directory, profile);
+        globals.Validate(Root, tools.Globals);
+        new AssetLibrary(directory).Apply(player.Directory, tools.ApplyMods ? tools.Packs : [], ModTarget.Player);
+        EnsureClosed(player);
+        globals.Apply(Root, tools.Globals);
+        Apply(player, profile);
+    }
+
+    public static string? StudioPath(string preferred)
+    {
+        var builds = Builds(true);
+        return builds.FirstOrDefault(b => Path.GetFileName(b) == preferred) ?? builds.FirstOrDefault();
+    }
+
+    public static void Studio(string directory, Toolkit tools, bool restore)
+    {
+        var build = StudioPath(tools.StudioBuild) ?? throw new InvalidOperationException("Install Roblox Studio first.");
+        if (Running("RobloxStudioBeta")) throw new InvalidOperationException("Close Studio before applying mods.");
+        new AssetLibrary(directory).Apply(build, !restore && tools.ApplyMods ? tools.Packs : [], ModTarget.Studio);
+        if (restore) return;
+        using var process = Process.Start(new ProcessStartInfo(Path.Combine(build, "RobloxStudioBeta.exe"))
+            { WorkingDirectory = build, UseShellExecute = false }) ?? throw new InvalidOperationException("Studio failed to start.");
+    }
+
     public void Launch(Player player, Graphics graphics)
     {
         Apply(player, graphics);
+        Start(player);
+    }
+
+    public void Start(Player player)
+    {
+        EnsureClosed(player);
         using var process = Process.Start(new ProcessStartInfo(player.Executable)
         {
             ArgumentList = { "--app" },
@@ -89,11 +145,16 @@ public sealed class Bootstrapper(ClientSettings settings) : IBootstrapper
 
     private void Apply(Player player, Graphics graphics)
     {
+        EnsureClosed(player);
+        settings.Apply(player.Directory, graphics);
+    }
+
+    private void EnsureClosed(Player player)
+    {
         if (!SupportsPlayer || !File.Exists(player.Executable))
             throw new InvalidOperationException("Refresh to detect Roblox Player again.");
         if (IsRunning())
             throw new InvalidOperationException("Close Roblox Player first, then try again.");
-        settings.Apply(player.Directory, graphics);
     }
 
     public Task InstallAsync() => OperatingSystem.IsWindows()

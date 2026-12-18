@@ -212,13 +212,13 @@ public class WindowTests : Fixture
         {
             Click(window, "Settings");
             var title = window.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Name == "PreviewTitle");
-            var pages = model.PrimaryPages.Concat(model.FooterPages).Select(item => item.Page).ToArray();
+            var pages = model.PrimaryPages.Concat(model.AdvancedPages).Concat(model.FooterPages).Select(item => item.Page).ToArray();
             Assert.Equal(Enum.GetValues<Section>().Length, pages.Length);
             Assert.Equal(Section.Home, pages.First());
             Assert.Equal(3, window.GetVisualDescendants().OfType<ThemePreview>().Count());
             foreach (var page in pages)
             {
-                Assert.Equal($"Preview · {page}", title.Text);
+                Assert.Equal($"Preview · {NavigationItem.Label(page)}", title.Text);
                 Capture(window, $"preview-{page}");
                 ClickControl(window, "Next preview");
                 Assert.True(model.Settings);
@@ -388,6 +388,95 @@ public class WindowTests : Fixture
             ClickAt(window, results[1]);
             Assert.True(model.Profiles);
             Assert.False(model.Search.IsOpen);
+        }
+        finally { window.Close(); }
+    }
+
+    [AvaloniaFact]
+    public void AdvancedOverlayReturnsToPriorPageAndGlobalSettingsPersist()
+    {
+        var model = new MainViewModel(Store, PlayerService) { ReducedMotion = true };
+        var window = new MainWindow(model);
+        window.Show();
+        try
+        {
+            Click(window, "Customize");
+            Click(window, "Save cursor set");
+            Assert.Single(Store.Load().Tools.Packs);
+            Click(window, "Advanced");
+            Assert.True(model.IsAdvanced);
+            Assert.Equal(Section.Bootstrapper, model.Page);
+            foreach (var item in model.AdvancedPages)
+            {
+                ClickControl(window, item.Title);
+                Assert.Equal(item.Page, model.Page);
+                Capture(window, $"advanced-{item.Page}");
+            }
+            ClickControl(window, "Global settings");
+            ClickControl(window, "FPS limit");
+            Assert.Equal("144", Store.Load().Tools.Globals["FramerateCap"]);
+            var input = window.GetVisualDescendants().OfType<NumericUpDown>()
+                .Single(n => n.IsEffectivelyVisible && AutomationProperties.GetName(n) == "FramerateCap");
+            input.Value = 240;
+            Assert.Equal("240", Store.Load().Tools.Globals["FramerateCap"]);
+            ClickControl(window, "Back to main menu");
+            Assert.Equal(Section.Customize, model.Page);
+            model.Search.ShowCommand.Execute(null);
+            model.Search.Query = "DFFlagDisableDPIScale";
+            model.Search.Activate();
+            Assert.Equal(Section.FastFlags, model.Page);
+            ClickControl(window, "Preserve native resolution");
+            Assert.Equal("True", Store.Load().Current.Graphics.Overrides()["DFFlagDisableDPIScale"]);
+            window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+            Assert.Equal(Section.Customize, model.Page);
+            window.Width = 720;
+            window.Height = 590;
+            Dispatcher.UIThread.RunJobs();
+            Capture(window, "compact-before");
+            ClickControl(window, "Advanced");
+            Assert.Equal(Section.Bootstrapper, model.Page);
+            ClickControl(window, "Integrations");
+            Assert.Equal(Section.Integrations, model.Page);
+            Capture(window, "compact-advanced");
+        }
+        finally { window.Close(); }
+    }
+
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task FeedReturnAnimatesAndHonoursReducedMotion(bool reduced)
+    {
+        var model = new MainViewModel(Store, PlayerService) { ReducedMotion = reduced };
+        var window = new MainWindow(model) { Height = 610 };
+        window.Show();
+        try
+        {
+            await model.Browse.MoreCommand.ExecuteAsync(null);
+            var scroll = window.FindControl<ScrollViewer>("Scroll")!;
+            var top = window.FindControl<Button>("ToTop")!;
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            scroll.ScrollToEnd();
+            window.UpdateLayout();
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(top.IsVisible);
+            var bottom = scroll.Offset.Y;
+            ClickAt(window, top);
+            if (!reduced)
+            {
+                Assert.True(scroll.Offset.Y > 0);
+                await Task.Delay(90);
+                AvaloniaHeadlessPlatform.ForceRenderTimerTick(3);
+                Dispatcher.UIThread.RunJobs();
+                Assert.InRange(scroll.Offset.Y, 1, bottom - 1);
+                await Task.Delay(700);
+                AvaloniaHeadlessPlatform.ForceRenderTimerTick(3);
+                Dispatcher.UIThread.RunJobs();
+            }
+            window.UpdateLayout();
+            Assert.Equal(0, scroll.Offset.Y);
+            Assert.False(top.IsVisible);
         }
         finally { window.Close(); }
     }

@@ -135,7 +135,7 @@
         <Grid Classes="row" ColumnDefinitions="*,Auto" MinHeight="74">
           <Grid RowDefinitions="Auto,Auto" VerticalAlignment="Center" RowSpacing="4">
             <TextBlock Text="Background artwork"/>
-            <TextBlock Classes="sub" Grid.Row="1" IsVisible="{Binding !Artwork}" Text="Use the twilight landscape with a dark theme throughout Astral."/>
+            <TextBlock Classes="sub" Grid.Row="1" IsVisible="{Binding !Artwork}" Text="Use a dark theme over your selected image or gradient. Choose one in Advanced → Appearance."/>
             <TextBlock Classes="sub" Grid.Row="1" IsVisible="{Binding Artwork}" Text="Choosing a theme above turns off background artwork."/>
           </Grid>
           <ToggleSwitch Grid.Column="1" IsChecked="{Binding Artwork, Mode=TwoWay}" AutomationProperties.Name="Background artwork"/>
@@ -147,8 +147,8 @@
         </Grid>
       </StackPanel>
     </Border>
-    <TextBlock Classes="title" Text="Roblox Player" Margin="0,10,0,0"/>
-    <Border Classes="group" Padding="20,2">
+    <TextBlock IsVisible="{Binding Settings}" Classes="title" Text="Roblox Player" Margin="0,10,0,0"/>
+    <Border IsVisible="{Binding Settings}" Classes="group" Padding="20,2">
       <StackPanel>
         <Grid Classes="row" ColumnDefinitions="*,Auto">
           <TextBlock Text="Minimize Astral on launch"/>
@@ -168,7 +168,7 @@
         </StackPanel>
         <StackPanel IsVisible="{Binding Installed}" Spacing="12" Margin="0,0,0,16">
           <Border Classes="rule"/>
-          <TextBlock Classes="sub" Text="Undo Astral’s graphics overrides for this Player version. Your selected profile will apply again on the next launch."/>
+          <TextBlock Classes="sub" Text="Restore Astral’s changes to global settings, graphics and this Player’s assets. Enabled settings apply again on launch."/>
           <Button Content="Restore Roblox settings" Command="{Binding RestoreCommand}" IsEnabled="{Binding !Busy}"/>
         </StackPanel>
       </StackPanel>

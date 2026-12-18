@@ -75,6 +75,7 @@ public sealed partial class DiscoveryViewModel : ObservableObject, IDisposable
 
     private readonly GameFeed? _feed;
     private readonly Func<string[]> _interests;
+    public bool Personalize { get; set; } = true;
     private readonly GameCard[] _builtIn;
     private int _builtInCount;
     public event Action<int>? Trimming;
@@ -136,7 +137,7 @@ public sealed partial class DiscoveryViewModel : ObservableObject, IDisposable
         var token = _lifetime.Token;
         try
         {
-            var interests = _interests().Concat(Recent.Where(c => c.Game.UniverseId > 0)
+            var interests = !Personalize ? [] : _interests().Concat(Recent.Where(c => c.Game.UniverseId > 0)
                 .Select(c => c.Game.Genre)).ToArray();
             var games = await _feed.NextAsync(12, interests, token);
             token.ThrowIfCancellationRequested();
@@ -146,7 +147,7 @@ public sealed partial class DiscoveryViewModel : ObservableObject, IDisposable
                 Paused = HasMore;
                 return;
             }
-            if (interests.Length > 0) Heading = "For you";
+            Heading = interests.Length > 0 ? "For you" : "Discover";
             var cards = games.Select(g => new GameCard(g, _open)).ToArray();
             foreach (var card in cards) VisibleGames.Add(card);
             if (VisibleGames.Count > 96)
