@@ -8,6 +8,7 @@ using Avalonia.Automation;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 
@@ -23,6 +24,96 @@ public static class TestApp
 
 public class WindowTests : Fixture
 {
+    [AvaloniaFact]
+    public void HomeWheelMovesImmediatelyAndStopsWhenLeavingHome()
+    {
+        var model = new MainViewModel(Store, PlayerService);
+        var window = new MainWindow(model);
+        window.Show();
+        try
+        {
+            window.UpdateLayout();
+            var viewer = window.GetVisualDescendants().OfType<ScrollViewer>().Single(c => c.Name == "Scroll");
+            var point = new Point(700, 420);
+            window.MouseWheel(point, new Vector(0, -1));
+            var first = viewer.Offset.Y;
+            Assert.InRange(first, 1, 96);
+            window.MouseWheel(point, new Vector(0, 1));
+            Assert.True(viewer.Offset.Y < first);
+            window.MouseWheel(point, new Vector(0, -1));
+            model.NavigateCommand.Execute(Section.Settings);
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick(2);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(0, viewer.Offset.Y);
+        }
+        finally { window.Close(); }
+    }
+
+    [AvaloniaFact]
+    public void GameCoverSwitchesBetweenLiveAndOfflineArt()
+    {
+        var card = new GameCard(Game.Catalog[0], _ => { });
+        var offline = Assert.IsType<CroppedBitmap>(card.Cover);
+        var live = new RenderTargetBitmap(new PixelSize(10, 10));
+        card.ReplaceThumbnail(live);
+        Assert.Same(live, card.Cover);
+        card.ReplaceThumbnail(null);
+        Assert.Same(offline, card.Cover);
+        var remote = new GameCard(new Game(123, 321, "Test", "Adventure", -1), _ => { });
+        Assert.True(remote.ShowPlaceholder);
+        remote.ReplaceThumbnail(new RenderTargetBitmap(new PixelSize(10, 10)));
+        Assert.False(remote.ShowPlaceholder);
+        remote.ReplaceThumbnail(null);
+        Assert.True(remote.ShowPlaceholder);
+    }
+
+    [AvaloniaFact]
+    public async Task HomePickerSelectsSavesAndLaunchesTheChosenProfile()
+    {
+        PlayerService.SupportsPlayer = true;
+        PlayerService.Installation = new Player("version-test");
+        var model = new MainViewModel(Store, PlayerService) { Minimize = false };
+        var window = new MainWindow(model);
+        window.Show();
+        try
+        {
+            var picker = window.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "Picker");
+            var flyout = Assert.IsType<Flyout>(picker.Flyout);
+            void Choose(string name)
+            {
+                ClickControl(window, "Choose launch profile");
+                Assert.True(flyout.IsOpen);
+                var content = Assert.IsAssignableFrom<Control>(flyout.Content);
+                var popup = TopLevel.GetTopLevel(content)!;
+                popup.UpdateLayout();
+                var label = content.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == name);
+                ClickAt(popup, label.FindAncestorOfType<Button>()!);
+                Assert.False(flyout.IsOpen);
+            }
+
+            Choose("Performance");
+            Assert.Equal("Performance", model.ActiveName);
+            Assert.Equal("Performance", Store.Load().Current.Name);
+            Choose("Quality");
+            Assert.Equal("Quality", model.ActiveName);
+            Assert.Contains(picker.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "Quality");
+            Click(window, "Launch Roblox");
+            if (model.LaunchCommand.ExecutionTask is { } task) await task;
+            Assert.Equal(Profile.Create(Preset.Quality).Graphics, PlayerService.Launched);
+            Choose("Manage profiles");
+            Assert.True(model.Profiles);
+            Click(window, "New profile");
+            model.NewName = "High detail";
+            Click(window, "Create");
+            Click(window, "Home");
+            Choose("Balanced");
+            Choose("High detail");
+            Assert.Equal("High detail", Store.Load().Current.Name);
+            Assert.True(model.CanDelete);
+        }
+        finally { window.Close(); }
+    }
+
     [AvaloniaFact]
     public void ThemesPersistAndPreviewsFollowTheSidebar()
     {
@@ -221,7 +312,7 @@ public class WindowTests : Fixture
         ClickAt(window, control);
     }
 
-    private static void ClickAt(Window window, Control control)
+    private static void ClickAt(TopLevel window, Control control)
     {
         var point = control.TranslatePoint(new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), window)!.Value;
         window.MouseMove(point);

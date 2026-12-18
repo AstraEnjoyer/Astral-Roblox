@@ -66,7 +66,7 @@
   </Window.Styles>
   <Grid ColumnDefinitions="Auto,*">
     <Grid Grid.ColumnSpan="2" IsVisible="{Binding Artwork}" IsHitTestVisible="False">
-      <Image Source="/Assets/Twilight.png" Stretch="UniformToFill" HorizontalAlignment="Stretch" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+      <Image Source="{StaticResource Twilight}" Stretch="UniformToFill" HorizontalAlignment="Stretch" RenderOptions.BitmapInterpolationMode="MediumQuality"/>
       <Border Background="#93101830"/>
     </Grid>
     <Border Name="Sidebar" Background="{DynamicResource Rail}" BorderThickness="0,0,1,0"
@@ -164,10 +164,10 @@
             <StackPanel IsVisible="{Binding About}" Spacing="18">
               <Border CornerRadius="18" ClipToBounds="True" Height="200">
                 <Grid>
-                  <Image Source="/Assets/Twilight.png" Stretch="UniformToFill"/>
+                  <Image Source="{StaticResource Twilight}" Stretch="UniformToFill"/>
                   <StackPanel Margin="32,0" Spacing="8" VerticalAlignment="Center">
                     <TextBlock Foreground="White" FontSize="34" FontWeight="Bold" Text="Astral"/>
-                    <TextBlock Foreground="White" Text="Version 0.4.0"/>
+                    <TextBlock Foreground="White" Text="Version 0.4.1"/>
                   </StackPanel>
                 </Grid>
               </Border>

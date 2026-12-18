@@ -14,14 +14,23 @@ public partial class PreferencesPage : UserControl
     public bool ReduceMotion { get => GetValue(ReduceMotionProperty); set => SetValue(ReduceMotionProperty, value); }
 
     private readonly DispatcherTimer _dwell = new() { Interval = TimeSpan.FromSeconds(3) };
+    private Section? _displayed;
     private int _index;
     private int _version;
     private bool _sliding;
+    private bool _offscreen;
 
     public PreferencesPage()
     {
         InitializeComponent();
         _dwell.Tick += (_, _) => Advance(1);
+        LightPreview.EffectiveViewportChanged += (_, args) =>
+        {
+            var outside = !args.EffectiveViewport.Intersects(new Rect(LightPreview.Bounds.Size));
+            if (outside == _offscreen) return;
+            _offscreen = outside;
+            Settle();
+        };
         Loaded += (_, _) => ResetPreview();
         Unloaded += (_, _) => Stop();
         PropertyChanged += (_, e) =>
@@ -47,9 +56,8 @@ public partial class PreferencesPage : UserControl
     private void Settle()
     {
         Stop();
-        if (!IsLoaded || !IsEffectivelyVisible) return;
         Display(_index, 0);
-        if (!ReduceMotion) _dwell.Start();
+        if (!ReduceMotion && IsLoaded && IsEffectivelyVisible && !_offscreen) _dwell.Start();
     }
 
     private void Previous(object? sender, RoutedEventArgs args) => Advance(-1);
@@ -91,7 +99,12 @@ public partial class PreferencesPage : UserControl
     private void Display(int next, double offset)
     {
         var pages = NavigationItem.Pages;
-        PreviewTitle.Text = $"Preview · {pages[Math.Abs(offset) < .5 ? _index : next]}";
+        var page = pages[Math.Abs(offset) < .5 ? _index : next];
+        if (page != _displayed)
+        {
+            PreviewTitle.Text = $"Preview · {page}";
+            _displayed = page;
+        }
         LightPreview.SetFrame(_index, next, offset);
         DarkPreview.SetFrame(_index, next, offset);
         SystemPreview.SetFrame(_index, next, offset);

@@ -3,6 +3,7 @@ using Astral.Desktop.ViewModels;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
 
 namespace Astral.Desktop.Views;
 
@@ -34,14 +35,33 @@ public sealed class ThemePreview : Control
         "M70 56L103 42L118 47L142 36L163 49L183 41V56Z");
     private static readonly IBrush Ridge = Brush.Parse("#BF3E367F");
 
+    // Only the two sliding pages need snapshots. The System card uses both palettes.
+    private readonly Dictionary<(Palette, Section), RenderTargetBitmap> _layers = [];
+    private static readonly Rect ContentBounds = new(-2, 18, 187, 110);
     private int _from;
     private int _to;
     private double _offset;
 
     static ThemePreview() => AffectsRender<ThemePreview>(AccentProperty);
 
+    public ThemePreview()
+    {
+        DetachedFromVisualTree += (_, _) => ClearLayers();
+        PropertyChanged += (_, e) =>
+        {
+            if (e.Property == AccentProperty || e.Property == IsVisibleProperty) ClearLayers();
+        };
+    }
+
+    private void ClearLayers()
+    {
+        foreach (var image in _layers.Values) image.Dispose();
+        _layers.Clear();
+    }
+
     internal void SetFrame(int from, int to, double offset)
     {
+        if (offset == 0 || from != _from || to != _to) ClearLayers();
         (_from, _to, _offset) = (from, to, offset);
         InvalidateVisual();
     }
@@ -85,8 +105,17 @@ public sealed class ThemePreview : Control
         Box(c, p.Ink, 63, 9, 14 + current.ToString().Length * 4, 5);
         for (int i = 0; i < 3; i++) Dot(c, p.Faint, 230 + i * 7, 11, 1.6);
         using var clip = c.PushClip(new Rect(53, 0, 203, 128));
+        if (_offset == 0)
+        {
+            using var origin = c.PushTransform(Matrix.CreateTranslation(63, 0));
+            DrawPage(c, p, current);
+            return;
+        }
+
+        // Reuse one rendering per page for all frames and blur samples of this slide.
+        var outgoing = Layer(p, pages[_from]);
+        var incoming = Layer(p, pages[_to]);
         DrawPages(0);
-        if (_offset == 0) return;
 
         // Two low-opacity horizontal samples fade in with motion and vanish at rest.
         double spread = 1.65 * Math.Sin(Math.PI * Math.Abs(_offset));
@@ -97,11 +126,24 @@ public sealed class ThemePreview : Control
         void DrawPages(double delta)
         {
             using var translate = c.PushTransform(Matrix.CreateTranslation(63 - 203 * _offset + delta, 0));
-            DrawPage(c, p, pages[_from]);
-            if (_from == _to) return;
-            using var incoming = c.PushTransform(Matrix.CreateTranslation(203 * Math.Sign(_offset), 0));
-            DrawPage(c, p, pages[_to]);
+            c.DrawImage(outgoing, ContentBounds);
+            using var next = c.PushTransform(Matrix.CreateTranslation(203 * Math.Sign(_offset), 0));
+            c.DrawImage(incoming, ContentBounds);
         }
+    }
+
+    private RenderTargetBitmap Layer(Palette palette, Section page)
+    {
+        if (_layers.TryGetValue((palette, page), out var layer)) return layer;
+        // Bound the temporary texture size independently of the window and monitor DPI.
+        const int scale = 2;
+        layer = new RenderTargetBitmap(PixelSize.FromSize(ContentBounds.Size, scale));
+        using (var context = layer.CreateDrawingContext())
+        using (context.PushTransform(Matrix.CreateTranslation(-ContentBounds.X, -ContentBounds.Y)
+                                     * Matrix.CreateScale(scale, scale)))
+            DrawPage(context, palette, page);
+        _layers.Add((palette, page), layer);
+        return layer;
     }
 
     private void DrawPage(DrawingContext c, Palette p, Section page)

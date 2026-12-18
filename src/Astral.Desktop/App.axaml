@@ -38,6 +38,7 @@
           <SolidColorBrush x:Key="Teal">#67E2CB</SolidColorBrush>
         </ResourceDictionary>
       </ResourceDictionary.ThemeDictionaries>
+      <Bitmap x:Key="Twilight">avares://Astral/Assets/Twilight.png</Bitmap>
       <Color x:Key="SystemAccentColor">#7258E9</Color>
     </ResourceDictionary>
   </Application.Resources>

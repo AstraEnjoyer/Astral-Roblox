@@ -9,7 +9,7 @@ Astral is an independent desktop launcher for Roblox Player, built with C#, .NET
 On Windows x64, extract the full release folder and open **Astral.exe**. A self-contained build includes the .NET runtime. The development build is unsigned.
 
 1. If Player is missing, choose **Install Roblox**. Astral downloads the official installer over HTTPS, checks its Windows signature and Roblox Corporation publisher, then starts setup. If setup fails, **Settings → Get Roblox** opens Roblox’s download page.
-2. Pick Balanced, Performance or Quality. **Profiles → New profile** copies the currently selected settings. Use the profile picker on Home to switch profiles. Changes in **Graphics** save to the selected profile immediately.
+2. Pick Balanced, Performance or Quality. **Profiles → New profile** copies the currently selected settings. The profile picker beside **Launch Roblox** saves the selected profile immediately. Reopen the picker to see the checkmark, or choose **Manage profiles** to edit it. Changes in **Graphics** save to the selected profile immediately.
 3. Close any running Player and choose **Launch Roblox**. Astral applies your profile before starting the desktop app. Sign in through Roblox. Astral never needs account credentials or cookies.
 4. **Settings → Check for updates** compares the installed folder with the public Windows release. Different channels may report a different build. **Run installer** invokes the official setup flow.
 
@@ -62,6 +62,10 @@ Publish a self-contained Windows x64 build with the following command.
 dotnet publish src/Astral.Desktop -c Release -r win-x64 --self-contained true -o artifacts/win-x64
 ```
 
+### UI performance
+
+Home applies the first wheel movement immediately, then uses Avalonia frame callbacks and elapsed time for smooth scrolling. Windows uses Avalonia’s default hardware acceleration and composition options, with software rendering available as a fallback. The actual frame rate depends on the display and graphics driver. Theme previews reuse temporary images during a slide and return to vector rendering at rest.
+
 ### Project structure
 
 - **Astral.Core** contains profile data, atomic JSON writes, version discovery, installer validation, process launch and per-version recovery, public game metadata and local join detection.
@@ -74,7 +78,7 @@ Register each internal sidebar page in `Section` and wire its view into `MainWin
 
 ### Windows verification checklist
 
-Use a standard Windows account with the desktop Player. Confirm setup passes signature verification, refresh detects the installation, and Launch opens Player with the selected profile. Check that another launch while Player is open leaves the client settings untouched. After closing Player, restore the settings and compare with the original JSON. Also check the native window controls, scaling and minimize-on-launch behavior.
+Use a standard Windows account with the desktop Player. Confirm setup passes signature verification, refresh detects the installation, and Launch opens Player with the selected profile. Check that another launch while Player is open leaves the client settings untouched. After closing Player, restore the settings and compare with the original JSON. Also check the native window controls, scaling and minimize-on-launch behavior. Switch between a preset and a custom profile from Home, reopen the picker, then restart Astral and check the saved selection. On a high-refresh display, try rapid scroll reversals and sidebar navigation with artwork enabled and disabled.
 
 ## License
 
