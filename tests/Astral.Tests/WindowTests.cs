@@ -8,6 +8,7 @@ using Avalonia.Automation;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -24,6 +25,93 @@ public static class TestApp
 
 public class WindowTests : Fixture
 {
+    [AvaloniaFact]
+    public void PageMotionUsesSidebarOrderAndHonoursReduceMotion()
+    {
+        var model = new MainViewModel(Store, PlayerService);
+        var window = new MainWindow(model);
+        window.Show();
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            var pages = window.FindControl<Grid>("Pages")!;
+            var offset = Assert.IsType<TranslateTransform>(pages.RenderTransform);
+            var marker = window.FindControl<Avalonia.Controls.Shapes.Ellipse>("PageMarker")!;
+            var position = Assert.IsType<TranslateTransform>(marker.RenderTransform);
+            var home = position.Y;
+            Assert.True(home > 0);
+            model.NavigateCommand.Execute(Section.Settings);
+            Assert.True(offset.Y > 0);
+            model.NavigateCommand.Execute(Section.Activity);
+            Assert.True(offset.Y < 0);
+            model.Search.ShowCommand.Execute(null);
+            model.Search.Query = "About Astral";
+            model.Search.Activate();
+            Assert.True(model.About);
+            Assert.True(offset.Y > 0);
+
+            model.ReducedMotion = true;
+            Assert.Equal(0, offset.Y);
+            Assert.Equal(1, pages.Opacity);
+            Assert.True(position.Y > home);
+            model.NavigateCommand.Execute(Section.Home);
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick(2);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(home, position.Y);
+            Assert.Equal(0, offset.Y);
+        }
+        finally { window.Close(); }
+    }
+
+    [AvaloniaFact]
+    public void ColourThemesApplyToBothModesPreviewsAndSearch()
+    {
+        var model = new MainViewModel(Store, PlayerService) { ReducedMotion = true };
+        var window = new MainWindow(model);
+        window.Show();
+        try
+        {
+            Click(window, "Settings");
+            ClickControl(window, "Teal");
+            Assert.Equal(Enum.GetValues<ColourScheme>().Length, model.Themes.Length);
+            foreach (var family in ThemeFamily.All)
+            {
+                ClickControl(window, $"{family.Name} colour theme");
+                Assert.Equal(family.Name, Store.Load().Scheme);
+                Assert.Equal(Highlight.Teal, model.Highlight);
+                Assert.Same(family, Assert.Single(model.Themes, t => t.Selected).Family);
+                Assert.All(window.GetVisualDescendants().OfType<ThemePreview>(), p => Assert.Same(family, p.Family));
+                foreach (var mode in new[] { Appearance.Dark, Appearance.Light })
+                {
+                    ClickControl(window, $"{mode} theme");
+                    var colours = mode == Appearance.Dark ? family.Dark : family.Light;
+                    Assert.Same(colours.Surface, window.Background);
+                    Assert.Same(colours.Sidebar, window.FindControl<Border>("Sidebar")!.Background);
+                    if (Environment.GetEnvironmentVariable("ASTRAL_CAPTURE_DIR") != null)
+                        Capture(window, $"{family.Name}-{mode}");
+                }
+            }
+            ClickControl(window, "Switch theme");
+            Assert.True(model.Dark);
+            Assert.Equal(ColourScheme.Bloom, model.CurrentTheme.Name);
+            ClickControl(window, "System theme");
+            ClickControl(window, "Ocean colour theme");
+            Assert.True(model.SystemSelected);
+            model.Artwork = true;
+            model.Search.ShowCommand.Execute(null);
+            model.Search.Query = "Iris";
+            model.Search.Activate();
+            Assert.False(model.Artwork);
+            Assert.Equal(ColourScheme.Iris, model.CurrentTheme.Name);
+            var restored = new MainViewModel(Store, PlayerService);
+            Assert.Equal(ColourScheme.Iris, restored.CurrentTheme.Name);
+            Assert.True(restored.SystemSelected);
+            Assert.Equal(Highlight.Teal, restored.Highlight);
+        }
+        finally { window.Close(); }
+    }
+
     [AvaloniaFact]
     public void HomeWheelMovesImmediatelyAndStopsWhenLeavingHome()
     {

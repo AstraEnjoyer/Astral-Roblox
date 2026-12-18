@@ -27,13 +27,17 @@ Astral looks for the newest Player executable under `%LOCALAPPDATA%\Roblox\Versi
 
 ## Appearance
 
-Open **Settings → Appearance** to compare **Light**, **Dark** and **System**. Select a card to apply and save that theme. The split card follows your operating system. All three previews start on Home and slide through the sidebar pages together. Use the arrows to step through them manually.
+Open **Settings → Appearance** and choose **Classic**, **Ocean**, **Forest**, **Dune**, **Iris** or **Bloom**. Each colour theme has Light and Dark variants. Choose **System** to follow your operating system. The title bar sun and moon switch modes without changing your colour theme or highlight. You can also press **Ctrl+K** and enter a theme name to apply it.
 
-Choose one of six highlight colours to update Astral and its previews. **Background artwork** uses a dark palette for readability. Turning it off restores the previous theme. Selecting a theme card also turns off artwork. **Reduce motion** stops automatic preview rotation and turns off the slide, blur, page, search, sidebar, hover and wheel animations.
+The three previews use your chosen colours and cycle through the sidebar pages together. Use the arrows to step through them manually. Astral saves changes immediately. Existing installations start with Classic and keep their saved mode and highlight.
 
-[Watch the theme previews cycle through all six pages](docs/theme-tour.mp4)
+**Background artwork** uses dark colours for readability. Turning it off restores your previous mode. Selecting a colour theme or mode also turns off artwork.
 
-![Astral's theme picker showing three previews of Home](docs/themes.png)
+When you navigate, the sidebar highlight moves to the new page. Lower pages enter from below and higher pages enter from above. **Reduce motion** makes navigation immediate and disables automatic preview rotation, slide, blur, search, hover and wheel animations.
+
+[Watch page transitions and theme changes](docs/theme-tour.mp4)
+
+![Astral's Appearance settings with the Ocean colour theme](docs/themes.png)
 
 ## Graphics and recovery
 
@@ -74,7 +78,7 @@ Home applies the first wheel movement immediately, then uses Avalonia frame call
 
 ### Adding a page
 
-Register each internal sidebar page in `Section` and wire its view into `MainWindow`. The sidebar, search and theme preview rotation share `NavigationItem.Pages`. Give the new entry an icon in `NavigationItem` and a text-free layout in `ThemePreview.DrawPage`. The preview uses a generic layout until the custom one is ready. External Roblox links open in a browser and stay outside the rotation.
+Register each internal sidebar page in `Section` and wire its view into `MainWindow`. The sidebar, search, page transitions and theme preview rotation use the same order defined by `NavigationItem.Pages`. Give the new entry an icon in `NavigationItem` and a text-free layout in `ThemePreview.DrawPage`. The preview uses a generic layout until the custom one is ready. External Roblox links open in a browser and stay outside the rotation.
 
 ### Windows verification checklist
 

@@ -8,8 +8,12 @@ public enum Section { Home, Profiles, Graphics, Activity, Settings, About }
 
 public sealed partial class NavigationItem(Section section, Action<Section> navigate) : ObservableObject
 {
-    public static IReadOnlyList<Section> Pages { get; } = Enum.GetValues<Section>()
+    private static readonly Section[] Ordered = Enum.GetValues<Section>()
         .OrderBy(IsFooter).ToArray();
+
+    public static IReadOnlyList<Section> Pages => Ordered;
+    public static int Distance(Section from, Section to) =>
+        Array.IndexOf(Ordered, to) - Array.IndexOf(Ordered, from);
 
     public static bool IsFooter(Section page) => page is Section.Settings or Section.About;
 

@@ -156,7 +156,6 @@
         <ControlTemplate>
           <Grid Background="Transparent">
             <Grid Width="38" Height="38" HorizontalAlignment="Left" Margin="4,0,0,0">
-              <Ellipse Fill="{TemplateBinding Background}"/>
               <Ellipse Name="HoverLayer" Fill="{DynamicResource Hover}"/>
             </Grid>
             <ContentPresenter Content="{TemplateBinding Content}" Padding="{TemplateBinding Padding}"
@@ -181,7 +180,6 @@
     </Style>
     <Style Selector="Button.nav:pointerover"><Setter Property="Background" Value="Transparent"/></Style>
     <Style Selector="Button.nav.current">
-      <Setter Property="Background" Value="{DynamicResource Active}"/>
       <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
     </Style>

@@ -8,6 +8,7 @@ public enum Renderer { Automatic, Direct3D11, Vulkan }
 public enum Antialiasing { Automatic, Off, X2, X4 }
 public enum Preset { Balanced, Performance, Quality, Custom }
 public enum Appearance { Light, Dark, System }
+public enum ColourScheme { Classic, Ocean, Forest, Dune, Iris, Bloom }
 public enum Highlight { Violet, Blue, Teal, Green, Amber, Rose }
 
 public sealed record Graphics(Texture Texture = Texture.Automatic, Renderer Renderer = Renderer.Automatic,
@@ -61,6 +62,7 @@ public sealed record Preferences
     public bool Minimize { get; init; } = true;
     public bool ReducedMotion { get; init; }
     public Appearance Theme { get; init; }
+    public ColourScheme Scheme { get; init; }
     public Highlight Highlight { get; init; }
     public bool Artwork { get; init; }
     public string[] Interests { get; init; } = [];
@@ -73,7 +75,8 @@ public sealed record Preferences
     };
 
     public bool IsValid() => Profiles is { Length: >= 3 } && Active >= 0 && Active < Profiles.Length
-        && Enum.IsDefined(Theme) && Enum.IsDefined(Highlight) && History != null && History.All(x => x != null)
+        && Enum.IsDefined(Theme) && Enum.IsDefined(Scheme) && Enum.IsDefined(Highlight)
+        && History != null && History.All(x => x != null)
         && Profiles.Select((p, i) => p is { Graphics: { } g } && !string.IsNullOrWhiteSpace(p.Name)
             && p.Preset == (i < 3 ? (Preset)i : Preset.Custom)
             && Enum.IsDefined(g.Texture) && Enum.IsDefined(g.Renderer) && Enum.IsDefined(g.Antialiasing)).All(x => x);

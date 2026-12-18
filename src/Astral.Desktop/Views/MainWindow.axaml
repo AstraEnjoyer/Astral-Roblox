@@ -72,6 +72,10 @@
     <Border Name="Sidebar" Background="{DynamicResource Rail}" BorderThickness="0,0,1,0"
             BorderBrush="{DynamicResource Line}" ClipToBounds="True"/>
     <Grid RowDefinitions="78,*,Auto" Name="Navigation" ClipToBounds="True">
+      <Canvas Grid.RowSpan="3" IsHitTestVisible="False">
+        <Ellipse Name="PageMarker" Width="38" Height="38" Canvas.Left="4" Opacity="0"
+                 Fill="{DynamicResource Active}"/>
+      </Canvas>
       <Grid Name="Brand" Background="Transparent" PointerPressed="DragWindow">
         <StackPanel Name="Signature" Orientation="Horizontal" Spacing="9" VerticalAlignment="Center" Margin="5,0,0,0">
           <Border Width="31" Height="31" Background="{DynamicResource Accent}">
@@ -167,7 +171,7 @@
                   <Image Source="{StaticResource Twilight}" Stretch="UniformToFill"/>
                   <StackPanel Margin="32,0" Spacing="8" VerticalAlignment="Center">
                     <TextBlock Foreground="White" FontSize="34" FontWeight="Bold" Text="Astral"/>
-                    <TextBlock Foreground="White" Text="Version 0.4.1"/>
+                    <TextBlock Foreground="White" Text="Version 0.5.0"/>
                   </StackPanel>
                 </Grid>
               </Border>
