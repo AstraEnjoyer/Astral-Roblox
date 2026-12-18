@@ -14,6 +14,8 @@ public enum Highlight { Violet, Blue, Teal, Green, Amber, Rose }
 public sealed record Graphics(Texture Texture = Texture.Automatic, Renderer Renderer = Renderer.Automatic,
     Antialiasing Antialiasing = Antialiasing.Automatic, bool GraySky = false, bool HideGrass = false)
 {
+    public Dictionary<string, string>? Flags { get; init; }
+
     public Dictionary<string, string> Overrides()
     {
         Dictionary<string, string> values = [];
@@ -38,6 +40,7 @@ public sealed record Graphics(Texture Texture = Texture.Automatic, Renderer Rend
             values["FIntFRMMinGrassDistance"] = "0";
             values["FIntFRMMaxGrassDistance"] = "0";
         }
+        foreach (var pair in PlayerOptions.Validate(PlayerOptions.Flags, Flags ?? [])) values[pair.Key] = pair.Value;
         return values;
     }
 }
@@ -58,6 +61,7 @@ public sealed record Preferences
 {
     public Profile[] Profiles { get; init; } = [Profile.Create(Preset.Balanced), Profile.Create(Preset.Performance),
         Profile.Create(Preset.Quality)];
+    public Toolkit Tools { get; init; } = new();
     public int Active { get; init; }
     public bool Minimize { get; init; } = true;
     public bool ReducedMotion { get; init; }
@@ -76,14 +80,15 @@ public sealed record Preferences
 
     public bool IsValid() => Profiles is { Length: >= 3 } && Active >= 0 && Active < Profiles.Length
         && Enum.IsDefined(Theme) && Enum.IsDefined(Scheme) && Enum.IsDefined(Highlight)
-        && History != null && History.All(x => x != null)
+        && Tools != null && Tools.Valid() && History != null && History.All(x => x != null)
         && Profiles.Select((p, i) => p is { Graphics: { } g } && !string.IsNullOrWhiteSpace(p.Name)
             && p.Preset == (i < 3 ? (Preset)i : Preset.Custom)
-            && Enum.IsDefined(g.Texture) && Enum.IsDefined(g.Renderer) && Enum.IsDefined(g.Antialiasing)).All(x => x);
+            && PlayerOptions.Valid(PlayerOptions.Flags, g.Flags) && Enum.IsDefined(g.Texture) && Enum.IsDefined(g.Renderer) && Enum.IsDefined(g.Antialiasing)).All(x => x);
 }
 
 public sealed class PreferenceStore(string directory)
 {
+    public string Folder { get; } = directory;
     private readonly string _path = Path.Combine(directory, "preferences.json");
 
     public Preferences Load()
@@ -97,6 +102,32 @@ public sealed class PreferenceStore(string directory)
         catch (JsonException) { }
         File.Move(_path, _path + $".{Guid.NewGuid():N}.invalid");
         throw new InvalidDataException("Astral saved a copy of the unreadable preferences and loaded defaults.");
+    }
+
+    public static void Export(string path, Preferences preferences) =>
+        JsonFile.Write(path, preferences with
+        {
+            History = [], Interests = [], Tools = preferences.Tools with { Packs = [], Seconds = 0, UseWallpaper = false }
+        });
+
+    public static Preferences Import(string path, Preferences current)
+    {
+        if (new FileInfo(path).Length > 1024 * 1024) throw new InvalidDataException("Backup exceeds 1 MB.");
+        var json = File.ReadAllText(path);
+        using var doc = JsonDocument.Parse(json, new JsonDocumentOptions { AllowDuplicateProperties = false });
+        if (doc.RootElement.ValueKind != JsonValueKind.Object || !doc.RootElement.TryGetProperty("Profiles", out _))
+            throw new InvalidDataException("Select an Astral preferences backup.");
+        var backup = JsonSerializer.Deserialize<Preferences>(json, JsonFile.Options);
+        if (backup?.IsValid() != true) throw new InvalidDataException("Invalid Astral preferences.");
+        return backup with
+        {
+            History = current.History, Interests = current.Interests,
+            Tools = backup.Tools with
+            {
+                Seconds = current.Tools.Seconds, Packs = current.Tools.Packs, UseWallpaper = current.Tools.UseWallpaper,
+                PlayerBuild = current.Tools.PlayerBuild, StudioBuild = current.Tools.StudioBuild
+            }
+        };
     }
 
     public void Save(Preferences preferences) => JsonFile.Write(_path, preferences);

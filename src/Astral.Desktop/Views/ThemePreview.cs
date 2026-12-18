@@ -86,11 +86,13 @@ public sealed class ThemePreview : Control
         Dot(c, Accent, 11, 11, 4.5);
         Box(c, p.Secondary, 19, 9, 21, 4);
         var pages = NavigationItem.Pages;
-        double step = Math.Min(12, 88d / pages.Count);
-        for (int i = 0; i < pages.Count; i++)
+        var current = pages[Math.Abs(_offset) < .5 ? _from : _to];
+        var rail = pages.Where(s => NavigationItem.Advanced(s) == NavigationItem.Advanced(current)).ToArray();
+        double step = Math.Min(12, 88d / rail.Length);
+        for (int i = 0; i < rail.Length; i++)
         {
-            double y = NavigationItem.IsFooter(pages[i]) ? 118 - (pages.Count - 1 - i) * step : 27 + i * step;
-            bool active = i == (Math.Abs(_offset) < .5 ? _from : _to);
+            double y = NavigationItem.IsFooter(rail[i]) ? 118 - (rail.Length - 1 - i) * step : 27 + i * step;
+            bool active = rail[i] == current;
             if (active)
             {
                 using var tint = c.PushOpacity(.22);
@@ -100,7 +102,6 @@ public sealed class ThemePreview : Control
             Box(c, active ? Accent : p.Ring, 19, y - 1.5, 18 + i * 7 % 11, 3);
         }
 
-        var current = pages[Math.Abs(_offset) < .5 ? _from : _to];
         Box(c, p.Secondary, 63, 9, 14 + current.ToString().Length * 4, 5);
         for (int i = 0; i < 3; i++) Dot(c, p.Ring, 230 + i * 7, 11, 1.6);
         using var clip = c.PushClip(new Rect(53, 0, 203, 128));
@@ -193,6 +194,7 @@ public sealed class ThemePreview : Control
                 }
                 break;
 
+            case Section.Appearance:
             case Section.Settings:
                 for (int i = 0; i < 3; i++)
                 {
@@ -215,6 +217,23 @@ public sealed class ThemePreview : Control
                 Box(c, p.Ring, 0, 106, 154, 3);
                 break;
 
+            case Section.Customize:
+                Box(c, p.Line, 0, 23, 183, 30, 5);
+                for (int i = 0; i < 4; i++) Dot(c, i == 1 ? Accent : p.Secondary, 22 + i * 46, 38, 6);
+                Rows(59, 3, 0);
+                break;
+            case Section.QuickPlay:
+            case Section.Mods:
+            case Section.Deployment:
+                Box(c, p.Line, 0, 23, 128, 15, 4);
+                Box(c, Accent, 135, 23, 48, 15, 4);
+                Rows(47, 4, 1);
+                break;
+            case Section.GlobalSettings:
+            case Section.FastFlags:
+                Rows(23, 3, 1);
+                Rows(85, 2);
+                break;
             case Section.Graphics:
             default: // Use the settings layout until a new section has its own miniature.
                 Box(c, p.Ring, 0, 23, 83, 3);

@@ -28,6 +28,7 @@ public sealed partial class MainViewModel
     private void ApplyDetection((Player? Player, bool Running, bool Failed) state)
     {
         Running = state.Running;
+        if (!state.Failed) UpdateClock(Running);
         if (_player == state.Player && DetectionFailed == state.Failed) return;
         DetectionFailed = state.Failed;
         _player = state.Player;
@@ -50,10 +51,10 @@ public sealed partial class MainViewModel
             if (token.IsCancellationRequested || version != _detectionVersion) return;
             var changed = Running != state.Running;
             ApplyDetection(state);
-            if (includeHistory || changed)
+            if (ShowRecent && (includeHistory || changed))
             {
                 var recent = await Task.Run(_bootstrapper.RecentPlaces);
-                if (!token.IsCancellationRequested) Browse.SetRecent(recent);
+                if (ShowRecent && !token.IsCancellationRequested) Browse.SetRecent(recent);
             }
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
@@ -64,9 +65,10 @@ public sealed partial class MainViewModel
     {
         try
         {
-            _bootstrapper.OpenGame(id);
+            if (DirectPlay && Installed) JoinGame(id);
+            else _bootstrapper.OpenGame(id);
             var genre = Browse.Catalog.FirstOrDefault(c => c.Game.PlaceId == id)?.Game.Genre;
-            if (genre != null)
+            if (Personalize && genre != null)
                 Commit(_preferences with { Interests = new[] { genre }.Concat(_preferences.Interests ?? []).Take(16).ToArray() });
         }
         catch (Exception e) when (e is Win32Exception or InvalidOperationException or IOException)
@@ -95,9 +97,16 @@ public sealed partial class MainViewModel
         }
     }
 
-    [RelayCommand]
-    private async Task Launch()
+    [CommunityToolkit.Mvvm.ComponentModel.ObservableProperty] private bool _awaitingLaunch;
+
+    [RelayCommand] private void CancelLaunch() => AwaitingLaunch = false;
+
+    [RelayCommand] private Task Launch() => StartLaunch(false);
+    [RelayCommand] private Task ApproveLaunch() => StartLaunch(true);
+
+    private async Task StartLaunch(bool approved)
     {
+        AwaitingLaunch = false;
         if (Busy) return;
         Notice = null;
         var wasInstalled = Installed;
@@ -126,6 +135,11 @@ public sealed partial class MainViewModel
                 Notice = PlayerDetail;
                 Commit(_preferences.Log("Opened Roblox website", PlayerStatus));
             }
+            return;
+        }
+        if (ConfirmLaunch && !approved)
+        {
+            AwaitingLaunch = true;
             return;
         }
         await RunPlayerAction(_player, false);
@@ -165,11 +179,17 @@ public sealed partial class MainViewModel
     {
         Busy = true;
         var profile = _preferences.Current;
+        var tools = Tools;
         try
         {
             await Task.Run(() =>
             {
-                if (restore) _bootstrapper.Restore(player);
+                if (_bootstrapper is Bootstrapper client)
+                {
+                    client.Configure(player, profile.Graphics, restore ? new Toolkit { ApplyProfile = false } : tools, _store.Folder);
+                    if (!restore) client.Start(player);
+                }
+                else if (restore) _bootstrapper.Restore(player);
                 else _bootstrapper.Launch(player, profile.Graphics);
             });
             var title = restore ? "Restored Roblox settings" : "Started Roblox Player";
@@ -178,7 +198,7 @@ public sealed partial class MainViewModel
             if (!restore && Minimize) MinimizeRequested?.Invoke();
         }
         catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException
-                                  or JsonException or Win32Exception or InvalidOperationException)
+                                  or JsonException or System.Xml.XmlException or Win32Exception or InvalidOperationException)
         {
             Notice = e is JsonException ? "Unreadable settings. Check ClientAppSettings.json and recovery files." : e.Message;
             Commit(_preferences.Log(restore ? "Restore failed" : "Launch failed", Notice));

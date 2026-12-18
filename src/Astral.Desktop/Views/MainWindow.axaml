@@ -1,7 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:v="using:Astral.Desktop.Views" xmlns:vm="using:Astral.Desktop.ViewModels" xmlns:c="using:Astral.Core"
         x:Class="Astral.Desktop.Views.MainWindow" x:DataType="vm:MainViewModel"
-        Width="1180" Height="820" SystemDecorations="BorderOnly" MinWidth="720" MinHeight="590" Title="Astral" Icon="/Assets/Astral.ico"
+        Width="1180" Height="820" SystemDecorations="BorderOnly" MinWidth="720" MinHeight="590" Title="{Binding WindowTitle}" Icon="/Assets/Astral.ico"
         WindowStartupLocation="CenterScreen" Classes.motion="{Binding !ReducedMotion}" Classes.art="{Binding Artwork}">
   <Window.Resources>
     <DataTemplate x:Key="SidebarItem" x:DataType="vm:NavigationItem">
@@ -45,6 +45,8 @@
     </Style>
     <Style Selector="Window.art Border.group"><Setter Property="Background" Value="#76101426"/></Style>
     <Style Selector="Window.art Button.profile.chosen"><Setter Property="Background" Value="#BF20243C"/></Style>
+    <Style Selector="Window.short StackPanel#WebLinks"><Setter Property="IsVisible" Value="False"/></Style>
+    <Style Selector="Button#ToTop:pointerover"><Setter Property="Background" Value="{DynamicResource Hover}"/></Style>
     <Style Selector="Button.launch">
       <Setter Property="Background" Value="White"/><Setter Property="Foreground" Value="#191929"/>
       <Setter Property="Height" Value="42"/><Setter Property="Padding" Value="19,0"/>
@@ -66,13 +68,20 @@
   </Window.Styles>
   <Grid ColumnDefinitions="Auto,*">
     <Grid Grid.ColumnSpan="2" IsVisible="{Binding Artwork}" IsHitTestVisible="False">
-      <Image Source="{StaticResource Twilight}" Stretch="UniformToFill" HorizontalAlignment="Stretch" RenderOptions.BitmapInterpolationMode="MediumQuality"/>
-      <Border Background="#93101830"/>
+      <Image Name="Wallpaper" Source="{StaticResource Twilight}" Stretch="UniformToFill" HorizontalAlignment="Stretch" RenderOptions.BitmapInterpolationMode="MediumQuality"/>
+      <Border Name="Gradient" IsVisible="{Binding Tools.Gradient}">
+        <Border.Background>
+          <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+            <GradientStop Offset="0" Color="#142040"/><GradientStop Offset="0.53" Color="#51478B"/><GradientStop Offset="1" Color="#115F70"/>
+          </LinearGradientBrush>
+        </Border.Background>
+      </Border>
+      <Border Name="Shade" Background="#101830" Opacity="0.58"/>
     </Grid>
     <Border Name="Sidebar" Background="{DynamicResource Rail}" BorderThickness="0,0,1,0"
             BorderBrush="{DynamicResource Line}" ClipToBounds="True"/>
     <Grid RowDefinitions="78,*,Auto" Name="Navigation" ClipToBounds="True">
-      <Canvas Grid.RowSpan="3" IsHitTestVisible="False">
+      <Canvas Grid.RowSpan="3" ZIndex="3" IsHitTestVisible="False">
         <Ellipse Name="PageMarker" Width="38" Height="38" Canvas.Left="4" Opacity="0"
                  Fill="{DynamicResource Active}"/>
       </Canvas>
@@ -92,10 +101,19 @@
           </Button>
         </StackPanel>
       </Grid>
-      <StackPanel Grid.Row="1" Spacing="4">
+      <StackPanel Name="MainRail" Grid.Row="1" Spacing="4" IsEnabled="{Binding !IsAdvanced}">
         <ItemsControl ItemsSource="{Binding PrimaryPages}" ItemTemplate="{StaticResource SidebarItem}"
                       ItemsPanel="{StaticResource SidebarStack}"/>
-        <Border Classes="rule" Margin="10,18"/>
+        <Button Classes="nav" ToolTip.Tip="Advanced" AutomationProperties.Name="Advanced"
+                Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:Section.Bootstrapper}">
+          <Grid ColumnDefinitions="Auto,*,Auto">
+            <v:Glyph Kind="Sliders"/>
+            <TextBlock Classes="wide" Text="Advanced" Margin="13,0,0,0" Grid.Column="1"/>
+            <v:Glyph Classes="wide small" Grid.Column="2" Kind="Chevron" Foreground="{DynamicResource Muted}"/>
+          </Grid>
+        </Button>
+        <StackPanel Name="WebLinks" Spacing="4">
+        <Border Classes="rule" Margin="10,14"/>
         <TextBlock Classes="wide" Text="Roblox" Foreground="{DynamicResource Muted}" FontSize="12" FontWeight="SemiBold" Margin="13,0,0,6"/>
         <Button Classes="nav" ToolTip.Tip="Roblox website"
                 Command="{Binding OpenCommand}" CommandParameter="{x:Static c:Destination.Website}">
@@ -114,9 +132,26 @@
           </Grid>
         </Button>
 
+        </StackPanel>
       </StackPanel>
-      <ItemsControl Grid.Row="2" Margin="0,0,0,20" ItemsSource="{Binding FooterPages}"
+      <ItemsControl IsVisible="{Binding !IsAdvanced}" Grid.Row="2" Margin="0,0,0,20" ItemsSource="{Binding FooterPages}"
                     ItemTemplate="{StaticResource SidebarItem}" ItemsPanel="{StaticResource SidebarStack}"/>
+      <Grid Grid.Row="1" Grid.RowSpan="2" Name="AdvancedRail" IsVisible="False" IsEnabled="{Binding IsAdvanced}" RowDefinitions="Auto,*,Auto">
+        <StackPanel Spacing="4">
+          <Button Classes="nav" ToolTip.Tip="Back to main menu  ·  Esc" Command="{Binding BackCommand}" AutomationProperties.Name="Back to main menu">
+            <Grid ColumnDefinitions="Auto,*">
+              <v:Glyph Kind="Arrow" RenderTransform="rotate(180deg)"/>
+              <TextBlock Classes="wide" Grid.Column="1" Margin="13,0,0,0" Text="Advanced" FontWeight="SemiBold"/>
+            </Grid>
+          </Button>
+          <Border Classes="rule" Margin="10,10,10,14"/>
+          <ItemsControl ItemsSource="{Binding AdvancedPages}" ItemTemplate="{StaticResource SidebarItem}" ItemsPanel="{StaticResource SidebarStack}"/>
+        </StackPanel>
+        <StackPanel Grid.Row="2" Classes="wide" Margin="12,0,8,26" Spacing="5">
+          <TextBlock Classes="sub" Text="Active profile"/>
+          <TextBlock Text="{Binding ActiveName}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"/>
+        </StackPanel>
+      </Grid>
     </Grid>
 
     <Grid Grid.Column="1" RowDefinitions="78,*">
@@ -126,7 +161,7 @@
                   ToolTip.Tip="Search Astral  ·  Ctrl+K" AutomationProperties.Name="Search">
             <v:Glyph Kind="Search"/>
           </Button>
-          <TextBlock Grid.Column="1" Name="Heading" Text="{Binding Page}" FontSize="26" FontWeight="SemiBold"
+          <TextBlock Grid.Column="1" Name="Heading" Text="{Binding PageTitle}" FontSize="26" FontWeight="SemiBold"
                      LetterSpacing="-0.8" VerticalAlignment="Center"/>
           <Button Grid.Column="2" Classes="flat" ToolTip.Tip="{Binding PlayerDetail}" Command="{Binding RefreshCommand}"
                   AutomationProperties.Name="Refresh Player detection" IsEnabled="{Binding !Busy}">
@@ -160,10 +195,14 @@
             <StackPanel IsVisible="{Binding GraphicsPage}" Spacing="18">
               <TextBlock Classes="title" Text="{Binding ActiveName, StringFormat='{}Profile · {0}'}"/>
               <TextBlock Classes="sub" Text="Changes save automatically and apply on the next Windows launch through Astral. Roblox may ignore unsupported options."/>
+              <TextBlock Classes="sub" IsVisible="{Binding CustomFlags}" Text="Some values are managed in Advanced → FastFlags. Changing a control here takes priority for that setting."/>
               <v:GraphicsOptions/>
               <Button Content="Reset profile to defaults" Command="{Binding ResetGraphicsCommand}"/>
             </StackPanel>
-            <v:PreferencesPage IsVisible="{Binding Settings}"/>
+            <StackPanel Spacing="22">
+              <v:ToolPage Name="ToolHost" IsVisible="False"/>
+              <v:PreferencesPage IsVisible="{Binding ShowAppearance}"/>
+            </StackPanel>
             <v:ActivityPage IsVisible="{Binding Activity}"/>
             <StackPanel IsVisible="{Binding About}" Spacing="18">
               <Border CornerRadius="18" ClipToBounds="True" Height="200">
@@ -171,7 +210,7 @@
                   <Image Source="{StaticResource Twilight}" Stretch="UniformToFill"/>
                   <StackPanel Margin="32,0" Spacing="8" VerticalAlignment="Center">
                     <TextBlock Foreground="White" FontSize="34" FontWeight="Bold" Text="Astral"/>
-                    <TextBlock Foreground="White" Text="Version 0.5.0"/>
+                    <TextBlock Foreground="White" Text="Version 0.6.0"/>
                   </StackPanel>
                 </Grid>
               </Border>
@@ -182,6 +221,11 @@
           </Grid>
         </Grid>
       </ScrollViewer>
+      <Button Name="ToTop" Grid.Row="1" VerticalAlignment="Bottom" HorizontalAlignment="Right"
+              Margin="0,0,32,24" Width="46" Height="46" IsVisible="False" CornerRadius="23"
+              Padding="0" Click="BackToTop" ToolTip.Tip="Back to top" AutomationProperties.Name="Back to top">
+        <v:Glyph Kind="Arrow" RenderTransform="rotate(-90deg)"/>
+      </Button>
       <Border Grid.Row="1" IsVisible="{Binding HasNotice}" Margin="24" Padding="16,6,6,6" CornerRadius="12"
               Background="{DynamicResource Ink}" MaxWidth="560" VerticalAlignment="Bottom" HorizontalAlignment="Center">
         <Grid ColumnDefinitions="*,Auto">
@@ -189,6 +233,20 @@
           <Button Grid.Column="1" Classes="icon" Foreground="{DynamicResource Surface}" Margin="10,0,0,0"
                   AutomationProperties.Name="Dismiss" Command="{Binding DismissCommand}"><v:Glyph Kind="Close" Classes="small"/></Button>
         </Grid>
+      </Border>
+    </Grid>
+    <Grid Grid.ColumnSpan="2" Background="#630A0A16" IsVisible="{Binding AwaitingLaunch}" KeyboardNavigation.TabNavigation="Cycle">
+      <Border Width="390" VerticalAlignment="Center" HorizontalAlignment="Center" Background="{DynamicResource Surface}"
+              BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="20" Padding="24">
+        <StackPanel Spacing="16">
+          <TextBlock Classes="title" Text="Launch Roblox?"/>
+          <TextBlock Classes="sub" Text="{Binding ActiveName, StringFormat='{}Selected profile · {0}'}"/>
+          <TextBlock Classes="sub" Text="Astral will apply enabled settings and mods before opening Player."/>
+          <StackPanel Spacing="10" Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button Name="StopLaunch" Content="Cancel" Command="{Binding CancelLaunchCommand}"/>
+            <Button Classes="primary" Content="Continue" Command="{Binding ApproveLaunchCommand}"/>
+          </StackPanel>
+        </StackPanel>
       </Border>
     </Grid>
     <v:SearchPanel Grid.ColumnSpan="2" Name="Spotlight" DataContext="{Binding Search}" IsVisible="{Binding IsOpen}"/>

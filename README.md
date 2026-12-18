@@ -1,6 +1,6 @@
 # Astral
 
-Astral is an independent desktop launcher for Roblox Player, built with C#, .NET 10, Avalonia and CommunityToolkit.Mvvm. It keeps named graphics profiles on your computer.
+Astral is an independent desktop launcher for Roblox Player, built with C#, .NET 10, Avalonia and CommunityToolkit.Mvvm. It keeps named graphics profiles, game shortcuts and reversible customizations on your computer.
 
 ![Astral running on Linux in website mode](docs/home.png)
 
@@ -15,9 +15,19 @@ On Windows x64, extract the full release folder and open **Astral.exe**. A self-
 
 Astral looks for the newest Player executable under `%LOCALAPPDATA%\Roblox\Versions\version-*`. Microsoft Store installs and custom installation paths are outside this detection scope. On other operating systems, you can edit profiles and open Roblox in a browser. Website mode does not apply graphics overrides or run the native client.
 
+## Customize, Quick Play and Advanced
+
+**Customize** brings together a cursor and Shift Lock designer, custom sound and font files, and the Shift Lock preference. **Quick Play** finds games by name, place ID or URL. Pin your favourites, save a Windows shortcut, browse available servers or reopen a game.
+
+**Advanced** slides a second menu over the main sidebar. Open Bootstrapper, Deployment, Mods, Appearance, FastFlags, Global settings or Integrations. Use the back arrow or Esc to return. To change the FPS limit, open **Advanced → Global settings**, check **FPS limit**, set the value, then choose **Apply now** with Roblox closed.
+
+See the [feature guide and Froststrap comparison](docs/froststrap-coverage.md) for supported formats, recovery, privacy, and which features require Windows or unavailable APIs.
+
+![Astral’s Quick Play page](docs/quick-play.png)
+
 ## Home and search
 
-- **Discover** starts with 16 bundled games, eight at a time. Scroll down for more. Astral rotates through public Roblox searches and follows page tokens, skipping duplicate games. It keeps up to 96 cards on screen and in scrollback. The feed pauses if the network fails or no new games are available. Use **Show more games** to retry.
+- **Discover** starts with 16 bundled games, eight at a time. Scroll down for more. Use the floating up arrow to animate back to the top. Scroll again to interrupt the animation. Astral rotates through public Roblox searches and follows page tokens, skipping duplicate games. It keeps up to 96 cards on screen and in scrollback. The feed pauses if the network fails or no new games are available. Use **Show more games** to retry.
 - **For you** ranks results locally using genres from the last 16 game links you opened and recognized recent games. Half of each full batch is reserved for exploring other results. **Activity → Clear history** resets saved genre choices. Local Player logs are separate. Select a game to visit its official Roblox page. Use **Launch Roblox** separately to apply graphics settings.
 - The app requests current game names, player counts and thumbnails from Roblox’s public games and thumbnail APIs. Requests use public search topics, an ephemeral session ID, page tokens and game universe IDs. Astral does not send its saved genre history or Player logs. The app verifies root place IDs before attaching metadata. When offline, it keeps bundled names, genres and original illustrations. Use the refresh icon to retry.
 - **Recently played** links to Roblox’s signed-in home. On Windows, **Continue on this device** can also show up to eight places from join records in the latest 12 Player logs. Astral reads the last 512 KiB per log under `%LOCALAPPDATA%\Roblox\logs`. It keeps the place IDs in memory and never sends logs to the discovery API. Games outside the catalog appear by place ID. Logs may be incomplete and may cover multiple Roblox accounts on the same Windows user profile.
@@ -31,7 +41,7 @@ Open **Settings → Appearance** and choose **Classic**, **Ocean**, **Forest**, 
 
 The three previews use your chosen colours and cycle through the sidebar pages together. Use the arrows to step through them manually. Astral saves changes immediately. Existing installations start with Classic and keep their saved mode and highlight.
 
-**Background artwork** uses dark colours for readability. Turning it off restores your previous mode. Selecting a colour theme or mode also turns off artwork.
+**Advanced → Appearance** also supports an installed font, a custom title, a local image, a gradient and Windows backdrops. **Background artwork** uses dark colours for readability. Turning it off restores your previous mode. Selecting a colour theme or mode also turns off artwork.
 
 When you navigate, the sidebar highlight moves to the new page. Lower pages enter from below and higher pages enter from above. **Reduce motion** makes navigation immediate and disables automatic preview rotation, slide, blur, search, hover and wheel animations.
 
@@ -43,9 +53,9 @@ When you navigate, the sidebar highlight moves to the new page. Lower pages ente
 
 Astral writes a small set of graphics options to the selected version’s `ClientSettings\ClientAppSettings.json`. Roblox controls which options it accepts. Results vary by client version, game and hardware. Choosing Automatic leaves the corresponding settings to Roblox and any existing overrides.
 
-Applied changes persist across launches, including launches outside Astral. To undo them, close Player and choose **Settings → Restore Roblox settings** before removing Astral. To keep them off, use Balanced and reset that profile to defaults. Restore applies to the detected version. It preserves unrelated JSON fields and skips overrides another tool changed after Astral wrote them. A malformed settings file stops the write.
+Applied changes persist across launches, including launches outside Astral. To undo them, close Player and choose **Settings → Restore Roblox settings** before removing Astral. To keep them off, use Balanced and reset that profile to defaults. Restore applies to the detected version. For modded installations, restore each build and turn off any active packs and global overrides. It preserves unrelated JSON fields and skips overrides another tool changed after Astral wrote them. A malformed settings file stops the write.
 
-Astral stores preferences, the last 50 activity entries and per-version recovery records under the current user’s local application data directory in `Astral`. On Windows this is `%LOCALAPPDATA%\Astral`. Keep the `overrides` directory until you have restored your settings. **Activity → Clear history** clears the local activity list.
+Astral stores preferences, the last 50 activity entries and per-version recovery records under the current user’s local application data directory in `Astral`. On Windows this is `%LOCALAPPDATA%\Astral`. Keep the `overrides` and `asset-backups` directories until you have restored your settings. **Activity → Clear history** clears the local activity list.
 
 ## Develop
 
@@ -82,7 +92,7 @@ Register each internal sidebar page in `Section` and wire its view into `MainWin
 
 ### Windows verification checklist
 
-Use a standard Windows account with the desktop Player. Confirm setup passes signature verification, refresh detects the installation, and Launch opens Player with the selected profile. Check that another launch while Player is open leaves the client settings untouched. After closing Player, restore the settings and compare with the original JSON. Also check the native window controls, scaling and minimize-on-launch behavior. Switch between a preset and a custom profile from Home, reopen the picker, then restart Astral and check the saved selection. On a high-refresh display, try rapid scroll reversals and sidebar navigation with artwork enabled and disabled.
+Use a standard Windows account with the desktop Player. Confirm setup passes signature verification, refresh detects the installation, and Launch opens Player with the selected profile. Check the Windows tray, title, backdrops, custom artwork, Studio detection and Discord status if available. Test reversible global settings and media packs against a backup. Check that another launch while Player is open leaves the client settings untouched. After closing Player, restore the settings and compare with the original JSON. Also check the native window controls, scaling and minimize-on-launch behavior. Switch between a preset and a custom profile from Home, reopen the picker, then restart Astral and check the saved selection. On a high-refresh display, try rapid scroll reversals and sidebar navigation with artwork enabled and disabled.
 
 ## License
 
