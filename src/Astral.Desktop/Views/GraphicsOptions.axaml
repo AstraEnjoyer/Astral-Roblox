@@ -10,13 +10,21 @@
       <Border Classes="rule"/>
       <Grid Classes="row" ColumnDefinitions="*,Auto">
         <StackPanel><v:Glyph Kind="Box"/><TextBlock Text="Texture quality"/></StackPanel>
-        <ComboBox Grid.Column="1" ItemsSource="{Binding Textures}" SelectedIndex="{Binding TextureIndex, Mode=TwoWay}" AutomationProperties.Name="Texture quality"/>
+        <Grid Grid.Column="1" Width="268" ColumnDefinitions="*,84" ColumnSpacing="10">
+          <v:Scrubber Name="Texture" Maximum="4" Labels="{Binding Textures}"
+                      Setting="{Binding TextureIndex, Mode=TwoWay}" AutomationProperties.Name="Texture quality"/>
+          <TextBlock Classes="readout" Grid.Column="1" Text="{Binding #Texture.Readout}"/>
+        </Grid>
       </Grid>
       <Border Classes="rule"/>
       <StackPanel IsVisible="{Binding GraphicsPage}">
         <Grid Classes="row" ColumnDefinitions="*,Auto">
           <StackPanel><v:Glyph Kind="Layers"/><TextBlock Text="Anti-aliasing"/></StackPanel>
-          <ComboBox Grid.Column="1" ItemsSource="{Binding AntialiasingModes}" SelectedIndex="{Binding AntialiasingIndex, Mode=TwoWay}" AutomationProperties.Name="Anti-aliasing"/>
+          <Grid Grid.Column="1" Width="268" ColumnDefinitions="*,84" ColumnSpacing="10">
+            <v:Scrubber Name="Samples" Maximum="3" Labels="{Binding AntialiasingModes}"
+                        Setting="{Binding AntialiasingIndex, Mode=TwoWay}" AutomationProperties.Name="Anti-aliasing"/>
+            <TextBlock Classes="readout" Grid.Column="1" Text="{Binding #Samples.Readout}"/>
+          </Grid>
         </Grid>
         <Border Classes="rule"/>
         <Grid Classes="row" ColumnDefinitions="*,Auto">

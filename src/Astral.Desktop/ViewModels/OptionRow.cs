@@ -14,13 +14,23 @@ public sealed class OptionRow(OptionSpec spec, string? current, string? fallback
     public string Hint => spec.Name == "FramerateCap" ? "1–1000 FPS or −1 for the client default" :
         fallback == null ? spec.Name : $"{spec.Name}   ·   Graphics supplies {fallback}";
     public string Unmanaged => fallback == null ? "Default" : "From Graphics";
-    public bool Samples => spec.Name == "FIntDebugForceMSAASamples";
-    public bool Numeric => !Samples && !Spec.Boolean;
-    public string[] SampleChoices { get; } = ["0", "1", "2", "4", "8"];
-    public string Sample
+    private bool Samples => spec.Name == "FIntDebugForceMSAASamples";
+    private bool Fps => spec.Name == "FramerateCap";
+    private static readonly string[] SampleValues = ["0", "1", "2", "4", "8"];
+    public string[]? Labels => Samples ? SampleValues : null;
+    public string? FirstLabel => Fps ? "Auto" : spec.Min == .001m ? "0.001" : null;
+    public double Lower => (double)decimal.Truncate(Math.Max(0, spec.Min));
+    public double Upper => Samples ? SampleValues.Length - 1 : (double)spec.Max;
+    public double Step => (double)spec.Step;
+    public double Position
     {
-        get => _last;
-        set { if (Samples && Enabled && value != null) Set(value); }
+        get => Samples ? Array.IndexOf(SampleValues, _last) : Math.Max(0, (double)(Number ?? 0));
+        set
+        {
+            if (!Enabled || Spec.Boolean) return;
+            if (Samples) Set(SampleValues[Math.Clamp((int)Math.Round(value), 0, SampleValues.Length - 1)]);
+            else Number = Fps && value == 0 ? -1 : Math.Max(spec.Min, (decimal)value);
+        }
     }
     public bool Enabled
     {
@@ -51,6 +61,6 @@ public sealed class OptionRow(OptionSpec spec, string? current, string? fallback
         OnPropertyChanged(nameof(State));
         OnPropertyChanged(nameof(StateLabel));
         OnPropertyChanged(nameof(Number));
-        OnPropertyChanged(nameof(Sample));
+        OnPropertyChanged(nameof(Position));
     }
 }

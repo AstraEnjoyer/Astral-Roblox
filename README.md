@@ -21,7 +21,7 @@ Astral looks for the newest Player executable under `%LOCALAPPDATA%\Roblox\Versi
 
 **Customize** brings together a cursor and Shift Lock designer, custom sound and font files, and the Shift Lock preference. **Quick Play** finds games by name, place ID or URL. Pin your favourites, save a Windows shortcut, browse available servers or reopen a game.
 
-**Advanced** slides a second menu over the main sidebar. Open Bootstrapper, Deployment, Mods, Appearance, FastFlags, Global settings or Integrations. Use the back arrow or Esc to return. To change the FPS limit, open **Advanced → Global settings**, check **FPS limit**, set the value, then choose **Apply now** with Roblox closed.
+**Advanced** slides a second menu over the main sidebar. Open Bootstrapper, Deployment, Mods, FastFlags, Global settings or Integrations. Use the back arrow or Esc to return. To change the FPS limit, open **Advanced → Global settings**, check **FPS limit**, drag the slider or use the arrow keys to set a value, then choose **Apply now** with Roblox closed.
 
 See the [feature guide and Froststrap comparison](docs/froststrap-coverage.md) for supported formats, recovery, privacy, and which features require Windows or unavailable APIs.
 
@@ -43,17 +43,19 @@ See the [feature guide and Froststrap comparison](docs/froststrap-coverage.md) f
 
 ## Appearance
 
-Open **Settings → Appearance** and choose **Classic**, **Ocean**, **Forest**, **Dune**, **Iris** or **Bloom**. Each colour theme has Light and Dark variants. Choose **System** to follow your operating system. The title bar sun and moon switch modes without changing your colour theme or highlight. You can also press **Ctrl+K** and enter a theme name to apply it.
+Open **Settings** to reveal a second sidebar. Choose **Appearance** or **Roblox Player** to scroll to that section. The back arrow or Esc returns to your previous page. **Reduce motion** makes section changes immediate.
+
+In **Settings → Appearance**, choose **Classic**, **Ocean**, **Forest**, **Dune**, **Iris** or **Bloom**. Each colour theme has Light and Dark variants. Choose **System** to follow your operating system. The title bar sun and moon switch modes without changing your colour theme or highlight. You can also press **Ctrl+K** and enter a theme name to apply it.
 
 The three previews use your chosen colours and cycle through the sidebar pages together. Use the arrows to step through them manually. Astral saves changes immediately. Existing installations start with Classic and keep their saved mode and highlight.
 
-**Advanced → Appearance** also supports an installed font, a custom title, a local image, a gradient and Windows backdrops. **Background artwork** uses dark colours for readability. Turning it off restores your previous mode. Selecting a colour theme or mode also turns off artwork.
+**Settings → Appearance** also includes the launcher font, custom title, automatic colour cycling and window backdrop. Choose **Starlight**, **Gradient** or **Choose image** for an app-wide background. A darker translucent sidebar keeps navigation distinct. Use the shade slider to adjust contrast. With **Acrylic** selected, the strength slider softens artwork and adjusts the window tint when artwork is off. Zero disables blur. Windows sets the native desktop blur radius. System backdrops require compatible Windows transparency settings. **Background artwork** uses dark colours for readability. Turning it off restores your previous mode. Selecting a colour theme or mode also turns off artwork.
 
 When you navigate, the selected icon fills in and lifts briefly as the sidebar highlight moves to the new page. Lower pages enter from below and higher pages enter from above. **Reduce motion** makes navigation immediate and disables automatic preview rotation, slide transitions, icon motion, search, hover and wheel animations.
 
 [Watch page transitions and theme changes](docs/theme-tour.mp4)
 
-![Astral's Appearance settings with the Ocean colour theme](docs/themes.png)
+![The Appearance section of Settings](docs/themes.png)
 
 ## Graphics and recovery
 
@@ -114,4 +116,4 @@ Use a standard Windows account with the desktop Player. Confirm setup passes sig
 
 ## License
 
-Apache 2.0. Astral is independent of Roblox Corporation. Roblox and its marks belong to their respective owners. The twilight landscape and offline thumbnail illustrations were generated for Astral. Offline illustrations are artistic representations. Live thumbnails come from Roblox.
+Apache 2.0. Astral is independent of Roblox Corporation. Roblox and its marks belong to their respective owners. The Starlight artwork and offline thumbnail illustrations were generated for Astral. Offline illustrations are artistic representations. Live thumbnails come from Roblox.

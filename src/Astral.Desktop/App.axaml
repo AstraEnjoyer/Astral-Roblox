@@ -38,12 +38,35 @@
           <SolidColorBrush x:Key="Teal">#67E2CB</SolidColorBrush>
         </ResourceDictionary>
       </ResourceDictionary.ThemeDictionaries>
-      <Bitmap x:Key="Twilight">avares://Astral/Assets/Twilight.png</Bitmap>
+      <Bitmap x:Key="Starlight">avares://Astral/Assets/Starlight.png</Bitmap>
       <Color x:Key="SystemAccentColor">#7258E9</Color>
     </ResourceDictionary>
   </Application.Resources>
   <Application.Styles>
     <FluentTheme/>
+    <Style Selector="Slider">
+      <Setter Property="Height" Value="34"/>
+      <Setter Property="Foreground" Value="{DynamicResource SolidAccent}"/>
+      <Setter Property="Background" Value="{DynamicResource Ring}"/>
+      <Setter Property="Cursor" Value="Hand"/>
+    </Style>
+    <Style Selector="Slider /template/ Thumb">
+      <Setter Property="Width" Value="15"/>
+      <Setter Property="Height" Value="15"/>
+      <Setter Property="Background" Value="{DynamicResource SolidAccent}"/>
+      <Setter Property="BorderThickness" Value="2"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource Surface}"/>
+    </Style>
+    <Style Selector="Slider /template/ RepeatButton#PART_DecreaseButton">
+      <Setter Property="Background" Value="{DynamicResource SolidAccent}"/>
+    </Style>
+    <Style Selector="TextBlock.readout">
+      <Setter Property="VerticalAlignment" Value="Center"/>
+      <Setter Property="TextAlignment" Value="Right"/>
+      <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="FontSize" Value="13"/>
+    </Style>
     <Style Selector="Window">
       <Setter Property="FontFamily" Value="avares://Avalonia.Fonts.Inter/Assets#Inter"/>
       <Setter Property="FontSize" Value="14"/>

@@ -3,7 +3,7 @@
              x:Class="Astral.Desktop.Views.ToolPage" x:DataType="vm:MainViewModel">
   <UserControl.Styles>
     <Style Selector="WrapPanel > Button, WrapPanel > ComboBox"><Setter Property="Margin" Value="0,0,8,6"/></Style>
-    <Style Selector="TextBox, NumericUpDown, AutoCompleteBox">
+    <Style Selector="TextBox, AutoCompleteBox">
       <Setter Property="CornerRadius" Value="9"/>
       <Setter Property="BorderBrush" Value="{DynamicResource Line}"/>
       <Setter Property="Background" Value="{DynamicResource Sidebar}"/>
@@ -59,15 +59,18 @@
                             <TextBlock Classes="caption" Text="{Binding Hint}" ToolTip.Tip="{Binding Hint}"/>
                           </StackPanel>
                           <TextBlock Classes="caption" Grid.Column="2" Text="{Binding Unmanaged}" IsVisible="{Binding !Enabled}" Margin="0,0,6,0"/>
-                          <Grid Grid.Column="2" IsVisible="{Binding Enabled}" Width="152">
+                          <Grid Grid.Column="2" IsVisible="{Binding Enabled}" Width="242">
                             <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right" IsVisible="{Binding Spec.Boolean}">
                               <TextBlock Classes="caption" Text="{Binding StateLabel}"/>
                               <ToggleSwitch IsChecked="{Binding State, Mode=TwoWay}" AutomationProperties.Name="{Binding Spec.Name}"/>
                             </StackPanel>
-                            <ComboBox IsVisible="{Binding Samples}" ItemsSource="{Binding SampleChoices}" SelectedItem="{Binding Sample, Mode=TwoWay}" AutomationProperties.Name="MSAA samples"/>
-                            <NumericUpDown Minimum="{Binding Spec.Min}" Maximum="{Binding Spec.Max}" Increment="{Binding Spec.Step}"
-                                           Value="{Binding Number, Mode=TwoWay}" ClipValueToMinMax="True" IsVisible="{Binding Numeric}"
-                                           AutomationProperties.Name="{Binding Spec.Name}"/>
+                            <Grid ColumnDefinitions="*,58" ColumnSpacing="10" IsVisible="{Binding !Spec.Boolean}">
+                              <v:Scrubber Name="OptionSlider" Minimum="{Binding Lower}" Maximum="{Binding Upper}"
+                                          TickFrequency="{Binding Step}" SmallChange="{Binding Step}"
+                                          Labels="{Binding Labels}" ZeroLabel="{Binding FirstLabel}"
+                                          Setting="{Binding Position, Mode=TwoWay}" AutomationProperties.Name="{Binding Spec.Name}"/>
+                              <TextBlock Classes="readout" Grid.Column="1" Text="{Binding #OptionSlider.Readout}"/>
+                            </Grid>
                           </Grid>
                         </Grid>
                       </DataTemplate>
@@ -392,47 +395,6 @@
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
-      </StackPanel>
-    </DataTemplate>
-    <DataTemplate x:Key="Appearance" x:DataType="vm:MainViewModel">
-      <StackPanel Spacing="14">
-        <TextBlock Classes="title" Text="Launcher"/>
-        <Border Classes="group block">
-          <StackPanel Spacing="12">
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-              <TextBox MaxLength="32" Text="{Binding TitleDraft}" Watermark="Window title" AutomationProperties.Name="Window title"/>
-              <Button Grid.Column="1" Content="Set title" Command="{Binding SaveTitleCommand}"/>
-            </Grid>
-            <Grid ColumnDefinitions="*,Auto">
-              <TextBlock Text="Include the current page in the window title" VerticalAlignment="Center"/>
-              <ToggleSwitch Grid.Column="1" IsChecked="{Binding PageInTitle, Mode=TwoWay}" AutomationProperties.Name="Dynamic title"/>
-            </Grid>
-            <Grid ColumnDefinitions="*,Auto">
-              <TextBlock Text="Cycle colour themes on startup without artwork" VerticalAlignment="Center"/>
-              <ToggleSwitch Grid.Column="1" IsChecked="{Binding RotateTheme, Mode=TwoWay}" AutomationProperties.Name="Cycle colour themes"/>
-            </Grid>
-            <Grid ColumnDefinitions="*,Auto">
-              <TextBlock Text="Interface font" VerticalAlignment="Center"/>
-              <ComboBox Grid.Column="1" Width="230" Loaded="LoadFonts" AutomationProperties.Name="Interface font"/>
-            </Grid>
-            <Border Classes="rule"/>
-            <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding Supported}">
-              <TextBlock Text="Window backdrop" VerticalAlignment="Center"/>
-              <ComboBox Grid.Column="1" Width="230" ItemsSource="{Binding Backdrops}" SelectedIndex="{Binding Backdrop, Mode=TwoWay}" AutomationProperties.Name="Window backdrop"/>
-            </Grid>
-            <TextBlock Text="Background" FontWeight="SemiBold"/>
-            <WrapPanel>
-              <Button Content="Landscape" Click="SetBackground" Tag="landscape"/>
-              <Button Content="Gradient" Click="SetBackground" Tag="gradient"/>
-              <Button Content="Choose image" Click="ChooseWallpaper"/>
-              <Button Content="Plain" Click="SetBackground" Tag="plain"/>
-            </WrapPanel>
-            <Grid ColumnDefinitions="*,Auto">
-              <TextBlock Text="Artwork shade (%)" VerticalAlignment="Center"/>
-              <NumericUpDown Grid.Column="1" Minimum="40" Maximum="90" Increment="5" Width="145" Loaded="LoadShade" AutomationProperties.Name="Artwork shade"/>
-            </Grid>
-          </StackPanel>
-        </Border>
       </StackPanel>
     </DataTemplate>
     <DataTemplate x:Key="Place" x:DataType="vm:PlaceRow">

@@ -146,7 +146,8 @@ public sealed partial class SearchViewModel : ObservableObject
         foreach (var theme in main.Themes)
             yield return new(theme.Label, "Appearance", "Sun", () => theme.Choose.Execute(null), "color palette");
 
-        foreach (var name in new[] { "Theme", "Highlight colour", "Background artwork", "Reduce motion", "Minimize on launch" })
+        foreach (var name in new[] { "Appearance", "Roblox Player", "Window title", "Dynamic title", "Cycle colour themes",
+                     "Interface font", "Artwork shade", "Window backdrop", "Acrylic strength", "Theme", "Highlight colour", "Background artwork", "Reduce motion", "Minimize on launch" })
             yield return Setting(name, Section.Settings);
         foreach (var name in new[] { "Graphics renderer", "Texture quality", "Anti-aliasing", "Use gray sky", "Hide terrain grass" })
             yield return Setting(name, Section.Graphics);

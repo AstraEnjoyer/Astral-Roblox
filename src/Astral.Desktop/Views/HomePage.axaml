@@ -67,8 +67,17 @@
   <StackPanel>
     <Border Name="Banner" CornerRadius="18" ClipToBounds="True" Height="188">
       <Grid>
-        <Image Source="{StaticResource Twilight}" Stretch="UniformToFill" RenderOptions.BitmapInterpolationMode="MediumQuality"
+        <v:StarBanner Source="{StaticResource Starlight}" RenderOptions.BitmapInterpolationMode="MediumQuality"
                IsVisible="{Binding !Artwork}"/>
+        <Border IsVisible="{Binding !Artwork}">
+          <Border.Background>
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+              <GradientStop Color="#D8040C1D" Offset="0"/>
+              <GradientStop Color="#88040C1D" Offset="0.28"/>
+              <GradientStop Color="#00040C1D" Offset="0.55"/>
+            </LinearGradientBrush>
+          </Border.Background>
+        </Border>
         <StackPanel Margin="30,0" Spacing="22" VerticalAlignment="Center" HorizontalAlignment="Left">
           <StackPanel Orientation="Horizontal" Spacing="12">
             <Path Fill="White" Width="29" Height="29" VerticalAlignment="Center" Stretch="Uniform"

@@ -22,18 +22,7 @@ public sealed class ThemePreview : Control
 
     private static readonly IBrush[] Tiles = [Brush.Parse("#A49AE6"), Brush.Parse("#F4B18A"),
         Brush.Parse("#72C7BC"), Brush.Parse("#89A9EB")];
-    private static readonly LinearGradientBrush Sky = new()
-    {
-        StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
-        EndPoint = new RelativePoint(1, .4, RelativeUnit.Relative),
-        GradientStops = [new(Color.Parse("#29285D"), 0), new(Color.Parse("#8476D9"), .65),
-            new(Color.Parse("#FFAF9E"), 1)]
-    };
     private static readonly StreamGeometry Split = StreamGeometry.Parse("M161 0H256V128H95Z");
-    private static readonly StreamGeometry Mountains = StreamGeometry.Parse(
-        "M70 56L103 42L118 47L142 36L163 49L183 41V56Z");
-    private static readonly IBrush Ridge = Brush.Parse("#BF3E367F");
-
     // Only the two sliding pages need snapshots. The System card uses both palettes.
     private readonly Dictionary<(ThemePalette, Section), RenderTargetBitmap> _layers = [];
     private static readonly Rect ContentBounds = new(-2, 18, 187, 110);
@@ -194,7 +183,6 @@ public sealed class ThemePreview : Control
                 }
                 break;
 
-            case Section.Appearance:
             case Section.Settings:
                 for (int i = 0; i < 3; i++)
                 {
@@ -243,10 +231,10 @@ public sealed class ThemePreview : Control
 
         void Banner()
         {
-            Box(c, Sky, 0, 22, 183, 34, 5);
-            Dot(c, Brushes.Bisque, 153, 33, 6);
-            using (c.PushClip(new RoundedRect(new Rect(0, 22, 183, 34), 5)))
-                c.DrawGeometry(Ridge, null, Mountains);
+            var bounds = new Rect(0, 22, 183, 34);
+            using (c.PushClip(new RoundedRect(bounds, 5)))
+                if (this.FindResource("Starlight") is IImage stars)
+                    StarBanner.DrawStars(c, stars, bounds);
             Box(c, Brushes.White, 9, 31, 48, 4);
             Box(c, Brushes.White, 9, 41, page == Section.Home ? 27 : 34, page == Section.Home ? 7 : 3, 2);
         }

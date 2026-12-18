@@ -49,7 +49,7 @@ public sealed partial class MainViewModel
             ChannelDraft = Tools.Channel;
             RefreshBuilds();
         }
-        if (page == Section.Appearance) TitleDraft = Tools.WindowTitle;
+        if (page == Section.Settings) TitleDraft = Tools.WindowTitle;
         if (page is Section.GlobalSettings or Section.FastFlags)
         {
             OnPropertyChanged(nameof(EditingFlags));
@@ -170,12 +170,34 @@ public sealed partial class MainViewModel
     }, "Player settings and active mods applied.");
 
     public string[] Backdrops { get; } = ["Solid", "Mica", "Acrylic", "Blur"];
+    public bool Acrylic => Backdrop == 2;
+    public double ArtworkShade
+    {
+        get => Tools.Shade;
+        set
+        {
+            if (value == ArtworkShade || !SaveTools(Tools with { Shade = (int)Math.Round(value) })) return;
+            OnPropertyChanged();
+            ThemeChanged?.Invoke();
+        }
+    }
+    public double AcrylicStrength
+    {
+        get => Tools.AcrylicStrength;
+        set
+        {
+            if (value == AcrylicStrength || !SaveTools(Tools with { AcrylicStrength = (int)Math.Round(value) })) return;
+            OnPropertyChanged();
+            ThemeChanged?.Invoke();
+        }
+    }
     public int Backdrop
     {
         get => Tools.Backdrop;
         set
         {
             if (value == Backdrop || value < 0 || !SaveTools(Tools with { Backdrop = value })) return;
+            OnPropertyChanged(nameof(Acrylic));
             OnPropertyChanged();
             ThemeChanged?.Invoke();
         }
@@ -323,7 +345,7 @@ public sealed partial class MainViewModel
             Browse.Personalize = Personalize;
             _sessionStart = _credited = 0;
             UpdateClock(Running);
-            foreach (var name in new[] { nameof(WindowTitle), nameof(RotateTheme), nameof(PageInTitle), nameof(Tray), nameof(Backdrop), nameof(ConfirmLaunch), nameof(ApplyProfile), nameof(ApplyMods), nameof(Minimize), nameof(ReducedMotion),
+            foreach (var name in new[] { nameof(WindowTitle), nameof(RotateTheme), nameof(PageInTitle), nameof(Tray), nameof(Backdrop), nameof(Acrylic), nameof(AcrylicStrength), nameof(ArtworkShade), nameof(ConfirmLaunch), nameof(ApplyProfile), nameof(ApplyMods), nameof(Minimize), nameof(ReducedMotion),
                 nameof(CheckUpdates), nameof(CurrentTheme), nameof(ThemeIndex), nameof(Artwork), nameof(Highlight),
                 nameof(Colours), nameof(Tools), nameof(DirectPlay), nameof(Personalize), nameof(ShowRecent), nameof(TrackTime) })
                 OnPropertyChanged(name);
