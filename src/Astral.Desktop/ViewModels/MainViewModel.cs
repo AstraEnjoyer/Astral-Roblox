@@ -25,6 +25,8 @@ public sealed partial class MainViewModel : ObservableObject
         var links = NavigationItem.Pages.Select(page => new NavigationItem(page, Navigate)).ToArray();
         PrimaryPages = links.Where(link => !NavigationItem.IsFooter(link.Page)).ToArray();
         FooterPages = links.Where(link => NavigationItem.IsFooter(link.Page)).ToArray();
+        Themes = ThemeFamily.All.Select(family => new ThemeChoice(family, ChooseScheme)
+            { Selected = family.Name == _preferences.Scheme }).ToArray();
         Search = new SearchViewModel(this);
         RebuildChoices();
         Detect();
@@ -81,6 +83,20 @@ public sealed partial class MainViewModel : ObservableObject
         Selected = Highlight == c.Value,
         Choose = new RelayCommand(() => SetHighlight(c.Value))
     }).ToArray();
+    public ThemeChoice[] Themes { get; }
+    public ThemeFamily CurrentTheme => ThemeFamily.All.Single(f => f.Name == _preferences.Scheme);
+
+    private void ChooseScheme(ColourScheme scheme)
+    {
+        if (scheme == _preferences.Scheme && !Artwork) return;
+        var hadArtwork = Artwork;
+        if (!Commit(_preferences with { Scheme = scheme, Artwork = false })) return;
+        foreach (var choice in Themes) choice.Selected = choice.Family.Name == scheme;
+        OnPropertyChanged(nameof(CurrentTheme));
+        if (hadArtwork) OnPropertyChanged(nameof(Artwork));
+        NotifyAppearance();
+    }
+
     public Highlight Highlight => _preferences.Highlight;
     public bool Artwork
     {

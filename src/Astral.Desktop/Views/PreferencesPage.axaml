@@ -10,6 +10,26 @@
     </Style>
     <Style Selector="Button.colour.selected"><Setter Property="BorderBrush" Value="{DynamicResource Accent}"/></Style>
     <Style Selector="Button.colour:pointerover"><Setter Property="Background" Value="{DynamicResource Hover}"/></Style>
+    <Style Selector="Button.scheme">
+      <Setter Property="HorizontalAlignment" Value="Stretch"/>
+      <Setter Property="Background" Value="{DynamicResource Surface}"/>
+      <Setter Property="Margin" Value="4,0"/>
+      <Setter Property="Height" Value="44"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="CornerRadius" Value="12"/>
+      <Setter Property="Padding" Value="3,0"/>
+      <Setter Property="BorderThickness" Value="1.5"/>
+    </Style>
+    <Style Selector="Button.scheme:pointerover">
+      <Setter Property="Background" Value="{DynamicResource Hover}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource Ring}"/>
+    </Style>
+    <Style Selector="Button.scheme.chosen">
+      <Setter Property="BorderBrush" Value="{DynamicResource Accent}"/>
+      <Setter Property="Background" Value="{DynamicResource Selected}"/>
+      <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+    </Style>
     <Style Selector="Button.theme">
       <Setter Property="HorizontalAlignment" Value="Stretch"/>
       <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
@@ -20,9 +40,12 @@
           <Border CornerRadius="16" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="2"
                   Background="{TemplateBinding Background}" Padding="7">
             <StackPanel Spacing="9">
-              <Border CornerRadius="9" ClipToBounds="True">
-                <ContentPresenter Content="{TemplateBinding Content}" HorizontalContentAlignment="Stretch"/>
-              </Border>
+              <Grid>
+                <Border CornerRadius="9" ClipToBounds="True">
+                  <ContentPresenter Content="{TemplateBinding Content}" HorizontalContentAlignment="Stretch"/>
+                </Border>
+                <Border CornerRadius="9" BorderBrush="{DynamicResource Ring}" BorderThickness="1" Opacity="0.42" IsHitTestVisible="False"/>
+              </Grid>
               <Grid ColumnDefinitions="*,Auto" Margin="6,1,6,5">
                 <TextBlock Text="{TemplateBinding Tag}" VerticalAlignment="Center"/>
                 <Grid Grid.Column="1" Width="18" Height="18">
@@ -58,18 +81,36 @@
         </Button>
       </StackPanel>
     </Grid>
+    <ItemsControl ItemsSource="{Binding Themes}" Margin="-4,0" AutomationProperties.Name="Colour theme">
+      <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="6"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="vm:ThemeChoice">
+          <Button Classes="scheme" Classes.chosen="{Binding Selected}" Command="{Binding Choose}"
+                  AutomationProperties.Name="{Binding Label}">
+            <StackPanel Orientation="Horizontal" Spacing="7">
+              <Grid Width="22" Height="22">
+                <Ellipse Fill="{Binding Family.Swatch}"/>
+                <Path Data="M0.4 14 A11 11 0 0 1 18.8 3.2 Z" Fill="{Binding Family.Light.Line}"/>
+                <Path Data="M3.2 18.8 L21.6 8 A11 11 0 0 1 3.2 18.8Z" Fill="{Binding Family.Dark.Surface}"/>
+              </Grid>
+              <TextBlock Text="{Binding Name}" VerticalAlignment="Center"/>
+            </StackPanel>
+          </Button>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
     <UniformGrid Columns="3" Margin="-6,0" AutomationProperties.Name="Theme">
       <Button Classes="theme" Classes.chosen="{Binding LightSelected}" Tag="Light" AutomationProperties.Name="Light theme"
               Command="{Binding ChooseThemeCommand}" CommandParameter="{x:Static c:Appearance.Light}">
-        <v:ThemePreview Name="LightPreview" Mode="Light"/>
+        <v:ThemePreview Family="{Binding CurrentTheme}" Name="LightPreview" Mode="Light"/>
       </Button>
       <Button Classes="theme" Classes.chosen="{Binding DarkSelected}" Tag="Dark" AutomationProperties.Name="Dark theme"
               Command="{Binding ChooseThemeCommand}" CommandParameter="{x:Static c:Appearance.Dark}">
-        <v:ThemePreview Name="DarkPreview" Mode="Dark"/>
+        <v:ThemePreview Family="{Binding CurrentTheme}" Name="DarkPreview" Mode="Dark"/>
       </Button>
       <Button Classes="theme" Classes.chosen="{Binding SystemSelected}" Tag="System" AutomationProperties.Name="System theme"
               Command="{Binding ChooseThemeCommand}" CommandParameter="{x:Static c:Appearance.System}">
-        <v:ThemePreview Name="SystemPreview" Mode="System"/>
+        <v:ThemePreview Family="{Binding CurrentTheme}" Name="SystemPreview" Mode="System"/>
       </Button>
     </UniformGrid>
     <Border Classes="group" Padding="20,2">

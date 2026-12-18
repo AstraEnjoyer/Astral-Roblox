@@ -80,6 +80,9 @@ public sealed partial class SearchViewModel(MainViewModel main) : ObservableObje
         yield return new("Server status", "Action", "Pulse", () => main.OpenCommand.Execute(Destination.Status));
         yield return new("Discover games", "Action", "Globe", () => main.OpenCommand.Execute(Destination.Charts), "roblox charts");
 
+        foreach (var theme in main.Themes)
+            yield return new(theme.Label, "Appearance", "Sun", () => theme.Choose.Execute(null), "color palette");
+
         foreach (var name in new[] { "Theme", "Highlight colour", "Background artwork", "Reduce motion", "Minimize on launch" })
             yield return Setting(name, Section.Settings);
         foreach (var name in new[] { "Graphics renderer", "Texture quality", "Anti-aliasing", "Use gray sky", "Hide terrain grass" })

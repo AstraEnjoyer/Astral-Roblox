@@ -12,6 +12,7 @@ public sealed class DiscoveryTests : Fixture
         File.WriteAllText(Path.Combine(Root, "preferences.json"), """{"Theme":"Dark"}""");
         var model = new MainViewModel(Store, PlayerService);
         Assert.Equal(Highlight.Violet, model.Highlight);
+        Assert.Equal(ColourScheme.Classic, model.CurrentTheme.Name);
         var changes = 0;
         model.ThemeChanged += () => changes++;
         model.Colours.Single(c => c.Value == Highlight.Teal).Choose!.Execute(null);

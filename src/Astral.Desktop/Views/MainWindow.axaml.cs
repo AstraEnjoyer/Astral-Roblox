@@ -23,7 +23,11 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(5) };
     private readonly CancellationTokenSource _lifetime = new();
     private bool _collapsed;
-    private CancellationTokenSource? _animation;
+    private CancellationTokenSource? _searchAnimation;
+    private readonly TranslateTransform _markerOffset = new();
+    private readonly TranslateTransform _pageOffset = new();
+    private int _transition;
+    private Section _previousPage;
     private IInputElement? _previousFocus;
     private long _lastScrollTick;
     private bool _scrollFramePending;
@@ -35,7 +39,15 @@ public partial class MainWindow : Window
     public MainWindow(MainViewModel model)
     {
         _model = model;
+        _previousPage = model.Page;
         InitializeComponent();
+        Pages.RenderTransform = _pageOffset;
+        PageMarker.RenderTransform = _markerOffset;
+        Loaded += (_, _) => PositionPage();
+        Navigation.SizeChanged += (_, e) =>
+        {
+            if (e.NewSize.Height != e.PreviousSize.Height) PositionPage();
+        };
         if (OperatingSystem.IsWindows())
         {
             ExtendClientAreaToDecorationsHint = true;
@@ -54,12 +66,13 @@ public partial class MainWindow : Window
             {
                 _lastScrollTick = 0;
                 Scroll.Offset = default;
-                Animate(Pages);
+                PositionPage(animate: true);
             }
             if (args.PropertyName == nameof(model.ReducedMotion) && model.ReducedMotion)
             {
                 _lastScrollTick = 0;
-                _animation?.Cancel();
+                _searchAnimation?.Cancel();
+                PositionPage();
             }
             if (args.PropertyName == nameof(model.Notice))
             {
@@ -74,7 +87,7 @@ public partial class MainWindow : Window
             {
                 _previousFocus = FocusManager?.GetFocusedElement();
                 _lastScrollTick = 0;
-                Animate(Spotlight);
+                AnimateSearch();
                 Dispatcher.UIThread.Post(Spotlight.FocusInput, DispatcherPriority.Loaded);
             }
             else if (_previousFocus?.Focus() != true) Find.Focus();
@@ -115,7 +128,8 @@ public partial class MainWindow : Window
         {
             _timer.Stop();
             _lastScrollTick = 0;
-            _animation?.Cancel();
+            _searchAnimation?.Cancel();
+            _transition++;
             _lifetime.Cancel();
             model.Browse.Dispose();
         };
@@ -172,11 +186,13 @@ public partial class MainWindow : Window
 
     private void ApplyTheme()
     {
+        var previous = ActualThemeVariant;
         RequestedThemeVariant = _model.Artwork ? ThemeVariant.Dark : (Appearance)_model.ThemeIndex switch
         {
             Appearance.Light => ThemeVariant.Light, Appearance.Dark => ThemeVariant.Dark, _ => ThemeVariant.Default
         };
-        ApplyPalette();
+        // A changed mode already invokes ApplyPalette via ActualThemeVariantChanged.
+        if (ActualThemeVariant == previous) ApplyPalette();
     }
 
     private void ApplyPalette()
@@ -185,7 +201,19 @@ public partial class MainWindow : Window
         var colour = HighlightChoice.Palette.Single(c => c.Value == _model.Highlight);
         var solid = Color.Parse(colour.Colour);
         var ink = Color.Parse(dark ? colour.Dark : colour.Light);
-        Resources["Rail"] = Brush.Parse(_model.Artwork ? "#960B1020" : dark ? "#16171B" : "#F7F7F9");
+        var family = _model.CurrentTheme;
+        var palette = dark ? family.Dark : family.Light;
+        Resources["Rail"] = _model.Artwork ? Brush.Parse("#960B1020") : palette.Sidebar;
+        Resources["Surface"] = palette.Surface;
+        Resources["Sidebar"] = palette.Sidebar;
+        Resources["Ink"] = palette.Ink;
+        Resources["Hover"] = palette.Hover;
+        Resources["Ring"] = palette.Ring;
+        Resources["Line"] = _model.Artwork ? Brush.Parse("#42FFFFFF") : palette.Line;
+        Resources["Secondary"] = _model.Artwork ? Brush.Parse("#E1E5F4") : palette.Secondary;
+        Resources["Muted"] = _model.Artwork ? Brush.Parse("#D7DAED") : palette.Muted;
+        Resources["FlyoutPresenterBackground"] = palette.Surface;
+        Resources["ComboBoxDropDownBackground"] = palette.Surface;
         Resources["Accent"] = new SolidColorBrush(ink);
         Resources["SolidAccent"] = new SolidColorBrush(solid);
         Resources["Active"] = new SolidColorBrush(ink, dark ? 0.18 : 0.105);
@@ -193,25 +221,64 @@ public partial class MainWindow : Window
         Resources["SystemAccentColor"] = solid;
         Resources["ToggleSwitchFillOn"] = new SolidColorBrush(solid);
         Resources["AccentButtonBackground"] = new SolidColorBrush(solid);
-        if (_model.Artwork)
+    }
+
+    // Read the actual row centre so footer spacing and compact mode need no
+    // special cases. Every navigation route (including search) comes through here.
+    private void PositionPage(bool animate = false)
+    {
+        int distance = NavigationItem.Distance(_previousPage, _model.Page);
+        _previousPage = _model.Page;
+        var version = ++_transition;
+        var row = Navigation.GetVisualDescendants().OfType<Button>().FirstOrDefault(
+            b => b.DataContext is NavigationItem { Selected: true });
+        if (row == null || row.Bounds.Height == 0 ||
+            row.TranslatePoint(new Point(0, row.Bounds.Height / 2), Navigation) is not { } centre) return;
+
+        double start = _markerOffset.Y;
+        double end = centre.Y - PageMarker.Height / 2;
+        bool move = animate && !_model.ReducedMotion && distance != 0 && PageMarker.Opacity > 0;
+        PageMarker.Opacity = 1;
+        if (!move)
         {
-            Resources["Line"] = Brush.Parse("#42FFFFFF");
-            Resources["Secondary"] = Brush.Parse("#E1E5F4");
-            Resources["Muted"] = Brush.Parse("#D7DAED");
+            _markerOffset.Y = end;
+            _pageOffset.Y = 0;
+            Pages.Opacity = 1;
+            return;
         }
-        else
+
+        // A lower destination enters from below while the highlight travels down.
+        // Restart interrupted moves at the marker's current position.
+        double travel = Math.Sign(distance) * (24 + Math.Min(4, Math.Abs(distance)) * 5);
+        double duration = Math.Abs(distance) > 1 ? 255 : 215;
+        long started = 0;
+        Draw(0);
+        RequestAnimationFrame(Tick);
+
+        void Tick(TimeSpan _)
         {
-            Resources.Remove("Line");
-            Resources.Remove("Secondary");
-            Resources.Remove("Muted");
+            if (version != _transition) return;
+            // First layout of a newly opened page should not consume the animation.
+            if (started == 0) started = Stopwatch.GetTimestamp();
+            double t = Math.Min(1, Stopwatch.GetElapsedTime(started).TotalMilliseconds / duration);
+            Draw(t);
+            if (t < 1) RequestAnimationFrame(Tick);
+        }
+
+        void Draw(double t)
+        {
+            double rest = (1 - t) * (1 - t);
+            _pageOffset.Y = travel * rest;
+            Pages.Opacity = 1 - .67 * rest;
+            _markerOffset.Y = start + (end - start) * (t * t * (3 - 2 * t));
         }
     }
 
-    private async void Animate(Control target)
+    private async void AnimateSearch()
     {
-        _animation?.Cancel();
+        _searchAnimation?.Cancel();
         if (_model.ReducedMotion) return;
-        _animation = new CancellationTokenSource();
+        _searchAnimation = new CancellationTokenSource();
         var animation = new Animation
         {
             Duration = TimeSpan.FromMilliseconds(195),
@@ -224,8 +291,8 @@ public partial class MainWindow : Window
                     { new Setter(OpacityProperty, 1d), new Setter(TranslateTransform.YProperty, 0d) } }
             }
         };
-        var token = _animation.Token;
-        try { await animation.RunAsync(target, token); }
+        var token = _searchAnimation.Token;
+        try { await animation.RunAsync(Spotlight, token); }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
     }
 

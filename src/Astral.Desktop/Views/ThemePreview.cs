@@ -16,11 +16,10 @@ public sealed class ThemePreview : Control
     public IBrush Accent { get => GetValue(AccentProperty); set => SetValue(AccentProperty, value); }
     public Appearance Mode { get; set; }
 
-    private sealed record Palette(IBrush Canvas, IBrush Rail, IBrush Card, IBrush Ink, IBrush Faint);
-    private static readonly Palette Light = new(Brush.Parse("#F7F8FC"), Brush.Parse("#E9EBF3"),
-        Brush.Parse("#E5E8F1"), Brush.Parse("#777E95"), Brush.Parse("#B7BDCF"));
-    private static readonly Palette Dark = new(Brush.Parse("#23242B"), Brush.Parse("#17181F"),
-        Brush.Parse("#343640"), Brush.Parse("#C4C8D8"), Brush.Parse("#656A7C"));
+    public static readonly StyledProperty<ThemeFamily> FamilyProperty =
+        AvaloniaProperty.Register<ThemePreview, ThemeFamily>(nameof(Family), ThemeFamily.All[0]);
+    public ThemeFamily Family { get => GetValue(FamilyProperty); set => SetValue(FamilyProperty, value); }
+
     private static readonly IBrush[] Tiles = [Brush.Parse("#A49AE6"), Brush.Parse("#F4B18A"),
         Brush.Parse("#72C7BC"), Brush.Parse("#89A9EB")];
     private static readonly LinearGradientBrush Sky = new()
@@ -36,20 +35,20 @@ public sealed class ThemePreview : Control
     private static readonly IBrush Ridge = Brush.Parse("#BF3E367F");
 
     // Only the two sliding pages need snapshots. The System card uses both palettes.
-    private readonly Dictionary<(Palette, Section), RenderTargetBitmap> _layers = [];
+    private readonly Dictionary<(ThemePalette, Section), RenderTargetBitmap> _layers = [];
     private static readonly Rect ContentBounds = new(-2, 18, 187, 110);
     private int _from;
     private int _to;
     private double _offset;
 
-    static ThemePreview() => AffectsRender<ThemePreview>(AccentProperty);
+    static ThemePreview() => AffectsRender<ThemePreview>(AccentProperty, FamilyProperty);
 
     public ThemePreview()
     {
         DetachedFromVisualTree += (_, _) => ClearLayers();
         PropertyChanged += (_, e) =>
         {
-            if (e.Property == AccentProperty || e.Property == IsVisibleProperty) ClearLayers();
+            if (e.Property == AccentProperty || e.Property == FamilyProperty || e.Property == IsVisibleProperty) ClearLayers();
         };
     }
 
@@ -72,20 +71,20 @@ public sealed class ThemePreview : Control
     public override void Render(DrawingContext context)
     {
         using var scale = context.PushTransform(Matrix.CreateScale(Bounds.Width / 256, Bounds.Height / 128));
-        DrawWindow(context, Mode == Appearance.Dark ? Dark : Light);
+        DrawWindow(context, Mode == Appearance.Dark ? Family.Dark : Family.Light);
         if (Mode == Appearance.System)
         {
             using var split = context.PushGeometryClip(Split);
-            DrawWindow(context, Dark);
+            DrawWindow(context, Family.Dark);
         }
     }
 
-    private void DrawWindow(DrawingContext c, Palette p)
+    private void DrawWindow(DrawingContext c, ThemePalette p)
     {
-        Box(c, p.Canvas, 0, 0, 256, 128, 0);
-        Box(c, p.Rail, 0, 0, 53, 128, 0);
+        Box(c, p.Surface, 0, 0, 256, 128, 0);
+        Box(c, p.Sidebar, 0, 0, 53, 128, 0);
         Dot(c, Accent, 11, 11, 4.5);
-        Box(c, p.Ink, 19, 9, 21, 4);
+        Box(c, p.Secondary, 19, 9, 21, 4);
         var pages = NavigationItem.Pages;
         double step = Math.Min(12, 88d / pages.Count);
         for (int i = 0; i < pages.Count; i++)
@@ -97,13 +96,13 @@ public sealed class ThemePreview : Control
                 using var tint = c.PushOpacity(.22);
                 Dot(c, Accent, 11, y, 5.2);
             }
-            Dot(c, active ? Accent : p.Faint, 11, y, 2.5);
-            Box(c, active ? Accent : p.Faint, 19, y - 1.5, 18 + i * 7 % 11, 3);
+            Dot(c, active ? Accent : p.Ring, 11, y, 2.5);
+            Box(c, active ? Accent : p.Ring, 19, y - 1.5, 18 + i * 7 % 11, 3);
         }
 
         var current = pages[Math.Abs(_offset) < .5 ? _from : _to];
-        Box(c, p.Ink, 63, 9, 14 + current.ToString().Length * 4, 5);
-        for (int i = 0; i < 3; i++) Dot(c, p.Faint, 230 + i * 7, 11, 1.6);
+        Box(c, p.Secondary, 63, 9, 14 + current.ToString().Length * 4, 5);
+        for (int i = 0; i < 3; i++) Dot(c, p.Ring, 230 + i * 7, 11, 1.6);
         using var clip = c.PushClip(new Rect(53, 0, 203, 128));
         if (_offset == 0)
         {
@@ -132,7 +131,7 @@ public sealed class ThemePreview : Control
         }
     }
 
-    private RenderTargetBitmap Layer(Palette palette, Section page)
+    private RenderTargetBitmap Layer(ThemePalette palette, Section page)
     {
         if (_layers.TryGetValue((palette, page), out var layer)) return layer;
         // Bound the temporary texture size independently of the window and monitor DPI.
@@ -146,7 +145,7 @@ public sealed class ThemePreview : Control
         return layer;
     }
 
-    private void DrawPage(DrawingContext c, Palette p, Section page)
+    private void DrawPage(DrawingContext c, ThemePalette p, Section page)
     {
         switch (page)
         {
@@ -154,43 +153,43 @@ public sealed class ThemePreview : Control
                 Banner();
                 for (int i = 0; i < 2; i++)
                 {
-                    Box(c, p.Card, i * 94, 62, 89, 17, 4);
+                    Box(c, p.Line, i * 94, 62, 89, 17, 4);
                     Dot(c, Tiles[i + 1], i * 94 + 10, 70.5, 4);
-                    Box(c, p.Faint, i * 94 + 19, 69, 35, 3);
+                    Box(c, p.Ring, i * 94 + 19, 69, 35, 3);
                 }
-                Box(c, p.Ink, 0, 87, 36, 4);
+                Box(c, p.Secondary, 0, 87, 36, 4);
                 for (int i = 0; i < 4; i++)
                 {
                     Box(c, Tiles[i], i * 47, 97, 42, 21, 4);
-                    Box(c, p.Faint, i * 47, 122, 27, 3);
+                    Box(c, p.Ring, i * 47, 122, 27, 3);
                 }
                 break;
 
             case Section.Profiles:
                 Box(c, Accent, 148, 22, 35, 9);
-                Box(c, p.Faint, 0, 25, 55, 3);
+                Box(c, p.Ring, 0, 25, 55, 3);
                 for (int i = 0; i < 3; i++)
                 {
                     int x = i * 63;
                     if (i == 0) Box(c, Accent, x - 1, 37, 59, 40, 6);
-                    Box(c, p.Card, x, 38, 57, 38, 5);
+                    Box(c, p.Line, x, 38, 57, 38, 5);
                     Dot(c, Tiles[i], x + 11, 49, 5);
-                    Box(c, p.Ink, x + 6, 59, 31, 4);
-                    Box(c, p.Faint, x + 6, 67, 40, 3);
+                    Box(c, p.Secondary, x + 6, 59, 31, 4);
+                    Box(c, p.Ring, x + 6, 67, 40, 3);
                 }
                 Rows(84, 3, 0, 12);
                 break;
 
             case Section.Activity:
-                Box(c, p.Card, 0, 22, 183, 99, 6);
-                Box(c, p.Faint, 13, 35, 1, 72);
+                Box(c, p.Line, 0, 22, 183, 99, 6);
+                Box(c, p.Ring, 13, 35, 1, 72);
                 for (int i = 0; i < 4; i++)
                 {
                     int y = 35 + 24 * i;
                     Dot(c, Tiles[i], 13.5, y, 4);
-                    Box(c, p.Ink, 26, y - 5, 36 + i * 6, 4);
-                    Box(c, p.Faint, 26, y + 3, 76 - i * 7, 3);
-                    Box(c, p.Faint, 150, y - 2, 24, 3);
+                    Box(c, p.Secondary, 26, y - 5, 36 + i * 6, 4);
+                    Box(c, p.Ring, 26, y + 3, 76 - i * 7, 3);
+                    Box(c, p.Ring, 150, y - 2, 24, 3);
                 }
                 break;
 
@@ -198,27 +197,27 @@ public sealed class ThemePreview : Control
                 for (int i = 0; i < 3; i++)
                 {
                     int x = i * 63;
-                    Box(c, p.Card, x, 22, 57, 38, 5);
-                    Box(c, i == 1 ? Dark.Rail : Brushes.White, x + 4, 26, 49, 23, 3);
-                    Box(c, i == 1 ? Dark.Card : Light.Card, x + 4, 26, i == 2 ? 26 : 11, 23, 2);
-                    Box(c, p.Ink, x + 5, 53, 20, 3);
+                    Box(c, p.Line, x, 22, 57, 38, 5);
+                    Box(c, i == 1 ? Family.Dark.Sidebar : Family.Light.Surface, x + 4, 26, 49, 23, 3);
+                    Box(c, i == 1 ? Family.Dark.Line : Family.Light.Line, x + 4, 26, i == 2 ? 26 : 11, 23, 2);
+                    Box(c, p.Secondary, x + 5, 53, 20, 3);
                 }
-                Box(c, p.Ink, 7, 71, 47, 3);
+                Box(c, p.Secondary, 7, 71, 47, 3);
                 for (int i = 0; i < 4; i++) Dot(c, Tiles[i], 138 + 12 * i, 73, 4);
                 Rows(84, 2);
                 break;
 
             case Section.About:
                 Banner();
-                Box(c, p.Ink, 0, 67, 94, 5);
-                Box(c, p.Faint, 0, 81, 168, 3);
-                Box(c, p.Faint, 0, 90, 125, 3);
-                Box(c, p.Faint, 0, 106, 154, 3);
+                Box(c, p.Secondary, 0, 67, 94, 5);
+                Box(c, p.Ring, 0, 81, 168, 3);
+                Box(c, p.Ring, 0, 90, 125, 3);
+                Box(c, p.Ring, 0, 106, 154, 3);
                 break;
 
             case Section.Graphics:
             default: // Use the settings layout until a new section has its own miniature.
-                Box(c, p.Faint, 0, 23, 83, 3);
+                Box(c, p.Ring, 0, 23, 83, 3);
                 Rows(34, 5);
                 break;
         }
@@ -235,16 +234,16 @@ public sealed class ThemePreview : Control
 
         void Rows(int top, int count, int toggles = 2, int height = 18)
         {
-            Box(c, p.Card, 0, top, 183, count * height, 5);
+            Box(c, p.Line, 0, top, 183, count * height, 5);
             for (int i = 0; i < count; i++)
             {
                 int y = top + i * height + height / 2;
-                Box(c, p.Ink, 8, y - 2, 39 + i * 11 % 25, 4);
-                if (toggles == 0) Box(c, p.Faint, 143, y - 1.5, 32, 3);
-                else if (i < count - toggles) Box(c, p.Faint, 133, y - 5, 42, 10);
+                Box(c, p.Secondary, 8, y - 2, 39 + i * 11 % 25, 4);
+                if (toggles == 0) Box(c, p.Ring, 143, y - 1.5, 32, 3);
+                else if (i < count - toggles) Box(c, p.Ring, 133, y - 5, 42, 10);
                 else
                 {
-                    Box(c, i == count - 1 ? p.Faint : Accent, 158, y - 4.5, 17, 9, 5);
+                    Box(c, i == count - 1 ? p.Ring : Accent, 158, y - 4.5, 17, 9, 5);
                     Dot(c, Brushes.White, i == count - 1 ? 163 : 170, y, 3);
                 }
             }
