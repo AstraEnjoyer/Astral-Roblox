@@ -45,7 +45,7 @@
   <StackPanel>
     <Border Name="Banner" CornerRadius="18" ClipToBounds="True" Height="188">
       <Grid>
-        <Image Source="/Assets/Twilight.png" Stretch="UniformToFill" RenderOptions.BitmapInterpolationMode="HighQuality"
+        <Image Source="{StaticResource Twilight}" Stretch="UniformToFill" RenderOptions.BitmapInterpolationMode="MediumQuality"
                IsVisible="{Binding !Artwork}"/>
         <StackPanel Margin="30,0" Spacing="22" VerticalAlignment="Center" HorizontalAlignment="Left">
           <StackPanel Orientation="Horizontal" Spacing="12">
@@ -100,7 +100,7 @@
       <Button Classes="shortcut" Command="{Binding OpenCommand}" CommandParameter="{x:Static c:Destination.Website}"
               ToolTip.Tip="View Continue on Roblox">
         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="13">
-          <Border Width="39" Height="39" CornerRadius="12" Background="{DynamicResource Active}">
+          <Border Width="39" Height="39" CornerRadius="20" Background="{DynamicResource Active}">
             <v:Glyph Kind="History" Foreground="{DynamicResource Accent}"/>
           </Border>
           <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
@@ -114,7 +114,7 @@
       <Button Grid.Column="1" Classes="shortcut" Command="{Binding OpenCommand}" CommandParameter="{x:Static c:Destination.Friends}"
               ToolTip.Tip="Friends and activity require a signed-in Roblox session">
         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="13">
-          <Border Width="39" Height="39" CornerRadius="12" Background="{DynamicResource Mint}">
+          <Border Width="39" Height="39" CornerRadius="20" Background="{DynamicResource Mint}">
             <v:Glyph Kind="Friends" Foreground="{DynamicResource Teal}"/>
           </Border>
           <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
@@ -136,9 +136,8 @@
                 <StackPanel Orientation="Horizontal" Spacing="10">
                   <Border Width="48" Height="48" CornerRadius="9" ClipToBounds="True" Background="{DynamicResource Active}">
                     <Grid>
-                      <v:Glyph Kind="History" IsVisible="{Binding !HasArt}"/>
-                      <Image Stretch="UniformToFill" Source="{Binding Illustration}"/>
-                      <Image Stretch="UniformToFill" Source="{Binding Thumbnail}"/>
+                      <v:Glyph Kind="History" IsVisible="{Binding ShowPlaceholder}"/>
+                      <Image Stretch="UniformToFill" Source="{Binding Cover}"/>
                     </Grid>
                   </Border>
                   <TextBlock Text="{Binding Name}" VerticalAlignment="Center" MaxWidth="140" Margin="0,0,8,0" TextTrimming="CharacterEllipsis"/>
@@ -175,11 +174,10 @@
             <StackPanel>
               <Border Classes="cover" CornerRadius="14" ClipToBounds="True" Background="{DynamicResource Sidebar}">
                 <Grid>
-                  <Border Background="{DynamicResource Active}" IsVisible="{Binding !HasArt}">
+                  <Border Background="{DynamicResource Active}" IsVisible="{Binding ShowPlaceholder}">
                     <v:Glyph Kind="Star" Foreground="{DynamicResource Accent}" Width="38" Height="38"/>
                   </Border>
-                  <Image Source="{Binding Illustration}" Stretch="UniformToFill" RenderOptions.BitmapInterpolationMode="HighQuality"/>
-                  <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                  <Image Source="{Binding Cover}" Stretch="UniformToFill" RenderOptions.BitmapInterpolationMode="MediumQuality"/>
                 </Grid>
               </Border>
               <TextBlock Classes="gameTitle" Margin="2,10,2,4" FontSize="15" FontWeight="SemiBold" Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>

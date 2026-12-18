@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Astral.Core;
 using Astral.Desktop.ViewModels;
 using Avalonia;
@@ -24,8 +25,10 @@ public partial class MainWindow : Window
     private bool _collapsed;
     private CancellationTokenSource? _animation;
     private IInputElement? _previousFocus;
-    private readonly DispatcherTimer _scrollTimer = new() { Interval = TimeSpan.FromMilliseconds(16) };
+    private long _lastScrollTick;
+    private bool _scrollFramePending;
     private double _destination;
+    private double _scrollPosition;
 
     public MainWindow() : this(App.CreateMainViewModel()) { }
 
@@ -49,9 +52,14 @@ public partial class MainWindow : Window
         {
             if (args.PropertyName == nameof(model.Page))
             {
-                _scrollTimer.Stop();
+                _lastScrollTick = 0;
                 Scroll.Offset = default;
                 Animate(Pages);
+            }
+            if (args.PropertyName == nameof(model.ReducedMotion) && model.ReducedMotion)
+            {
+                _lastScrollTick = 0;
+                _animation?.Cancel();
             }
             if (args.PropertyName == nameof(model.Notice))
             {
@@ -65,7 +73,7 @@ public partial class MainWindow : Window
             if (model.Search.IsOpen)
             {
                 _previousFocus = FocusManager?.GetFocusedElement();
-                _scrollTimer.Stop();
+                _lastScrollTick = 0;
                 Animate(Spotlight);
                 Dispatcher.UIThread.Post(Spotlight.FocusInput, DispatcherPriority.Loaded);
             }
@@ -74,6 +82,8 @@ public partial class MainWindow : Window
         model.Search.FocusSetting += name => Dispatcher.UIThread.Post(() => Reveal(name), DispatcherPriority.Loaded);
         AddHandler(KeyDownEvent, OnKey, RoutingStrategies.Tunnel);
         Scroll.AddHandler(PointerWheelChangedEvent, Wheel, RoutingStrategies.Tunnel);
+        Scroll.AddHandler(PointerPressedEvent, (_, _) => _lastScrollTick = 0, RoutingStrategies.Tunnel);
+        Scroll.AddHandler(KeyDownEvent, (_, _) => _lastScrollTick = 0, RoutingStrategies.Tunnel);
         model.Browse.Trimming += count =>
         {
             var columns = Classes.Contains("narrow") ? 3 : 4;
@@ -81,6 +91,7 @@ public partial class MainWindow : Window
             if (row == null) return;
             var shift = (row.Bounds.Height + row.Margin.Top + row.Margin.Bottom) * (count / columns);
             _destination = Math.Max(0, _destination - shift);
+            _scrollPosition = Math.Max(0, _scrollPosition - shift);
             Scroll.Offset = new Vector(0, Math.Max(0, Scroll.Offset.Y - shift));
         };
         Scroll.ScrollChanged += (_, _) => LoadNearEnd();
@@ -89,7 +100,6 @@ public partial class MainWindow : Window
             if (args.PropertyName == nameof(DiscoveryViewModel.Loading) && !model.Browse.Loading)
                 Dispatcher.UIThread.Post(LoadNearEnd);
         };
-        _scrollTimer.Tick += (_, _) => ScrollStep();
         SizeChanged += (_, _) => UpdateLayoutSize();
         PropertyChanged += (_, args) =>
         {
@@ -104,7 +114,7 @@ public partial class MainWindow : Window
         Closed += (_, _) =>
         {
             _timer.Stop();
-            _scrollTimer.Stop();
+            _lastScrollTick = 0;
             _animation?.Cancel();
             _lifetime.Cancel();
             model.Browse.Dispose();
@@ -222,21 +232,51 @@ public partial class MainWindow : Window
     private void Wheel(object? sender, PointerWheelEventArgs e)
     {
         if (!_model.Home || _model.ReducedMotion || e.Delta.Y == 0 || e.KeyModifiers != KeyModifiers.None) return;
-        var max = Math.Max(0, Scroll.Extent.Height - Scroll.Viewport.Height);
-        _destination = Math.Clamp((_scrollTimer.IsEnabled ? _destination : Scroll.Offset.Y) - e.Delta.Y * 96, 0, max);
+        var offset = Scroll.Offset.Y;
+        var delta = -e.Delta.Y * 96;
+        var continuing = _lastScrollTick != 0 && (_destination - offset) * delta > 0;
+        _destination = Math.Clamp((continuing ? _destination : offset) + delta, 0, MaxScroll);
         e.Handled = true;
-        _scrollTimer.Start();
+
+        // Respond to the first event immediately. Reversing direction drops old momentum.
+        if (!continuing)
+        {
+            _scrollPosition = offset;
+            _lastScrollTick = Stopwatch.GetTimestamp();
+            StepScroll(0.18);
+        }
     }
 
-    private void ScrollStep()
+    private double MaxScroll => Math.Max(0, Scroll.Extent.Height - Scroll.Viewport.Height);
+
+    private void ScrollFrame(TimeSpan _)
     {
-        var gap = _destination - Scroll.Offset.Y;
-        if (Math.Abs(gap) < 1 || _destination > Scroll.Extent.Height - Scroll.Viewport.Height)
+        _scrollFramePending = false;
+        if (_lastScrollTick == 0) return;
+        var now = Stopwatch.GetTimestamp();
+        double elapsed = Stopwatch.GetElapsedTime(_lastScrollTick, now).TotalMilliseconds;
+        _lastScrollTick = now;
+        // The same easing duration at any refresh rate, even when a frame is missed.
+        StepScroll(1 - Math.Exp(-elapsed / 36));
+    }
+
+    private void StepScroll(double fraction)
+    {
+        _destination = Math.Min(_destination, MaxScroll);
+        // Keep subpixel progress even when layout rounds the visible offset.
+        var gap = _destination - _scrollPosition;
+        if (Math.Abs(gap) < 1)
         {
-            _scrollTimer.Stop();
+            _lastScrollTick = 0;
             Scroll.Offset = new Vector(0, _destination);
+            return;
         }
-        else Scroll.Offset = new Vector(0, Scroll.Offset.Y + gap * 0.26);
+
+        _scrollPosition += gap * fraction;
+        Scroll.Offset = new Vector(0, _scrollPosition);
+        if (_scrollFramePending) return;
+        _scrollFramePending = true;
+        RequestAnimationFrame(ScrollFrame);
     }
 
     private void LoadNearEnd()

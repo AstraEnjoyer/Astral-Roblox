@@ -12,20 +12,32 @@ namespace Astral.Desktop.ViewModels;
 
 public sealed partial class GameCard : ObservableObject
 {
-    private static readonly Lazy<Bitmap> Atlas = new(() => new Bitmap(
-        AssetLoader.Open(new Uri("avares://Astral/Assets/Discovery.png"))));
+    private static readonly Lazy<Bitmap> Atlas = new(() =>
+    {
+        using var stream = AssetLoader.Open(new Uri("avares://Astral/Assets/Discovery.png"));
+        return new Bitmap(stream);
+    });
+    private CroppedBitmap? _illustration;
 
     public Game Game { get; }
     public IRelayCommand Open { get; }
     [ObservableProperty] private string _name;
     [ObservableProperty] private string _detail;
-    [ObservableProperty] private IImage? _thumbnail;
+    private Bitmap? _thumbnail;
     public bool HasArt => Game.Tile >= 0;
-    public IImage? Illustration => !HasArt ? null : new CroppedBitmap
+    public bool ShowPlaceholder => !HasArt && _thumbnail == null;
+    public IImage? Cover
     {
-        Source = Atlas.Value,
-        SourceRect = new PixelRect(384 * (Game.Tile % 4) + 4, 256 * (Game.Tile / 4) + 4, 376, 248)
-    };
+        get
+        {
+            if (_thumbnail != null || !HasArt) return _thumbnail;
+            return _illustration ??= new CroppedBitmap
+            {
+                Source = Atlas.Value,
+                SourceRect = new PixelRect(384 * (Game.Tile % 4) + 4, 256 * (Game.Tile / 4) + 4, 376, 248)
+            };
+        }
+    }
 
     public GameCard(Game game, Action<long> open)
     {
@@ -41,10 +53,14 @@ public sealed partial class GameCard : ObservableObject
         Detail = $"{Game.Genre}  ·  {details.Playing:N0} playing";
     }
 
-    public void Release()
+    public void ReplaceThumbnail(Bitmap? image)
     {
-        (Thumbnail as IDisposable)?.Dispose();
-        Thumbnail = null;
+        if (ReferenceEquals(_thumbnail, image)) return;
+        var previous = _thumbnail;
+        _thumbnail = image;
+        OnPropertyChanged(nameof(Cover));
+        if (!HasArt && (previous == null || image == null)) OnPropertyChanged(nameof(ShowPlaceholder));
+        previous?.Dispose();
     }
 }
 
@@ -139,7 +155,7 @@ public sealed partial class DiscoveryViewModel : ObservableObject, IDisposable
                 Trimming?.Invoke(12);
                 for (var i = 0; i < 12; i++)
                 {
-                    VisibleGames[0].Release();
+                    VisibleGames[0].ReplaceThumbnail(null);
                     VisibleGames.RemoveAt(0);
                 }
             }
@@ -205,11 +221,7 @@ public sealed partial class DiscoveryViewModel : ObservableObject, IDisposable
                 return Bitmap.DecodeToWidth(stream, 384);
             }, token);
             if (token.IsCancellationRequested) bitmap.Dispose();
-            else
-            {
-                card.Release();
-                card.Thumbnail = bitmap;
-            }
+            else card.ReplaceThumbnail(bitmap);
         }
         catch (Exception e) when (e is IOException or HttpRequestException or OperationCanceledException
             or InvalidDataException or ArgumentException or InvalidOperationException)
@@ -222,7 +234,7 @@ public sealed partial class DiscoveryViewModel : ObservableObject, IDisposable
     public void Dispose()
     {
         _lifetime.Cancel();
-        foreach (var card in Catalog) card.Release();
+        foreach (var card in Catalog) card.ReplaceThumbnail(null);
         _lifetime.Dispose();
     }
 }
