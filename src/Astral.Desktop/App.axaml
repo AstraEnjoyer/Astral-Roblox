@@ -11,9 +11,9 @@
           <SolidColorBrush x:Key="Muted">#797D89</SolidColorBrush>
           <SolidColorBrush x:Key="Line">#E4E5EB</SolidColorBrush>
           <SolidColorBrush x:Key="Hover">#EDEEF2</SolidColorBrush>
-          <SolidColorBrush x:Key="Active">#EDEAFF</SolidColorBrush>
-          <SolidColorBrush x:Key="Selected">#F8F7FF</SolidColorBrush>
-          <SolidColorBrush x:Key="Accent">#634BDC</SolidColorBrush>
+          <SolidColorBrush x:Key="Active">#E7F1FF</SolidColorBrush>
+          <SolidColorBrush x:Key="Selected">#F2F7FF</SolidColorBrush>
+          <SolidColorBrush x:Key="Accent">#175CC3</SolidColorBrush>
           <SolidColorBrush x:Key="Ring">#CACCD5</SolidColorBrush>
           <SolidColorBrush x:Key="Peach">#FFF3E2</SolidColorBrush>
           <SolidColorBrush x:Key="Mint">#DDF7F3</SolidColorBrush>
@@ -28,9 +28,9 @@
           <SolidColorBrush x:Key="Muted">#A5A6B2</SolidColorBrush>
           <SolidColorBrush x:Key="Line">#36373F</SolidColorBrush>
           <SolidColorBrush x:Key="Hover">#303137</SolidColorBrush>
-          <SolidColorBrush x:Key="Active">#353052</SolidColorBrush>
-          <SolidColorBrush x:Key="Selected">#29263D</SolidColorBrush>
-          <SolidColorBrush x:Key="Accent">#B2A3FF</SolidColorBrush>
+          <SolidColorBrush x:Key="Active">#293C57</SolidColorBrush>
+          <SolidColorBrush x:Key="Selected">#283142</SolidColorBrush>
+          <SolidColorBrush x:Key="Accent">#8FBDFF</SolidColorBrush>
           <SolidColorBrush x:Key="Ring">#555663</SolidColorBrush>
           <SolidColorBrush x:Key="Peach">#493629</SolidColorBrush>
           <SolidColorBrush x:Key="Mint">#193F3C</SolidColorBrush>
@@ -39,7 +39,7 @@
         </ResourceDictionary>
       </ResourceDictionary.ThemeDictionaries>
       <Bitmap x:Key="Starlight">avares://Astral/Assets/Starlight.png</Bitmap>
-      <Color x:Key="SystemAccentColor">#7258E9</Color>
+      <Color x:Key="SystemAccentColor">#337BEB</Color>
     </ResourceDictionary>
   </Application.Resources>
   <Application.Styles>

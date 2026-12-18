@@ -23,7 +23,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
         _library = new(store.Folder);
         _discovery = discovery;
-        Browse = new DiscoveryViewModel(discovery, OpenGame, () => Tools.Personalize ? _preferences.Interests ?? [] : [], () => Tools.Shortcuts) { Personalize = Tools.Personalize };
+        Browse = new DiscoveryViewModel(discovery, OpenGame, () => Tools.Personalize ? _preferences.Interests ?? [] : [], () => Tools.Shortcuts) { Personalize = Tools.Personalize, Inspect = ShowExperience };
         if (_bootstrapper is Bootstrapper client) client.PreferredBuild = Tools.PlayerBuild;
         var links = NavigationItem.Pages.Select(page => new NavigationItem(page, Navigate)).ToArray();
         PrimaryPages = links.Where(link => !NavigationItem.IsFooter(link.Page) && !NavigationItem.Advanced(link.Page)).ToArray();
@@ -57,7 +57,7 @@ public sealed partial class MainViewModel : ObservableObject
     public NavigationItem[] FooterPages { get; }
 
     private Section _returnPage;
-    public string PageTitle => NavigationItem.Label(Page);
+    public string PageTitle => ViewingGame ? "Experience" : NavigationItem.Label(Page);
     public bool IsAdvanced => NavigationItem.Advanced(Page);
     public bool InSubmenu => IsAdvanced || Settings;
     // Keep the outgoing rail intact until its slide has completed.
@@ -69,6 +69,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     partial void OnPageChanging(Section oldValue, Section newValue)
     {
+        CloseExperience();
         if (oldValue != Section.Settings && !NavigationItem.Advanced(oldValue))
             _returnPage = oldValue;
     }
@@ -179,6 +180,7 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void Navigate(Section section)
     {
+        CloseExperience();
         Creating = false;
         Page = section;
     }

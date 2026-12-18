@@ -12,7 +12,7 @@ namespace Astral.Desktop.Views;
 public sealed class ThemePreview : Control
 {
     public static readonly StyledProperty<IBrush> AccentProperty =
-        AvaloniaProperty.Register<ThemePreview, IBrush>(nameof(Accent), Brushes.MediumSlateBlue);
+        AvaloniaProperty.Register<ThemePreview, IBrush>(nameof(Accent), Brushes.CornflowerBlue);
     public IBrush Accent { get => GetValue(AccentProperty); set => SetValue(AccentProperty, value); }
     public Appearance Mode { get; set; }
 
@@ -107,7 +107,8 @@ public sealed class ThemePreview : Control
         DrawPages(0);
 
         // Two low-opacity horizontal samples fade in with motion and vanish at rest.
-        double spread = 1.65 * Math.Sin(Math.PI * Math.Abs(_offset));
+        double spread = (TopLevel.GetTopLevel(this) as MainWindow)?.BlurScale * 4.7 * Math.Sin(Math.PI * Math.Abs(_offset)) ?? 0;
+        if (spread <= 0) return;
         using var blur = c.PushOpacity(.13);
         DrawPages(-spread);
         DrawPages(spread);
@@ -155,6 +156,18 @@ public sealed class ThemePreview : Control
                 }
                 break;
 
+            case Section.Avatar:
+                Box(c, p.Line, 0, 22, 183, 12);
+                Box(c, p.Sidebar, 0, 40, 92, 83, 6);
+                Dot(c, p.Ring, 46, 61, 11);
+                Box(c, Accent, 32, 74, 28, 23);
+                for (int i = 0; i < 2; i++) Box(c, p.Ring, 33 + i*15, 98, 11, 16);
+                for (int i = 0; i < 4; i++)
+                {
+                    Box(c, p.Line, 102, 44 + i*18, 78, 11);
+                    Dot(c, Tiles[i], 110+i*18, 118, 5);
+                }
+                break;
             case Section.Profiles:
                 Box(c, Accent, 148, 22, 35, 9);
                 Box(c, p.Ring, 0, 25, 55, 3);

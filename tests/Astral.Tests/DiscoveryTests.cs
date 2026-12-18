@@ -11,7 +11,7 @@ public sealed class DiscoveryTests : Fixture
     {
         File.WriteAllText(Path.Combine(Root, "preferences.json"), """{"Theme":"Dark"}""");
         var model = new MainViewModel(Store, PlayerService);
-        Assert.Equal(Highlight.Violet, model.Highlight);
+        Assert.Equal(Highlight.Blue, model.Highlight);
         Assert.Equal(ColourScheme.Classic, model.CurrentTheme.Name);
         var changes = 0;
         model.ThemeChanged += () => changes++;
@@ -70,7 +70,7 @@ public sealed class DiscoveryTests : Fixture
         main.Search.Query = "pizza";
         Assert.Single(main.Search.Results);
         main.Search.Activate();
-        Assert.Equal(192800L, PlayerService.OpenedPlace);
+        Assert.Equal(192800L, main.Experience?.Place);
         Assert.Empty(browse.Recent);
         await browse.MoreCommand.ExecuteAsync(null);
         Assert.Equal(Game.Catalog.Length, browse.VisibleGames.Distinct().Count());

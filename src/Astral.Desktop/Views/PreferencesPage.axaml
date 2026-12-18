@@ -141,6 +141,13 @@
           <ToggleSwitch Grid.Column="1" IsChecked="{Binding Artwork, Mode=TwoWay}" AutomationProperties.Name="Background artwork"/>
         </Grid>
         <Border Classes="rule"/>
+        <Grid Classes="row" ColumnDefinitions="*,218,48" ColumnSpacing="10">
+          <TextBlock Text="Motion blur"/>
+          <v:Scrubber Name="MotionSlider" Grid.Column="1" Minimum="0" Maximum="100" Suffix="%"
+                      Setting="{Binding MotionBlur, Mode=TwoWay}" AutomationProperties.Name="Motion blur"/>
+          <TextBlock Classes="readout" Grid.Column="2" Text="{Binding #MotionSlider.Readout}"/>
+        </Grid>
+        <Border Classes="rule"/>
         <Grid Classes="row" ColumnDefinitions="*,Auto">
           <TextBlock Text="Reduce motion"/>
           <ToggleSwitch Grid.Column="1" IsChecked="{Binding ReducedMotion, Mode=TwoWay}" AutomationProperties.Name="Reduce motion"/>
@@ -156,6 +163,13 @@
             <Button Content="Gradient" Click="SetBackground" Tag="gradient"/>
             <Button Content="Choose image" Click="ChooseWallpaper"/>
           </StackPanel>
+        </Grid>
+        <Border Classes="rule"/>
+        <Grid Classes="row" ColumnDefinitions="*,218,48" ColumnSpacing="10">
+          <TextBlock Text="Artwork transparency"/>
+          <v:Scrubber Name="TransparencySlider" Grid.Column="1" Minimum="0" Maximum="100" Suffix="%"
+                      Setting="{Binding ArtworkTransparency, Mode=TwoWay}" AutomationProperties.Name="Artwork transparency"/>
+          <TextBlock Classes="readout" Grid.Column="2" Text="{Binding #TransparencySlider.Readout}"/>
         </Grid>
         <Border Classes="rule"/>
         <Grid Classes="row" ColumnDefinitions="*,218,48" ColumnSpacing="10">

@@ -20,6 +20,8 @@ public sealed partial class GameCard : ObservableObject
     private CroppedBitmap? _illustration;
 
     public Game Game { get; }
+    public GameDetails? Details { get; private set; }
+    public bool HasThumbnail => _thumbnail != null;
     public IRelayCommand Open { get; }
     [ObservableProperty] private string _name;
     [ObservableProperty] private string _detail;
@@ -39,16 +41,17 @@ public sealed partial class GameCard : ObservableObject
         }
     }
 
-    public GameCard(Game game, Action<long> open)
+    public GameCard(Game game, Action<long> open, Action<GameCard>? inspect = null)
     {
         Game = game;
         _name = game.Name;
         _detail = game.Genre;
-        Open = new RelayCommand(() => open(game.PlaceId));
+        Open = new RelayCommand(() => { if (inspect != null) inspect(this); else open(game.PlaceId); });
     }
 
     public void Apply(GameDetails details)
     {
+        Details = details;
         Name = details.Name;
         Detail = $"{Game.Genre}  ·  {details.Playing:N0} playing";
     }
@@ -94,7 +97,13 @@ public sealed partial class DiscoveryViewModel : ObservableObject, IDisposable
     private readonly Func<Shortcut[]> _shortcuts;
     public GameSearch Search { get; }
     public IEnumerable<GameCard> Displayed => Search.Active ? Search.Cards : VisibleGames;
-    public GameSearch CreateSearch(bool thumbnails = false) => new(this, _service, _open, _shortcuts, thumbnails);
+    public Action<GameCard>? Inspect { get; init; }
+    internal GameCard Card(Game game) => new(game, _open, card =>
+    {
+        if (Inspect != null) Inspect(card);
+        else _open(card.Game.PlaceId);
+    });
+    public GameSearch CreateSearch(bool thumbnails = false) => new(this, _service, _shortcuts, thumbnails);
 
     public DiscoveryViewModel(IDiscovery? service, Action<long> open, Func<string[]>? interests = null,
         Func<Shortcut[]>? shortcuts = null)
@@ -113,16 +122,48 @@ public sealed partial class DiscoveryViewModel : ObservableObject, IDisposable
         var interestsNow = _interests();
         if (interestsNow.Length > 0) Heading = "For you";
         _builtIn = Game.Catalog.OrderByDescending(g => interestsNow.Count(i => i == g.Genre))
-            .Select(g => new GameCard(g, open)).ToArray();
+            .Select(Card).ToArray();
         AddBatch();
     }
 
+    private CancellationTokenSource? _recentRequest;
+    public Task RecentLoad { get; private set; } = Task.CompletedTask;
+    [ObservableProperty] private string _recentStatus = "";
+
     public void SetRecent(long[] ids)
     {
-        if (ids.SequenceEqual(_placeIds)) return;
-        _placeIds = ids;
-        Recent = ids.Select(id => Catalog.FirstOrDefault(card => card.Game.PlaceId == id) ??
-            new GameCard(new Game(id, 0, $"Place {id}", "Roblox", -1), _open)).ToArray();
+        var places = ids.Where(id => id > 0).Distinct().Take(8).ToArray();
+        if (places.SequenceEqual(_placeIds)) return;
+        _placeIds = places;
+        // Own separate cards so feed eviction and search cancellation cannot remove recent art.
+        var previous = Recent;
+        Recent = places.Select(id => previous.FirstOrDefault(c => c.Game.PlaceId == id) ??
+            Card(Catalog.FirstOrDefault(c => c.Game.PlaceId == id)?.Game ??
+                new Game(id, 0, $"Place {id}", "Roblox", -1))).ToArray();
+        foreach (var old in previous.Except(Recent)) old.ReplaceThumbnail(null);
+        RefreshRecent();
+    }
+
+    [RelayCommand]
+    private void RefreshRecent()
+    {
+        _recentRequest?.Cancel();
+        _recentRequest?.Dispose();
+        _recentRequest = null;
+        RecentStatus = "";
+        if (_service == null || !HasRecent || _lifetime.IsCancellationRequested) return;
+        _recentRequest = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
+        RecentLoad = LoadRecent(Recent, _recentRequest.Token);
+    }
+
+    private async Task LoadRecent(GameCard[] cards, CancellationToken token)
+    {
+        RecentStatus = "Loading game details…";
+        try { await EnrichAsync(cards, token); }
+        catch (Exception e) when (e is HttpRequestException or IOException or JsonException or OperationCanceledException or InvalidDataException) { }
+        if (token.IsCancellationRequested) return;
+        RecentStatus = cards.Any(c => c.Details == null || !c.HasThumbnail)
+            ? "Some game details are unavailable." : "";
     }
 
     private GameCard[] AddBatch()
@@ -161,7 +202,7 @@ public sealed partial class DiscoveryViewModel : ObservableObject, IDisposable
                 return;
             }
             Heading = interests.Length > 0 ? "For you" : "Discover";
-            var cards = games.Select(g => new GameCard(g, _open)).ToArray();
+            var cards = games.Select(Card).ToArray();
             foreach (var card in cards) VisibleGames.Add(card);
             if (VisibleGames.Count > 96)
             {
@@ -187,6 +228,7 @@ public sealed partial class DiscoveryViewModel : ObservableObject, IDisposable
     private async Task Refresh()
     {
         if (Loading) return;
+        RefreshRecent();
         if (Paused) { await More(); return; }
         foreach (var batch in VisibleGames.ToArray().Chunk(24))
         {
@@ -256,7 +298,8 @@ public sealed partial class DiscoveryViewModel : ObservableObject, IDisposable
     {
         Search.Dispose();
         _lifetime.Cancel();
-        foreach (var card in Catalog) card.ReplaceThumbnail(null);
+        _recentRequest?.Dispose();
+        foreach (var card in Catalog.Concat(Recent)) card.ReplaceThumbnail(null);
         _lifetime.Dispose();
     }
 }

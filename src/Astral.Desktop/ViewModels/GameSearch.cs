@@ -6,7 +6,7 @@ using CommunityToolkit.Mvvm.Input;
 namespace Astral.Desktop.ViewModels;
 
 /// <summary>One cancellable search session per surface. The discovery feed keeps its own cursor and artwork.</summary>
-public sealed partial class GameSearch(DiscoveryViewModel feed, IDiscovery? service, Action<long> open,
+public sealed partial class GameSearch(DiscoveryViewModel feed, IDiscovery? service,
     Func<Shortcut[]> shortcuts, bool thumbnails) : ObservableObject, IDisposable
 {
     private const int Limit = 72;
@@ -44,7 +44,7 @@ public sealed partial class GameSearch(DiscoveryViewModel feed, IDiscovery? serv
         _owned.Clear();
         var place = OnlineTools.TryPlace(text, out var id);
         var local = feed.Recent.Concat(feed.Catalog)
-            .Concat(shortcuts().Select(s => new GameCard(new Game(s.Place, 0, s.Name, "Pinned", -1), open)))
+            .Concat(shortcuts().Select(s => feed.Card(new Game(s.Place, 0, s.Name, "Pinned", -1))))
             .DistinctBy(c => c.Game.PlaceId);
         var terms = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         var localLimit = Active ? 24 : thumbnails ? 0 : 8;
@@ -55,7 +55,7 @@ public sealed partial class GameSearch(DiscoveryViewModel feed, IDiscovery? serv
         if (!Active) return;
         if (place)
         {
-            if (Cards.Length == 0) Cards = [new GameCard(new Game(id, 0, $"Place {id}", "Open on Roblox", -1), open)];
+            if (Cards.Length == 0) Cards = [feed.Card(new Game(id, 0, $"Place {id}", "Roblox", -1))];
             return;
         }
         if (text.Contains("://") || text.Contains("privateServerLinkCode", StringComparison.OrdinalIgnoreCase))
@@ -93,7 +93,7 @@ public sealed partial class GameSearch(DiscoveryViewModel feed, IDiscovery? serv
             token.ThrowIfCancellationRequested();
             var ids = Cards.Select(c => c.Game.PlaceId).ToHashSet();
             var added = page.Games.Where(g => g.PlaceId > 0 && ids.Add(g.PlaceId))
-                .Take(Limit - Cards.Length).Select(g => new GameCard(g with { Genre = "Roblox" }, open)).ToArray();
+                .Take(Limit - Cards.Length).Select(g => feed.Card(g with { Genre = "Roblox" })).ToArray();
             _cursor = page.Next;
             HasMore = !string.IsNullOrWhiteSpace(_cursor) && _pages.Add(_cursor) && Cards.Length + added.Length < Limit;
             _owned.AddRange(added);

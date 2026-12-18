@@ -26,6 +26,84 @@ public static class TestApp
 public class WindowTests : Fixture
 {
     [AvaloniaFact]
+    public void TypingGlideRestoresNativeCaretOnBlurAndHonoursReducedMotion()
+    {
+        var model = new MainViewModel(Store, PlayerService);
+        var window = new MainWindow(model);
+        window.Show();
+        try
+        {
+            var caret = window.FindControl<Border>("TypingCaret")!;
+            var moved = false;
+            caret.PropertyChanged += (_, e) =>
+            {
+                if (e.Property == Visual.IsVisibleProperty && caret.IsVisible) moved = true;
+            };
+            Press(window, PhysicalKey.F, RawInputModifiers.Control);
+            window.KeyTextInput("a");
+            Dispatcher.UIThread.RunJobs();
+            window.KeyTextInput("b");
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(moved);
+            Press(window, PhysicalKey.K, RawInputModifiers.Control);
+            Assert.False(caret.IsVisible);
+            model.ReducedMotion = true;
+            moved = false;
+            window.KeyTextInput("c");
+            Dispatcher.UIThread.RunJobs();
+            Assert.False(moved);
+        }
+        finally { window.Close(); }
+    }
+
+    [AvaloniaFact]
+    public async Task AvatarRestoresSidebarAndSearchReopensDuringExit()
+    {
+        var model = new MainViewModel(Store, PlayerService) { ReducedMotion = true };
+        Assert.Equal(Highlight.Blue, model.Highlight);
+        var window = new MainWindow(model);
+        window.Show();
+        try
+        {
+            Click(window, "Avatar");
+            Assert.Contains("folded", window.Classes);
+            var page = window.FindControl<AvatarPage>("AvatarView")!;
+            var avatar = Assert.IsType<AvatarViewModel>(page.DataContext);
+            var before = avatar.Background;
+            avatar.Backgrounds[2].Choose.Execute(null);
+            Assert.NotSame(before, avatar.Background);
+            avatar.Colours[1].Choose.Execute(null);
+            Assert.Single(avatar.Edits);
+            await Task.Delay(150);
+            Capture(window, "avatar");
+            window.Width = 720;
+            Capture(window, "avatar-small");
+            window.Width = 1180;
+            model.NavigateCommand.Execute(Section.Home);
+            Assert.DoesNotContain("folded", window.Classes);
+            model.Browse.Catalog.First().Open.Execute(null);
+            Capture(window, "experience");
+            Assert.True(model.ViewingGame);
+            Press(window, PhysicalKey.Escape);
+            Assert.False(model.ViewingGame);
+            model.ReducedMotion = false;
+            var panel = window.FindControl<SearchPanel>("Spotlight")!;
+            Press(window, PhysicalKey.K, RawInputModifiers.Control);
+            Assert.True(model.Search.IsOpen);
+            // RunJobs drains animation frames. Inspect the start of dismissal synchronously.
+            model.Search.CloseCommand.Execute(null);
+            Assert.True(panel.IsVisible);
+            Assert.False(panel.IsHitTestVisible);
+            Press(window, PhysicalKey.K, RawInputModifiers.Control);
+            Assert.True(panel.IsHitTestVisible);
+            model.ReducedMotion = true;
+            Press(window, PhysicalKey.Escape);
+            Assert.False(panel.IsVisible);
+        }
+        finally { window.Close(); }
+    }
+
+    [AvaloniaFact]
     public void PageMotionUsesSidebarOrderAndHonoursReduceMotion()
     {
         var model = new MainViewModel(Store, PlayerService);
@@ -167,7 +245,7 @@ public class WindowTests : Fixture
             Assert.Equal(1, model.Search.Index);
             Capture(window, "games-pill");
             Press(window, PhysicalKey.Enter);
-            Assert.Equal(16732694052L, PlayerService.OpenedPlace);
+            Assert.Equal(16732694052L, model.Experience?.Place);
             Assert.False(model.Search.IsOpen);
             Assert.Equal("horror", model.Browse.Search.Query);
             Press(window, PhysicalKey.G, RawInputModifiers.Control);
@@ -444,7 +522,7 @@ public class WindowTests : Fixture
             Press(window, PhysicalKey.K, RawInputModifiers.Control);
             window.KeyTextInput("pizza");
             Press(window, PhysicalKey.Enter);
-            Assert.Equal(192800L, PlayerService.OpenedPlace);
+            Assert.Equal(192800L, model.Experience?.Place);
         }
         finally { window.Close(); }
     }
@@ -471,11 +549,11 @@ public class WindowTests : Fixture
         {
             Capture(window, "recent");
             Click(window, "Place 123456");
-            Assert.Equal(123456, PlayerService.OpenedPlace);
+            Assert.Equal(123456, model.Experience?.Place);
             ClickControl(window, "Search");
             Assert.True(model.Search.IsOpen);
             var results = window.GetVisualDescendants().OfType<ListBoxItem>().Where(i => i.IsEffectivelyVisible).ToArray();
-            ClickAt(window, results[1]);
+            ClickAt(window, results.First(i => i.DataContext is SearchResult { Label: "Profiles" }));
             Assert.True(model.Profiles);
             Assert.False(model.Search.IsOpen);
         }
@@ -590,6 +668,10 @@ public class WindowTests : Fixture
             var page = window.FindControl<PreferencesPage>("PreferencesView")!;
             var shade = page.FindControl<Scrubber>("ShadeSlider")!;
             var blur = page.FindControl<Scrubber>("BlurSlider")!;
+            var scroll = window.FindControl<ScrollViewer>("Scroll")!;
+            scroll.Offset = new Vector(0, 315);
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
             var p = shade.TranslatePoint(new Point(shade.Bounds.Width * .75, shade.Bounds.Height / 2), window)!.Value;
             window.MouseMove(p);
             window.MouseDown(p, MouseButton.Left);
@@ -600,13 +682,17 @@ public class WindowTests : Fixture
             window.MouseUp(p.WithX(p.X + 14), MouseButton.Left);
             Assert.Equal(shade.Value, Store.Load().Tools.Shade);
             model.Backdrop = 2;
+            page.FindControl<Scrubber>("TransparencySlider")!.Value = 65;
+            page.FindControl<Scrubber>("MotionSlider")!.Value = 22;
+            Assert.Equal(.35, window.FindControl<Grid>("ArtworkLayer")!.Opacity, 3);
             blur.Value = 75;
             Assert.Equal(18, Assert.IsType<BlurEffect>(layer.Effect).Radius);
             var restored = new MainViewModel(Store, PlayerService);
             Assert.True(restored.Acrylic);
+            Assert.Equal(65, restored.ArtworkTransparency);
+            Assert.Equal(22, restored.MotionBlur);
             Assert.Equal(75, restored.AcrylicStrength);
             Assert.Equal(shade.Value, restored.ArtworkShade);
-            var scroll = window.FindControl<ScrollViewer>("Scroll")!;
             scroll.Offset = new Vector(0, 440);
             Capture(window, "acrylic");
             blur.Value = 0;
@@ -671,18 +757,25 @@ public class WindowTests : Fixture
             Dispatcher.UIThread.RunJobs();
             Assert.True(top.IsVisible);
             var bottom = scroll.Offset.Y;
+            // Capture intermediate frames even if rendering drains several frames at once.
+            var positions = new List<double>();
+            scroll.PropertyChanged += (_, args) =>
+            {
+                if (args.Property == ScrollViewer.OffsetProperty) positions.Add(scroll.Offset.Y);
+            };
             ClickAt(window, top);
             if (!reduced)
             {
-                Assert.True(scroll.Offset.Y > 0);
-                await Task.Delay(90);
-                AvaloniaHeadlessPlatform.ForceRenderTimerTick(3);
-                Dispatcher.UIThread.RunJobs();
-                Assert.InRange(scroll.Offset.Y, 1, bottom - 1);
-                await Task.Delay(700);
-                AvaloniaHeadlessPlatform.ForceRenderTimerTick(3);
-                Dispatcher.UIThread.RunJobs();
+                for (int i = 0; i < 40 && scroll.Offset.Y > 0; i++)
+                {
+                    await Task.Delay(25);
+                    AvaloniaHeadlessPlatform.ForceRenderTimerTick(1);
+                    Dispatcher.UIThread.RunJobs();
+                }
+                Assert.Contains(positions, y => y > 0 && y < bottom);
+                Assert.Equal(positions.OrderDescending(), positions);
             }
+            else Assert.DoesNotContain(positions, y => y > 0 && y < bottom);
             window.UpdateLayout();
             Assert.Equal(0, scroll.Offset.Y);
             Assert.False(top.IsVisible);

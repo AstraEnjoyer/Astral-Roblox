@@ -1,11 +1,10 @@
-using System.Diagnostics;
 using Astral.Core;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
 namespace Astral.Desktop.ViewModels;
 
-public sealed record PlaceRow(Shortcut Place, IRelayCommand Play, IRelayCommand Pin, string Label, IRelayCommand Inspect, IRelayCommand Places);
+public sealed record PlaceRow(Shortcut Place, IRelayCommand Details, IRelayCommand Play, IRelayCommand Pin, string Label, IRelayCommand Inspect, IRelayCommand Places);
 public sealed record ServerRow(Server Server, IRelayCommand Join);
 
 public sealed partial class MainViewModel
@@ -24,7 +23,7 @@ public sealed partial class MainViewModel
     private PlaceRow MakeRow(Shortcut item)
     {
         var pinned = Tools.Shortcuts.Any(s => s.Place == item.Place);
-        return new(item, new RelayCommand(() => Play(item.Place)), new RelayCommand(() =>
+        return new(item, new RelayCommand(() => ShowExperience(Browse.Card(new(item.Place, 0, item.Name, "Roblox", -1)))), new RelayCommand(() => Play(item.Place)), new RelayCommand(() =>
         {
             var next = pinned ? Tools.Shortcuts.Where(s => s.Place != item.Place).ToArray() : [item, ..Tools.Shortcuts];
             if (SaveTools(Tools with { Shortcuts = next })) RefreshShortcuts();
@@ -130,6 +129,6 @@ public sealed partial class MainViewModel
     private void JoinGame(long id, Guid? server = null)
     {
         if (!Installed) throw new InvalidOperationException("Install Roblox Player to join a server.");
-        Process.Start(new ProcessStartInfo(OnlineTools.Join(id, server)) { UseShellExecute = true })?.Dispose();
+        _bootstrapper.Join(id, server);
     }
 }

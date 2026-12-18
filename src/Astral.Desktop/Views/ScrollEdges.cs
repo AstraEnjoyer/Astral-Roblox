@@ -16,6 +16,10 @@ public sealed class ScrollEdges : Control
     private ScrollViewer? _viewer;
     private double _top, _bottom, _height;
 
+    private double _pageBlur, _scrollBlur;
+    internal double PageBlur { set { if (_pageBlur != value) { _pageBlur = value; InvalidateVisual(); } } }
+    internal double ScrollBlur { set { if (_scrollBlur != value) { _scrollBlur = value; InvalidateVisual(); } } }
+
     public ScrollEdges()
     {
         IsHitTestVisible = false;
@@ -75,12 +79,15 @@ public sealed class ScrollEdges : Control
 
     public override void Render(DrawingContext context)
     {
+        var spread = Math.Max(_pageBlur, _scrollBlur);
+        if (spread > .25) context.Custom(new BlurStrip(new Rect(Bounds.Size), false, spread));
         if (_top >= 4) context.Custom(new BlurStrip(new Rect(0, 0, Bounds.Width, _top), true));
         if (_bottom >= 4) context.Custom(new BlurStrip(new Rect(0, Bounds.Height - _bottom, Bounds.Width, _bottom), false));
     }
 
-    // Sample only a small part of the already painted viewport. No second layout or bitmap of the feed.
-    private sealed class BlurStrip(Rect bounds, bool top) : ICustomDrawOperation
+    // Only sample visible pixels. During vertical movement blend two low-opacity samples
+    // along the direction of travel, independent of the length of the feed.
+    private sealed class BlurStrip(Rect bounds, bool top, double spread = 0) : ICustomDrawOperation
     {
         public Rect Bounds => bounds;
         public bool HitTest(Point p) => false;
@@ -99,6 +106,21 @@ public sealed class ScrollEdges : Control
             if (area.Width <= 0 || area.Height <= 1 || area.Left < 0 || area.Top < 0) return;
             using var image = surface.Snapshot(area);
             if (image == null || image.Width != area.Width || image.Height != area.Height) return;
+            if (spread > 0)
+            {
+                using var saved = new SKAutoCanvasRestore(canvas, true);
+                canvas.ResetMatrix();
+                canvas.ClipRect(new SKRect(area.Left, area.Top, area.Right, area.Bottom));
+                float shift = (float)spread * matrix.ScaleY;
+                using var sample = new SKPaint
+                {
+                    Color = SKColors.White.WithAlpha((byte)(38 * Math.Min(1, spread))),
+                    FilterQuality = SKFilterQuality.Low
+                };
+                canvas.DrawImage(image, area.Left, area.Top - shift, sample);
+                canvas.DrawImage(image, area.Left, area.Top + shift, sample);
+                return;
+            }
             using var source = image.ToShader(SKShaderTileMode.Clamp, SKShaderTileMode.Clamp);
             using var falloff = SKShader.CreateLinearGradient(
                 new SKPoint(0, top ? 0 : area.Height), new SKPoint(0, top ? area.Height : 0),

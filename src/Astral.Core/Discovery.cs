@@ -27,10 +27,24 @@ public sealed record Game(long PlaceId, long UniverseId, string Name, string Gen
     ];
 }
 
-public sealed record GameDetails(long PlaceId, string Name, int Playing, Uri? Thumbnail);
+public sealed record GameDetails(long PlaceId, string Name, int Playing, Uri? Thumbnail)
+{
+    public long UniverseId { get; init; }
+    public long RootPlaceId { get; init; }
+    public string? Description { get; init; }
+    public string? Creator { get; init; }
+    public string? Genre { get; init; }
+    public long? Visits { get; init; }
+    public long? Favorites { get; init; }
+    public int? MaxPlayers { get; init; }
+    public DateTimeOffset? Created { get; init; }
+    public DateTimeOffset? Updated { get; init; }
+}
 
 public interface IDiscovery
 {
+    Task<ServerPage> ServersAsync(long place, string? cursor, CancellationToken token) =>
+        Task.FromException<ServerPage>(new HttpRequestException());
     Task<GamePage> SearchAsync(string topic, string? cursor, CancellationToken token);
     Task<GameDetails[]> FetchAsync(Game[] games, CancellationToken token);
     Task<byte[]> DownloadAsync(Uri uri, CancellationToken token);
@@ -43,7 +57,31 @@ public sealed partial class Discovery(HttpClient client) : IDiscovery
         AllowAutoRedirect = false, UseCookies = false
     }) { Timeout = TimeSpan.FromSeconds(8), MaxResponseContentBufferSize = 3 * 1024 * 1024 });
 
-    private sealed record Metadata(long Id, long RootPlaceId, string Name, int Playing);
+    private sealed record Creator(string? Name);
+    private sealed record Universe(long UniverseId);
+    private sealed record Metadata(long Id, long RootPlaceId, string Name, int Playing, string? Description,
+        Creator? Creator, string? Genre, long? Visits, long? FavoritedCount, int? MaxPlayers,
+        DateTimeOffset? Created, DateTimeOffset? Updated);
+
+    public Task<ServerPage> ServersAsync(long place, string? cursor, CancellationToken token) =>
+        new OnlineTools(client).ServersAsync(place, cursor, token);
+
+    // A log entry can be a subplace. Resolve its universe but keep the original join target.
+    private readonly SemaphoreSlim _lookups = new(3);
+    private async Task<Game?> Resolve(Game game, CancellationToken token)
+    {
+        if (game.UniverseId > 0) return game;
+        await _lookups.WaitAsync(token).ConfigureAwait(false);
+        try
+        {
+            var result = await client.GetFromJsonAsync<Universe>(
+                $"https://apis.roblox.com/universes/v1/places/{game.PlaceId}/universe", token).ConfigureAwait(false);
+            return result is { UniverseId: > 0 } ? game with { UniverseId = result.UniverseId } : null;
+        }
+        catch (Exception e) when (!token.IsCancellationRequested && e is HttpRequestException or JsonException or OperationCanceledException)
+        { return null; }
+        finally { _lookups.Release(); }
+    }
     private sealed record Thumbnail(string State, string ImageUrl);
     private sealed record Images(long UniverseId, Thumbnail[] Thumbnails);
     private sealed record Results<T>(T[] Data);
@@ -51,7 +89,11 @@ public sealed partial class Discovery(HttpClient client) : IDiscovery
     public async Task<GameDetails[]> FetchAsync(Game[] games, CancellationToken token)
     {
         if (games.Length == 0) return [];
-        var ids = string.Join(',', games.Select(g => g.UniverseId));
+        var resolved = await Task.WhenAll(games.Where(g => g.PlaceId > 0).DistinctBy(g => g.PlaceId)
+            .Select(g => Resolve(g, token))).ConfigureAwait(false);
+        var places = resolved.OfType<Game>().ToArray();
+        if (places.Length == 0) return [];
+        var ids = string.Join(',', places.Select(g => g.UniverseId).Distinct());
         var metadata = await client.GetFromJsonAsync<Results<Metadata>>(
             $"https://games.roblox.com/v1/games?universeIds={ids}", token).ConfigureAwait(false);
         if (metadata?.Data is not { Length: > 0 }) return [];
@@ -72,12 +114,25 @@ public sealed partial class Discovery(HttpClient client) : IDiscovery
         {
             // Player counts are useful even when the thumbnail service is unavailable.
         }
-        return metadata.Data.Where(m => m is { Playing: >= 0 } && !string.IsNullOrWhiteSpace(m.Name)
-                && games.Any(g => g.PlaceId == m.RootPlaceId && g.UniverseId == m.Id))
-            .Select(m => new GameDetails(m.RootPlaceId, m.Name, m.Playing, thumbnails.GetValueOrDefault(m.Id))).ToArray();
+        var byUniverse = metadata.Data.Where(m => m is { RootPlaceId: > 0, Playing: >= 0 }
+                && !string.IsNullOrWhiteSpace(m.Name)).DistinctBy(m => m.Id).ToDictionary(m => m.Id);
+        var details = new List<GameDetails>();
+        foreach (var game in places)
+        {
+            if (!byUniverse.TryGetValue(game.UniverseId, out var m)) continue;
+            // Known root IDs must still match. Only an authoritative place lookup can map a subplace.
+            if (game.PlaceId != m.RootPlaceId && games.Any(g => g.PlaceId == game.PlaceId && g.UniverseId > 0)) continue;
+            details.Add(new(game.PlaceId, m.Name, m.Playing, thumbnails.GetValueOrDefault(m.Id))
+            {
+                UniverseId = m.Id, RootPlaceId = m.RootPlaceId, Description = m.Description,
+                Creator = m.Creator?.Name, Genre = m.Genre, Visits = m.Visits, Favorites = m.FavoritedCount,
+                MaxPlayers = m.MaxPlayers, Created = m.Created, Updated = m.Updated
+            });
+        }
+        return details.ToArray();
     }
 
-    private static bool IsThumbnail(Uri uri) => uri.IsAbsoluteUri && uri.Scheme == Uri.UriSchemeHttps
+    internal static bool IsThumbnail(Uri uri) => uri.IsAbsoluteUri && uri.Scheme == Uri.UriSchemeHttps
         && uri.IsDefaultPort && uri.IdnHost.EndsWith(".rbxcdn.com", StringComparison.OrdinalIgnoreCase);
 
     public Task<byte[]> DownloadAsync(Uri uri, CancellationToken token) => IsThumbnail(uri)

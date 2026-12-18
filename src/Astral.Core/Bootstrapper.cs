@@ -3,7 +3,7 @@ using System.Net.Http.Json;
 
 namespace Astral.Core;
 
-public enum Destination { Website, Download, Status, Friends, Charts, Account, Studio, Releases }
+public enum Destination { Website, Download, Status, Friends, Charts, Account, Studio, Releases, Avatar }
 public record Player(string Directory)
 {
     public string Version => Path.GetFileName(Directory);
@@ -26,6 +26,7 @@ public interface IBootstrapper
     bool IsRunning();
     long[] RecentPlaces();
     void OpenGame(long placeId);
+    void Join(long placeId, Guid? server);
     void Open(Destination destination);
     void Launch(Player player, Graphics graphics);
     void Restore(Player player);
@@ -72,6 +73,9 @@ public sealed class Bootstrapper(ClientSettings settings) : IBootstrapper
         ? PlayHistory.Read(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Roblox", "logs"))
         : [];
 
+    public void Join(long placeId, Guid? server) =>
+        Process.Start(new ProcessStartInfo(OnlineTools.Join(placeId, server)) { UseShellExecute = true })?.Dispose();
+
     public void OpenGame(long placeId)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(placeId);
@@ -82,6 +86,7 @@ public sealed class Bootstrapper(ClientSettings settings) : IBootstrapper
     {
         var url = destination switch
         {
+            Destination.Avatar => "https://www.roblox.com/my/avatar",
             Destination.Releases => "https://github.com/AstraEnjoyer/Astral-Roblox/releases/latest",
             Destination.Account => "https://www.roblox.com/my/account",
             Destination.Studio => "https://create.roblox.com/landing",

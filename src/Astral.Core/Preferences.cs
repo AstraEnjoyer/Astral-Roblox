@@ -67,7 +67,7 @@ public sealed record Preferences
     public bool ReducedMotion { get; init; }
     public Appearance Theme { get; init; }
     public ColourScheme Scheme { get; init; }
-    public Highlight Highlight { get; init; }
+    public Highlight Highlight { get; init; } = Highlight.Blue;
     public bool Artwork { get; init; }
     public string[] Interests { get; init; } = [];
     public ActivityEntry[] History { get; init; } = [];

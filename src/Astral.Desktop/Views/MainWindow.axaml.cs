@@ -2,8 +2,6 @@ using System.Diagnostics;
 using Astral.Core;
 using Astral.Desktop.ViewModels;
 using Avalonia;
-using Avalonia.Animation;
-using Avalonia.Animation.Easings;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -22,8 +20,20 @@ public partial class MainWindow : Window
     private readonly MainViewModel _model;
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(5) };
     private readonly CancellationTokenSource _lifetime = new();
-    private bool _collapsed;
-    private CancellationTokenSource? _searchAnimation;
+    private bool _collapsed, _beforeAvatar;
+    private AvatarViewModel? _avatar;
+    private void ShowAvatar(bool active)
+    {
+        if (AvatarView.IsVisible == active) return;
+        if (active)
+        {
+            _beforeAvatar = _collapsed;
+            AvatarView.DataContext = _avatar ??= new AvatarViewModel(AvatarApi.Create());
+        }
+        _collapsed = active || _beforeAvatar;
+        AvatarView.IsVisible = active;
+        UpdateLayoutSize();
+    }
     private readonly TranslateTransform _markerOffset = new();
     private readonly TranslateTransform _pageOffset = new();
     private int _transition;
@@ -32,7 +42,7 @@ public partial class MainWindow : Window
     private long _lastScrollTick;
     private bool _scrollFramePending;
     private double _destination;
-    private double _scrollPosition;
+    private double _scrollPosition, _beforeGame;
     private long _returnStart;
     private double _returnFrom, _returnTarget;
     private int _railVersion;
@@ -55,19 +65,26 @@ public partial class MainWindow : Window
         };
         if (OperatingSystem.IsWindows())
         {
+            // Keep WS_CAPTION and WS_SYSMENU for DWM while extending our own title bar.
+            SystemDecorations = SystemDecorations.Full;
             ExtendClientAreaToDecorationsHint = true;
             ExtendClientAreaChromeHints = ExtendClientAreaChromeHints.NoChrome;
             ExtendClientAreaTitleBarHeightHint = 0;
         }
+        TrackCaret();
         DataContext = model;
+        PreferencesView.TransparencySlider.ValueChanged += (_, _) =>
+            ArtworkLayer.Opacity = 1 - PreferencesView.TransparencySlider.Value / 100;
         SubRail.IsVisible = model.InSubmenu;
         MainRail.IsVisible = !model.InSubmenu;
         ToolHost.Show(model.Page);
+        ShowAvatar(model.Page == Section.Avatar);
+        ExperienceView.IsVisible = model.ViewingGame;
         model.ShowResults += () =>
         {
             if (model.Page == Section.QuickPlay) Scroll.Offset = default;
         };
-        model.MinimizeRequested += () => WindowState = WindowState.Minimized;
+        model.MinimizeRequested += () => SystemCommand(Caption.Minimize);
         PreferencesView.ShadeSlider.ValueChanged += (_, _) => Shade.Opacity = PreferencesView.ShadeSlider.Value / 100;
         PreferencesView.BlurSlider.ValueChanged += (_, _) => ApplyBackdrop(PreferencesView.BlurSlider.Value);
         model.ThemeChanged += ApplyTheme;
@@ -76,12 +93,32 @@ public partial class MainWindow : Window
         _timer.Tick += (_, _) => { _timer.Stop(); model.Notice = null; };
         model.PropertyChanged += (_, args) =>
         {
+            if (args.PropertyName == nameof(model.Experience))
+            {
+                _lastScrollTick = _returnStart = 0;
+                if (!ExperienceView.IsVisible && model.ViewingGame) _beforeGame = Scroll.Offset.Y;
+                ExperienceView.IsVisible = model.ViewingGame;
+                ShowAvatar(model.Page == Section.Avatar && !model.ViewingGame);
+                ToTop.IsVisible = false;
+                Scroll.Offset = default;
+                if (!model.ViewingGame)
+                {
+                    var page = model.Page;
+                    Dispatcher.UIThread.Post(() =>
+                    {
+                        if (model.Page != page || model.ViewingGame) return;
+                        Scroll.UpdateLayout();
+                        Scroll.Offset = new Vector(0, _beforeGame);
+                    }, DispatcherPriority.Loaded);
+                }
+            }
             if (args.PropertyName == nameof(model.Page))
             {
                 _lastScrollTick = _returnStart = 0;
                 ToTop.IsVisible = false;
                 Scroll.Offset = default;
                 ToolHost.Show(model.Page);
+                ShowAvatar(model.Page == Section.Avatar);
                 var railChanged = NavigationItem.Advanced(_previousPage) != model.IsAdvanced
                     || (_previousPage == Section.Settings) != model.Settings;
                 if (railChanged)
@@ -94,7 +131,7 @@ public partial class MainWindow : Window
             if (args.PropertyName == nameof(model.ReducedMotion) && model.ReducedMotion)
             {
                 _lastScrollTick = _returnStart = 0;
-                _searchAnimation?.Cancel();
+                AnimateSearch(model.Search.IsOpen);
                 PositionPage();
             }
             if (args.PropertyName == nameof(model.Tray)) UpdateTray();
@@ -113,10 +150,14 @@ public partial class MainWindow : Window
             {
                 _previousFocus = FocusManager?.GetFocusedElement();
                 _lastScrollTick = _returnStart = 0;
-                AnimateSearch();
+                AnimateSearch(true);
                 Dispatcher.UIThread.Post(Spotlight.FocusInput, DispatcherPriority.Loaded);
             }
-            else if (_previousFocus?.Focus() != true) Find.Focus();
+            else
+            {
+                AnimateSearch(false);
+                if (_previousFocus?.Focus() != true) Find.Focus();
+            }
         };
         model.Search.FocusSetting += name => Dispatcher.UIThread.Post(() => Reveal(name), DispatcherPriority.Loaded);
         AddHandler(KeyDownEvent, OnKey, RoutingStrategies.Tunnel);
@@ -125,7 +166,7 @@ public partial class MainWindow : Window
         Scroll.AddHandler(KeyDownEvent, (_, _) => _lastScrollTick = _returnStart = 0, RoutingStrategies.Tunnel);
         model.Browse.Trimming += count =>
         {
-            if (model.Browse.Search.Active || !model.Home) return;
+            if (model.ViewingGame || model.Browse.Search.Active || !model.Home) return;
             var columns = Classes.Contains("narrow") ? 3 : 4;
             var row = Pages.GetVisualDescendants().OfType<Button>().FirstOrDefault(b => b.Classes.Contains("game"));
             if (row == null) return;
@@ -141,8 +182,8 @@ public partial class MainWindow : Window
         };
         Scroll.ScrollChanged += (_, _) =>
         {
-            if (model.Settings && _returnStart == 0) TrackSection();
-            ToTop.IsVisible = model.Home && Scroll.Offset.Y > Math.Min(420, Scroll.Viewport.Height * .65);
+            if (model.Settings && !model.ViewingGame && _returnStart == 0) TrackSection();
+            ShowTop(model.Home && !model.ViewingGame && Scroll.Offset.Y > Math.Min(420, Scroll.Viewport.Height * .65));
             LoadNearEnd();
         };
         model.Browse.PropertyChanged += (_, args) =>
@@ -170,13 +211,15 @@ public partial class MainWindow : Window
         {
             _timer.Stop();
             _lastScrollTick = _returnStart = 0;
-            _searchAnimation?.Cancel();
+            StopCaret();
             _transition++;
             _lifetime.Cancel();
             _tray?.Dispose();
             model.DisconnectDiscord();
             model.UpdateClock(false);
             _customArt?.Dispose();
+            _avatar?.Dispose();
+            model.Experience?.Dispose();
             model.Search.Games.Dispose();
             model.Browse.Dispose();
         };
@@ -235,6 +278,7 @@ public partial class MainWindow : Window
         else if (!search.IsOpen && _model.Home && e.Key == Key.F && e.KeyModifiers.HasFlag(KeyModifiers.Control))
         {
             _lastScrollTick = _returnStart = 0;
+            _model.CloseExperience();
             HomeView.FocusSearch();
         }
         else if (e.Key == Key.K && e.KeyModifiers.HasFlag(KeyModifiers.Control))
@@ -253,6 +297,7 @@ public partial class MainWindow : Window
                 default: return;
             }
         }
+        else if (e.Key == Key.Escape && _model.ViewingGame) _model.CloseExperience();
         else if (e.Key == Key.Escape && _model.InSubmenu) _model.BackCommand.Execute(null);
         else return;
         e.Handled = true;
@@ -261,6 +306,7 @@ public partial class MainWindow : Window
     private void ApplyTheme()
     {
         var tools = _model.Tools;
+        ArtworkLayer.Opacity = tools.ArtworkOpacity / 100d;
         Shade.Opacity = tools.Shade / 100d;
         if (tools.Font.Length == 0) ClearValue(FontFamilyProperty);
         else FontFamily = new FontFamily(tools.Font);
@@ -311,7 +357,7 @@ public partial class MainWindow : Window
         if (radius == 0) ArtLayer.Effect = null;
         else if (ArtLayer.Effect is BlurEffect blur) blur.Radius = radius;
         else ArtLayer.Effect = new BlurEffect { Radius = radius };
-        if (native && !_model.Artwork && surface is ISolidColorBrush colour)
+        if (native && surface is ISolidColorBrush colour)
             Shell.Background = new SolidColorBrush(colour.Color, _model.Acrylic ? .48 + amount * .43 : .7);
         else Shell.Background = surface;
     }
@@ -370,7 +416,14 @@ public partial class MainWindow : Window
             : Navigation.GetVisualDescendants().OfType<Button>().FirstOrDefault(
             b => b.DataContext is NavigationItem { Selected: true });
         if (row == null || row.Bounds.Height == 0 ||
-            row.TranslatePoint(new Point(0, row.Bounds.Height / 2), Navigation) is not { } centre) return;
+            row.TranslatePoint(new Point(0, row.Bounds.Height / 2), Navigation) is not { } centre)
+        {
+            _pageOffset.Y = 0;
+            Edges.PageBlur = 0;
+            PageMarker.Effect = null;
+            Pages.Opacity = 1;
+            return;
+        }
 
         double start = _markerOffset.Y;
         double end = centre.Y - PageMarker.Height / 2;
@@ -380,6 +433,8 @@ public partial class MainWindow : Window
         {
             _markerOffset.Y = end;
             _pageOffset.Y = 0;
+            Edges.PageBlur = 0;
+            PageMarker.Effect = null;
             Pages.Opacity = 1;
             return;
         }
@@ -406,6 +461,8 @@ public partial class MainWindow : Window
         {
             double rest = (1 - t) * (1 - t);
             _pageOffset.Y = travel * rest;
+            Edges.PageBlur = BlurScale * rest * 6;
+            Soften(PageMarker, 12 * t * (1 - t));
             Pages.Opacity = 1 - .67 * rest;
             _markerOffset.Y = start + (end - start) * (t * t * (3 - 2 * t));
         }
@@ -429,6 +486,8 @@ public partial class MainWindow : Window
             var progress = 1 - Math.Pow(1 - t, 3);
             var slide = submenu ? 1 - progress : progress;
             offset.X = Navigation.Bounds.Width * slide;
+            Soften(SubRail, 22 * t * (1 - t));
+            Soften(MainRail, 9 * t * (1 - t));
             SubRail.Opacity = 1 - slide;
             MainRail.Opacity = slide;
             if (t < 1) RequestAnimationFrame(Tick);
@@ -439,28 +498,6 @@ public partial class MainWindow : Window
                 SubRail.RenderTransform = null;
             }
         }
-    }
-
-    private async void AnimateSearch()
-    {
-        _searchAnimation?.Cancel();
-        if (_model.ReducedMotion) return;
-        _searchAnimation = new CancellationTokenSource();
-        var animation = new Animation
-        {
-            Duration = TimeSpan.FromMilliseconds(195),
-            Easing = new CubicEaseOut(),
-            Children =
-            {
-                new KeyFrame { Cue = new Cue(0), Setters =
-                    { new Setter(OpacityProperty, 0.2), new Setter(TranslateTransform.YProperty, 10d) } },
-                new KeyFrame { Cue = new Cue(1), Setters =
-                    { new Setter(OpacityProperty, 1d), new Setter(TranslateTransform.YProperty, 0d) } }
-            }
-        };
-        var token = _searchAnimation.Token;
-        try { await animation.RunAsync(Spotlight, token); }
-        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
     }
 
     private void GoToSetting(object? sender, RoutedEventArgs args) => ScrollToSetting(sender == PlayerLink);
@@ -541,15 +578,18 @@ public partial class MainWindow : Window
     private void ScrollFrame(TimeSpan _)
     {
         _scrollFramePending = false;
+        // Limit scroll blur to the viewport. The feed can be many screens tall.
+        if (_returnStart == 0 && _lastScrollTick == 0) Edges.ScrollBlur = 0;
         if (_returnStart != 0)
         {
             var duration = Math.Clamp(300 + Math.Sqrt(Math.Abs(_returnFrom - _returnTarget)) * 3.5, 340, 680);
             var progress = Math.Min(1, Stopwatch.GetElapsedTime(_returnStart).TotalMilliseconds / duration);
             var remaining = 1 - progress;
             Scroll.Offset = new Vector(0, _returnTarget + (_returnFrom - _returnTarget) * remaining * remaining * (1 + 2 * progress));
-            if (progress == 1) _returnStart = 0;
+            if (progress == 1) { _returnStart = 0; Edges.ScrollBlur = 0; }
             else
             {
+                Edges.ScrollBlur = BlurScale * Math.Min(4, Math.Abs(_returnTarget - _returnFrom) / 170) * 4 * progress * remaining;
                 _scrollFramePending = true;
                 RequestAnimationFrame(ScrollFrame);
             }
@@ -571,10 +611,12 @@ public partial class MainWindow : Window
         if (Math.Abs(gap) < 1)
         {
             _lastScrollTick = 0;
+            Edges.ScrollBlur = 0;
             Scroll.Offset = new Vector(0, _destination);
             return;
         }
 
+        Edges.ScrollBlur = BlurScale * Math.Min(2.8, Math.Abs(gap) / 60);
         _scrollPosition += gap * fraction;
         Scroll.Offset = new Vector(0, _scrollPosition);
         if (_scrollFramePending) return;
@@ -585,7 +627,7 @@ public partial class MainWindow : Window
     private void LoadNearEnd()
     {
         var feed = _model.Browse;
-        if (_lifetime.IsCancellationRequested || !_model.Home || feed.Search.Active || !feed.HasMore || feed.Loading || feed.Paused)
+        if (_lifetime.IsCancellationRequested || !_model.Home || _model.ViewingGame || feed.Search.Active || !feed.HasMore || feed.Loading || feed.Paused)
             return;
         var remaining = Scroll.Extent.Height - Scroll.Viewport.Height - Scroll.Offset.Y;
         if (Scroll.Viewport.Height > 0 && Scroll.Extent.Height > 0 &&
@@ -595,9 +637,11 @@ public partial class MainWindow : Window
 
     private void UpdateLayoutSize()
     {
-        Classes.Set("short", Bounds.Height < 690);
+        Classes.Set("short", Bounds.Height < 740);
         Classes.Set("folded", _collapsed && Bounds.Width >= 970);
         Classes.Set("small", Bounds.Width < 970);
+        if (Classes.Contains("compact") != (_collapsed || Bounds.Width < 970))
+            MotionPulse(Navigation, 220, 2.8);
         Classes.Set("compact", _collapsed || Bounds.Width < 970);
         Classes.Set("narrow", Bounds.Width < 880 || (Bounds.Width >= 970 && Bounds.Width < 1050));
     }
@@ -616,8 +660,8 @@ public partial class MainWindow : Window
         else BeginMoveDrag(args);
     }
 
-    private void CloseWindow(object? sender, RoutedEventArgs args) => Close();
-    private void MinimizeWindow(object? sender, RoutedEventArgs args) => WindowState = WindowState.Minimized;
+    private void CloseWindow(object? sender, RoutedEventArgs args) => SystemCommand(Caption.Close);
+    private void MinimizeWindow(object? sender, RoutedEventArgs args) => SystemCommand(Caption.Minimize);
     private void MaximizeWindow(object? sender, RoutedEventArgs args) =>
-        WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+        SystemCommand(WindowState == WindowState.Maximized ? Caption.Restore : Caption.Maximize);
 }
