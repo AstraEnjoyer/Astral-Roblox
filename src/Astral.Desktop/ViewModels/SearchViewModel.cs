@@ -16,7 +16,7 @@ public sealed partial class SearchViewModel : ObservableObject
         Games = main.Browse.CreateSearch();
         Games.PropertyChanged += (_, e) =>
         {
-            if (GamesOnly && e.PropertyName == nameof(GameSearch.Cards)) ShowGames();
+            if (GamesOnly && IsOpen && e.PropertyName == nameof(GameSearch.Cards)) ShowGames();
         };
     }
 
@@ -147,7 +147,7 @@ public sealed partial class SearchViewModel : ObservableObject
             yield return new(theme.Label, "Appearance", "Sun", () => theme.Choose.Execute(null), "color palette");
 
         foreach (var name in new[] { "Appearance", "Roblox Player", "Window title", "Dynamic title", "Cycle colour themes",
-                     "Interface font", "Artwork shade", "Window backdrop", "Acrylic strength", "Theme", "Highlight colour", "Background artwork", "Reduce motion", "Minimize on launch" })
+                     "Interface font", "Artwork shade", "Artwork transparency", "Motion blur", "Window backdrop", "Acrylic strength", "Theme", "Highlight colour", "Background artwork", "Reduce motion", "Minimize on launch" })
             yield return Setting(name, Section.Settings);
         foreach (var name in new[] { "Graphics renderer", "Texture quality", "Anti-aliasing", "Use gray sky", "Hide terrain grass" })
             yield return Setting(name, Section.Graphics);
@@ -159,7 +159,7 @@ public sealed partial class SearchViewModel : ObservableObject
                 main.NavigateCommand.Execute(Section.Profiles);
             });
         foreach (var game in main.Browse.Catalog.Concat(main.Browse.Recent).DistinctBy(c => c.Game.PlaceId))
-            yield return new(game.Name, "Game", "External", () => game.Open.Execute(null), $"{game.Game.Name} {game.Game.Genre} {game.Game.PlaceId}");
+            yield return new(game.Name, "Game", "Gamepad", () => game.Open.Execute(null), $"{game.Game.Name} {game.Game.Genre} {game.Game.PlaceId}");
     }
 
     private SearchResult Setting(string label, Section page) => new(label, "Setting", "Sliders", () =>

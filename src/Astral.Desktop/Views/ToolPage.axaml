@@ -219,12 +219,12 @@
               <ToggleSwitch Grid.Column="1" AutomationProperties.Name="Personalize discovery using games opened here" IsChecked="{Binding Personalize, Mode=TwoWay}"/>
             </Grid>
             <Grid Classes="item" ColumnDefinitions="*,Auto">
-              <TextBlock Text="Open games directly with the installed Roblox app"/>
-              <ToggleSwitch Grid.Column="1" AutomationProperties.Name="Open games directly with the installed Roblox app" IsChecked="{Binding DirectPlay, Mode=TwoWay}"/>
+              <TextBlock Text="Use the installed Roblox app for Quick Play shortcuts"/>
+              <ToggleSwitch Grid.Column="1" AutomationProperties.Name="Use the installed Roblox app for Quick Play shortcuts" IsChecked="{Binding DirectPlay, Mode=TwoWay}"/>
             </Grid>
           </StackPanel>
         </Border>
-        <TextBlock Classes="sub" Text="Direct links use the registered Roblox app. Apply settings first if you want them to take effect before joining. Feed preferences update when you refresh."/>
+        <TextBlock Classes="sub" Text="Recent game names and thumbnails use place IDs sent to Roblox. Logs stay on this device. Play on an experience page always requests the installed app."/>
         <WrapPanel>
           <Button Content="Reopen last game" Command="{Binding RejoinCommand}"/>
           <Button Content="Reset playtime" Command="{Binding ResetTimeCommand}"/>
@@ -400,10 +400,12 @@
     <DataTemplate x:Key="Place" x:DataType="vm:PlaceRow">
       <Border Classes="group" Padding="16,12" Margin="0,0,0,8">
         <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="7">
+          <Button Classes="link" Command="{Binding Details}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
           <StackPanel Spacing="4">
             <TextBlock Text="{Binding Place.Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
             <TextBlock Text="{Binding Place.Place}" Classes="caption"/>
           </StackPanel>
+          </Button>
           <Button Grid.Column="1" Content="{Binding Label}" Command="{Binding Pin}"/>
           <Button Grid.Column="2" Content="Shortcut" Click="SaveShortcut"/>
           <Button Grid.Column="3" Content="Servers" Command="{Binding Inspect}"/>

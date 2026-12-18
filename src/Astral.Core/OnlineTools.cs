@@ -56,12 +56,12 @@ public sealed class OnlineTools(HttpClient client)
         return library.Save(pack.Name, AssetLibrary.ReadPack(stream)) with { Enabled = false };
     }
 
-    public async Task<ServerPage> ServersAsync(long place, string? cursor)
+    public async Task<ServerPage> ServersAsync(long place, string? cursor, CancellationToken token = default)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(place);
         var url = $"https://games.roblox.com/v1/games/{place}/servers/Public?sortOrder=Asc&excludeFullGames=true&limit=50";
         if (!string.IsNullOrEmpty(cursor)) url += "&cursor=" + Uri.EscapeDataString(cursor);
-        var page = await client.GetFromJsonAsync<ServerPage>(url);
+        var page = await client.GetFromJsonAsync<ServerPage>(url, token);
         if (page?.Data == null) throw new InvalidDataException("Server list unavailable.");
         return page with { Data = page.Data.Where(s => s != null && s.Id != Guid.Empty && s.Playing < s.MaxPlayers)
             .OrderBy(s => s.Ping is > 0 ? s.Ping : int.MaxValue).ToArray() };

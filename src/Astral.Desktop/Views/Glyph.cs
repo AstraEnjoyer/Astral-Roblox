@@ -18,6 +18,7 @@ public class Glyph : Control
 
     private static readonly Dictionary<string, StreamGeometry> Icons = new Dictionary<string, string>
     {
+        ["Avatar"] = "M5 21V19C5 12 19 12 19 19V21ZM7.6 7a4.4 4.4 0 1 0 8.8 0a4.4 4.4 0 1 0 -8.8 0",
         ["Home"] = "M3 10L12 2.8 21 10V19Q21 21 19 21H15V14H9V21H5Q3 21 3 19Z",
         ["Layers"] = "M2 7L12 2L22 7L12 12Z M2 12L12 17L22 12 M2 17L12 22L22 17",
         ["Sliders"] = "M3 6H7 M11 6H21 M3 12H14 M18 12H21 M3 18H5 M9 18H21 M7 6a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M14 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M5 18a2 2 0 1 0 4 0a2 2 0 1 0 -4 0",
@@ -57,6 +58,7 @@ public class Glyph : Control
     // Closed paths with negative space keep hands, facets and counters legible at 20 px.
     private static readonly Dictionary<string, StreamGeometry> Solid = new Dictionary<string, string>
     {
+        ["Avatar"] = "M3 21V19C3 11 21 11 21 19V21ZM6.8 7a5.2 5.2 0 1 0 10.4 0a5.2 5.2 0 1 0 -10.4 0",
         ["Home"] = "M2 10Q2 9 3 8.3L10.7 2.3Q12 1.4 13.3 2.3L21 8.3Q22 9 22 10V19Q22 22 19 22H14.4V15H9.6V22H5Q2 22 2 19Z",
         ["Layers"] = "M1 7L12 1.5L23 7L12 12.5Z M1 12L4.5 10.3L12 14L19.5 10.3L23 12L12 17.5Z M1 17L4.5 15.3L12 19L19.5 15.3L23 17L12 22.5Z",
         ["Monitor"] = "M4 2.5H20Q23 2.5 23 5.5V15Q23 18 20 18H13.5V20H17V22H7V20H10.5V18H4Q1 18 1 15V5.5Q1 2.5 4 2.5Z M10 14H14V15.5H10Z",
@@ -81,6 +83,7 @@ public class Glyph : Control
         base.OnPropertyChanged(change);
         if (change.Property != FilledProperty) return;
         var run = ++_animation;
+        Effect = null;
         _lift = 0;
         if (!Filled || TopLevel.GetTopLevel(this) is not Window window || !window.Classes.Contains("motion")) return;
         long start = 0;
@@ -91,6 +94,7 @@ public class Glyph : Control
             if (run != _animation) return;
             if (start == 0) start = Stopwatch.GetTimestamp();
             var t = window.Classes.Contains("motion") ? Math.Min(1, Stopwatch.GetElapsedTime(start).TotalMilliseconds / 265) : 1;
+            if (window is MainWindow main) main.Soften(this, 6 * t * (1 - t));
             _lift = t < 1 ? Math.Sin(t * Math.PI) * (1 - t) * 1.72 : 0;
             InvalidateVisual();
             if (t < 1) window.RequestAnimationFrame(Frame);

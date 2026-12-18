@@ -19,6 +19,8 @@ public sealed record Toolkit
     public bool PageInTitle { get; init; }
     public int Backdrop { get; init; }
     public int AcrylicStrength { get; init; } = 45;
+    public int ArtworkOpacity { get; init; } = 80;
+    public int MotionBlur { get; init; } = 35;
     public bool CheckUpdates { get; init; }
     public bool TrackTime { get; init; }
     public bool ShowRecent { get; init; } = true;
@@ -41,5 +43,6 @@ public sealed record Toolkit
         && Identifier(Channel) && (StudioBuild == "" || Identifier(StudioBuild)) && (PlayerBuild == "" || Identifier(PlayerBuild))
         && Font is { Length: <= 150 } && Font.IndexOfAny([':', '/', '\\', '#']) < 0
         && WindowTitle is { Length: > 0 and <= 32 } && !WindowTitle.Any(char.IsControl)
+        && ArtworkOpacity is >= 0 and <= 100 && MotionBlur is >= 0 and <= 100
         && AcrylicStrength is >= 0 and <= 100 && Shade is >= 40 and <= 90 && Seconds >= 0 && Backdrop is >= 0 and <= 3;
 }

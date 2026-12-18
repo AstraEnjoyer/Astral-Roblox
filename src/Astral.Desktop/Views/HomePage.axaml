@@ -160,7 +160,13 @@
       </Button>
     </Grid>
     <StackPanel IsVisible="{Binding Browse.HasRecent}" Spacing="12" Margin="0,22,0,0">
-      <TextBlock Classes="title" Text="Continue on this device"/>
+      <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16">
+        <TextBlock Classes="title" Text="Continue on this device"/>
+        <TextBlock Classes="sub" Grid.Column="1" Text="{Binding Browse.RecentStatus}" VerticalAlignment="Center"/>
+        <Button Grid.Column="2" Classes="icon" ToolTip.Tip="Refresh recent games" Command="{Binding Browse.RefreshRecentCommand}" AutomationProperties.Name="Refresh recent games">
+          <v:Glyph Kind="Refresh" Classes="small"/>
+        </Button>
+      </Grid>
       <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
         <ItemsControl ItemsSource="{Binding Browse.Recent}">
           <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="10"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
@@ -168,13 +174,13 @@
             <DataTemplate x:DataType="vm:GameCard">
               <Button Padding="6" CornerRadius="13" Command="{Binding Open}" Margin="0,0,0,8" ToolTip.Tip="{Binding Name}">
                 <StackPanel Orientation="Horizontal" Spacing="10">
-                  <Border Width="48" Height="48" CornerRadius="9" ClipToBounds="True" Background="{DynamicResource Active}">
+                  <Border Width="96" Height="58" CornerRadius="9" ClipToBounds="True" Background="{DynamicResource Active}">
                     <Grid>
                       <v:Glyph Kind="History" IsVisible="{Binding ShowPlaceholder}"/>
                       <Image Stretch="UniformToFill" Source="{Binding Cover}"/>
                     </Grid>
                   </Border>
-                  <TextBlock Text="{Binding Name}" VerticalAlignment="Center" MaxWidth="140" Margin="0,0,8,0" TextTrimming="CharacterEllipsis"/>
+                  <TextBlock Text="{Binding Name}" VerticalAlignment="Center" MaxWidth="144" Margin="0,0,8,0" TextTrimming="CharacterEllipsis"/>
                 </StackPanel>
               </Button>
             </DataTemplate>
@@ -223,7 +229,7 @@
       <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Classes="covers"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
       <ItemsControl.ItemTemplate>
         <DataTemplate x:DataType="vm:GameCard">
-          <Button Classes="game" Command="{Binding Open}" ToolTip.Tip="{Binding Name, StringFormat='Open {0} on Roblox'}">
+          <Button Classes="game" Command="{Binding Open}" ToolTip.Tip="{Binding Name, StringFormat='View {0}'}">
             <StackPanel>
               <Border Classes="cover" CornerRadius="14" ClipToBounds="True" Background="{DynamicResource Sidebar}">
                 <Grid>

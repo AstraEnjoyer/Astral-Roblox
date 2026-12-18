@@ -171,6 +171,27 @@ public sealed partial class MainViewModel
 
     public string[] Backdrops { get; } = ["Solid", "Mica", "Acrylic", "Blur"];
     public bool Acrylic => Backdrop == 2;
+    public double ArtworkTransparency
+    {
+        get => 100 - Tools.ArtworkOpacity;
+        set
+        {
+            if (value == ArtworkTransparency || !SaveTools(Tools with { ArtworkOpacity = 100 - (int)Math.Round(value) })) return;
+            OnPropertyChanged();
+            ThemeChanged?.Invoke();
+        }
+    }
+
+    public double MotionBlur
+    {
+        get => Tools.MotionBlur;
+        set
+        {
+            if (value != MotionBlur && SaveTools(Tools with { MotionBlur = (int)Math.Round(value) }))
+                OnPropertyChanged();
+        }
+    }
+
     public double ArtworkShade
     {
         get => Tools.Shade;
@@ -345,7 +366,7 @@ public sealed partial class MainViewModel
             Browse.Personalize = Personalize;
             _sessionStart = _credited = 0;
             UpdateClock(Running);
-            foreach (var name in new[] { nameof(WindowTitle), nameof(RotateTheme), nameof(PageInTitle), nameof(Tray), nameof(Backdrop), nameof(Acrylic), nameof(AcrylicStrength), nameof(ArtworkShade), nameof(ConfirmLaunch), nameof(ApplyProfile), nameof(ApplyMods), nameof(Minimize), nameof(ReducedMotion),
+            foreach (var name in new[] { nameof(WindowTitle), nameof(RotateTheme), nameof(PageInTitle), nameof(Tray), nameof(Backdrop), nameof(Acrylic), nameof(AcrylicStrength), nameof(ArtworkShade), nameof(ArtworkTransparency), nameof(MotionBlur), nameof(ConfirmLaunch), nameof(ApplyProfile), nameof(ApplyMods), nameof(Minimize), nameof(ReducedMotion),
                 nameof(CheckUpdates), nameof(CurrentTheme), nameof(ThemeIndex), nameof(Artwork), nameof(Highlight),
                 nameof(Colours), nameof(Tools), nameof(DirectPlay), nameof(Personalize), nameof(ShowRecent), nameof(TrackTime) })
                 OnPropertyChanged(name);

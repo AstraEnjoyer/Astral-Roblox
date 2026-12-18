@@ -68,7 +68,7 @@
   </Window.Styles>
   <Border Name="Shell" CornerRadius="14" ClipToBounds="True" Background="{DynamicResource Surface}">
   <Grid ColumnDefinitions="Auto,*">
-    <Grid Grid.ColumnSpan="2" IsVisible="{Binding Artwork}" IsHitTestVisible="False" ClipToBounds="True">
+    <Grid Name="ArtworkLayer" Grid.ColumnSpan="2" IsVisible="{Binding Artwork}" IsHitTestVisible="False" ClipToBounds="True">
       <Grid Name="ArtLayer">
         <Image Name="Wallpaper" Source="{StaticResource Starlight}" Stretch="UniformToFill" HorizontalAlignment="Stretch" RenderOptions.BitmapInterpolationMode="MediumQuality"/>
         <Border Name="Gradient" IsVisible="{Binding Tools.Gradient}">
@@ -208,8 +208,11 @@
       <ProgressBar Grid.Row="1" Height="3" VerticalAlignment="Top" ZIndex="3" IsVisible="{Binding Busy}" IsIndeterminate="{Binding Busy}"/>
       <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" Name="Scroll">
         <Grid Name="ContentArea" MaxWidth="1120">
-          <Grid Name="Pages" Margin="0,0,0,30" VerticalAlignment="Top">
+          <v:ExperiencePage Name="ExperienceView" Margin="0,0,0,36" VerticalAlignment="Top"
+                            DataContext="{Binding Experience}" IsVisible="False"/>
+          <Grid Name="Pages" IsVisible="{Binding !ViewingGame}" Margin="0,0,0,30" VerticalAlignment="Top">
             <v:HomePage Name="HomeView" IsVisible="{Binding Home}"/>
+            <v:AvatarPage Name="AvatarView" DataContext="{x:Null}" IsVisible="False"/>
             <v:ProfilePage IsVisible="{Binding Profiles}"/>
             <StackPanel IsVisible="{Binding GraphicsPage}" Spacing="18">
               <TextBlock Classes="title" Text="{Binding ActiveName, StringFormat='{}Profile · {0}'}"/>
@@ -246,7 +249,7 @@
           </Grid>
         </Grid>
       </ScrollViewer>
-      <v:ScrollEdges Grid.Row="1"/>
+      <v:ScrollEdges Name="Edges" Grid.Row="1"/>
       <Button Name="ToTop" Grid.Row="1" VerticalAlignment="Bottom" HorizontalAlignment="Right"
               Margin="0,0,32,24" Width="46" Height="46" IsVisible="False" CornerRadius="23"
               Padding="0" Click="BackToTop" ToolTip.Tip="Back to top" AutomationProperties.Name="Back to top">
@@ -275,7 +278,9 @@
         </StackPanel>
       </Border>
     </Grid>
-    <v:SearchPanel Grid.ColumnSpan="2" Name="Spotlight" DataContext="{Binding Search}" IsVisible="{Binding IsOpen}"/>
+    <v:SearchPanel Grid.ColumnSpan="2" Name="Spotlight" DataContext="{Binding Search}" IsVisible="False" IsHitTestVisible="{Binding IsOpen}"/>
+    <Border Name="TypingCaret" Grid.ColumnSpan="2" IsVisible="False" Width="1.25" VerticalAlignment="Top"
+            HorizontalAlignment="Left" IsHitTestVisible="False"/>
   </Grid>
   </Border>
 </Window>

@@ -32,14 +32,28 @@ See the [feature guide and Froststrap comparison](docs/froststrap-coverage.md) f
 - **Search games** on Home or press **Ctrl+F**. Local matches appear immediately. Enter two or more characters to search Roblox by name, or paste a place ID or public game link. **More results** fetches another page when available. **Esc** or the clear button restores the current feed.
 - In **Ctrl+K**, choose **Games** to search Roblox, or use **Ctrl+G** from any page. Toggle Games again to return to Astral search. Ordinary Spotlight queries stay local. Home and Spotlight have independent queries. Live game searches send the search text to Roblox after a short typing pause.
 - **Discover** starts with 16 bundled games, eight at a time. Scroll down for more. Use the floating up arrow to animate back to the top. Scroll again to interrupt the animation. Astral rotates through public Roblox searches and follows page tokens, skipping duplicate games. It keeps up to 96 cards on screen and in scrollback. The feed pauses if the network fails or no new games are available. Use **Show more games** to retry.
-- **For you** ranks results locally using genres from the last 16 game links you opened and recognized recent games. Half of each full batch is reserved for exploring other results. **Activity → Clear history** resets saved genre choices. Local Player logs are separate. Select a game to visit its official Roblox page. Use **Launch Roblox** separately to apply graphics settings.
-- The app requests current game names, player counts and thumbnails from Roblox’s public games and thumbnail APIs. Requests use public search topics, an ephemeral session ID, page tokens and game universe IDs. Astral does not send its saved genre history or Player logs. The app verifies root place IDs before attaching metadata. When offline, it keeps bundled names, genres and original illustrations. Use the refresh icon to retry.
-- **Recently played** links to Roblox’s signed-in home. On Windows, **Continue on this device** can also show up to eight places from join records in the latest 12 Player logs. Astral reads the last 512 KiB per log under `%LOCALAPPDATA%\Roblox\logs`. It keeps the place IDs in memory and never sends logs to the discovery API. Games outside the catalog appear by place ID. Logs may be incomplete and may cover multiple Roblox accounts on the same Windows user profile.
+- **For you** ranks results locally using genres from the last 16 game links you opened and recognized recent games. Half of each full batch is reserved for exploring other results. **Activity → Clear history** resets saved genre choices. Local Player logs are separate. Select a game to open its experience page.
+- The app requests current game names, player counts and thumbnails from Roblox’s public games and thumbnail APIs. Requests use public search topics, an ephemeral session ID, page tokens and game universe IDs. Astral does not send its saved genre history or Player logs. The app verifies root place IDs for catalog entries. When offline, it keeps bundled names, genres and original illustrations. Use the refresh icon to retry.
+- **Recently played** links to Roblox’s signed-in home. On Windows, **Continue on this device** can also show up to eight places from join records in the latest 12 Player logs. Astral reads the last 512 KiB per log under `%LOCALAPPDATA%\Roblox\logs`. Astral sends place IDs to Roblox to resolve the experience, name and thumbnail. The log files stay on your PC. Unavailable places retain their ID. Disable this lookup in **Advanced → Integrations**. Logs may be incomplete and may cover multiple Roblox accounts on the same Windows user profile.
 - **Friends** opens Roblox’s own connections page. Sign in on Roblox to see private activity. Astral has no authenticated access to your social graph.
 - Press **Ctrl+K** or the search icon to find pages, profiles, settings, commands or games, including games not yet scrolled into view. Use **↑** and **↓** to select, **Enter** to open and **Esc** to dismiss.
 - The title bar checks the standard Windows installation and running Player processes about every three seconds. Click its status to refresh immediately. Drag a blank area to move the window or double-click to maximize and restore.
 
 ![Searching for games in Spotlight](docs/search.png)
+
+## Experience pages
+
+Open a card from Home, recent games or Spotlight, or select the name in Quick Play. The details panel shows the creator, description, playing count, visits, favourites, server size and dates when available. **Pin** saves a Quick Play shortcut. **Back** or **Esc** restores your previous position.
+
+**Play** and public server **Join** on this page use the registered Windows Roblox app directly. Astral applies enabled settings first when Player is closed. It keeps the original place ID for subplaces. Roblox controls authentication, access, updates, server availability and joining. The separate Quick Play shortcut buttons follow the direct link preference in Integrations.
+
+## Avatar
+
+**Avatar** folds the sidebar and restores its previous state on exit. Drag the 3D model or use the arrow keys to rotate. Use the camera controls to zoom or reset. **Style** changes individual surface colours, visibility and the preview background. The studio model works offline.
+
+Enter a username or numeric user ID to request a public 3D model. **Inventory** shows currently worn assets and selected public clothing and accessory categories. **Marketplace** searches accessories. Select an item for its Roblox listing. Roblox receives the entered name or ID and any catalog queries. Some inventories are private and some avatars have no public preview. Astral has no account session. All edits are temporary previews. Use **Edit on Roblox** to update your account.
+
+![Avatar preview with a custom jacket and background](docs/avatar.png)
 
 ## Appearance
 
@@ -47,9 +61,11 @@ Open **Settings** to reveal a second sidebar. Choose **Appearance** or **Roblox 
 
 In **Settings → Appearance**, choose **Classic**, **Ocean**, **Forest**, **Dune**, **Iris** or **Bloom**. Each colour theme has Light and Dark variants. Choose **System** to follow your operating system. The title bar sun and moon switch modes without changing your colour theme or highlight. You can also press **Ctrl+K** and enter a theme name to apply it.
 
-The three previews use your chosen colours and cycle through the sidebar pages together. Use the arrows to step through them manually. Astral saves changes immediately. Existing installations start with Classic and keep their saved mode and highlight.
+The three previews use your chosen colours and cycle through the sidebar pages together. Use the arrows to step through them manually. Astral saves changes immediately. New preferences use Blue. Existing installations keep their saved mode and highlight.
 
-**Settings → Appearance** also includes the launcher font, custom title, automatic colour cycling and window backdrop. Choose **Starlight**, **Gradient** or **Choose image** for an app-wide background. A darker translucent sidebar keeps navigation distinct. Use the shade slider to adjust contrast. With **Acrylic** selected, the strength slider softens artwork and adjusts the window tint when artwork is off. Zero disables blur. Windows sets the native desktop blur radius. System backdrops require compatible Windows transparency settings. **Background artwork** uses dark colours for readability. Turning it off restores your previous mode. Selecting a colour theme or mode also turns off artwork.
+**Settings → Appearance** also includes the launcher font, custom title, automatic colour cycling and window backdrop. Choose **Starlight**, **Gradient** or **Choose image** for an app-wide background. A darker translucent sidebar keeps navigation distinct. Use **Artwork transparency** to reveal the underlying backdrop and **Artwork shade** to adjust contrast. With **Acrylic** selected, the strength slider softens artwork and adjusts the window tint. Zero disables blur. Windows sets the native desktop blur radius. System backdrops require compatible Windows transparency settings. **Background artwork** uses dark colours for readability. Turning it off restores your previous mode. Selecting a colour theme or mode also turns off artwork.
+
+**Motion blur** sets the strength of temporary blur on animated elements. Zero keeps movement sharp. Spotlight fades out on dismissal. The caret eases between nearby character positions while native editing handles selection, composition and blinking. Windows controls system window animations.
 
 When you navigate, the selected icon fills in and lifts briefly as the sidebar highlight moves to the new page. Lower pages enter from below and higher pages enter from above. **Reduce motion** makes navigation immediate and disables automatic preview rotation, slide transitions, icon motion, search, hover and wheel animations.
 

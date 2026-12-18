@@ -61,15 +61,20 @@ public sealed partial class MainViewModel
         finally { _polling = false; }
     }
 
+    private void RecordInterest(long id)
+    {
+        var genre = Browse.Catalog.FirstOrDefault(c => c.Game.PlaceId == id)?.Game.Genre;
+        if (Personalize && genre != null)
+            Commit(_preferences with { Interests = new[] { genre }.Concat(_preferences.Interests ?? []).Take(16).ToArray() });
+    }
+
     private void OpenGame(long id)
     {
         try
         {
             if (DirectPlay && Installed) JoinGame(id);
             else _bootstrapper.OpenGame(id);
-            var genre = Browse.Catalog.FirstOrDefault(c => c.Game.PlaceId == id)?.Game.Genre;
-            if (Personalize && genre != null)
-                Commit(_preferences with { Interests = new[] { genre }.Concat(_preferences.Interests ?? []).Take(16).ToArray() });
+            RecordInterest(id);
         }
         catch (Exception e) when (e is Win32Exception or InvalidOperationException or IOException)
         {
