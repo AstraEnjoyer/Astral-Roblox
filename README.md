@@ -82,6 +82,12 @@ Publish a self-contained Windows x64 build with the following command.
 dotnet publish src/Astral.Desktop -c Release -r win-x64 --self-contained true -o artifacts/win-x64
 ```
 
+### Codex attribution
+
+Run `sh scripts/setup-codex-attribution.sh` once from the repository root in Git Bash or a Unix shell to enable the optional commit hook for your clone. It preserves the primary author and adds `Co-authored-by: codex <codex@openai.com>` to commits made in a Codex session. Ordinary terminal commits stay unchanged.
+
+For a manual commit that includes Codex work, use `ASTRAL_CODEX_COAUTHOR=1 git commit`. Use `ASTRAL_CODEX_COAUTHOR=0 git commit` to opt out for one commit. GitHub web edits and squash merges run outside this hook. Keep the trailer in the final commit message when squashing.
+
 ### Milestone releases
 
 Set the desktop project version and add release notes in `docs/releases/vX.Y.Z.md` for the milestone. Push the matching `vX.Y.Z` tag to run the Windows milestone workflow. It tests the app, builds the ZIP and publishes it to GitHub Releases with a SHA-256 checksum. A regular branch push does not publish a release.

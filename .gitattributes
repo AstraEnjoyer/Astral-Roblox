@@ -1,0 +1,2 @@
+scripts/hooks/commit-msg text eol=lf
+scripts/*.sh text eol=lf
