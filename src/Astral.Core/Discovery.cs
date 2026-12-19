@@ -34,6 +34,7 @@ public sealed record GameDetails(long PlaceId, string Name, int Playing, Uri? Th
     public long RootPlaceId { get; init; }
     public string? Description { get; init; }
     public string? Creator { get; init; }
+    public string? Subgenre { get; init; }
     public string? Genre { get; init; }
     public long? Visits { get; init; }
     public long? Favorites { get; init; }
@@ -44,7 +45,7 @@ public sealed record GameDetails(long PlaceId, string Name, int Playing, Uri? Th
 
 public interface IDiscovery
 {
-    Task<ServerPage> ServersAsync(long place, string? cursor, CancellationToken token) =>
+    Task<ServerPage> ServersAsync(long place, string? cursor, CancellationToken token, ServerOrder order = ServerOrder.BestPing, bool excludeFull = true, int limit = 50) =>
         Task.FromException<ServerPage>(new HttpRequestException());
     Task<GamePage> SearchAsync(string topic, string? cursor, CancellationToken token);
     Task<GameDetails[]> FetchAsync(Game[] games, CancellationToken token);
@@ -62,10 +63,14 @@ public sealed partial class Discovery(HttpClient client) : IDiscovery
     private sealed record Universe(long UniverseId);
     private sealed record Metadata(long Id, long RootPlaceId, string Name, int Playing, string? Description,
         Creator? Creator, string? Genre, long? Visits, long? FavoritedCount, int? MaxPlayers,
-        DateTimeOffset? Created, DateTimeOffset? Updated);
+        DateTimeOffset? Created, DateTimeOffset? Updated, string? GenreL1, string? GenreL2)
+    {
+        [System.Text.Json.Serialization.JsonPropertyName("genre_l1")] public string? Category { get; init; }
+        [System.Text.Json.Serialization.JsonPropertyName("genre_l2")] public string? Subcategory { get; init; }
+    }
 
-    public Task<ServerPage> ServersAsync(long place, string? cursor, CancellationToken token) =>
-        new OnlineTools(client).ServersAsync(place, cursor, token);
+    public Task<ServerPage> ServersAsync(long place, string? cursor, CancellationToken token, ServerOrder order = ServerOrder.BestPing, bool excludeFull = true, int limit = 50) =>
+        new OnlineTools(client).ServersAsync(place, cursor, token, order, excludeFull, limit);
 
     // A log entry can be a subplace. Resolve its universe but keep the original join target.
     private readonly SemaphoreSlim _lookups = new(3);
@@ -128,7 +133,8 @@ public sealed partial class Discovery(HttpClient client) : IDiscovery
             details.Add(new(game.PlaceId, m.Name, m.Playing, gallery.FirstOrDefault())
             {
                 Gallery = gallery, UniverseId = m.Id, RootPlaceId = m.RootPlaceId, Description = m.Description,
-                Creator = m.Creator?.Name, Genre = m.Genre, Visits = m.Visits, Favorites = m.FavoritedCount,
+                Creator = m.Creator?.Name, Genre = m.Category ?? m.GenreL1 ?? m.Genre,
+                Subgenre = m.Subcategory ?? m.GenreL2, Visits = m.Visits, Favorites = m.FavoritedCount,
                 MaxPlayers = m.MaxPlayers, Created = m.Created, Updated = m.Updated
             });
         }

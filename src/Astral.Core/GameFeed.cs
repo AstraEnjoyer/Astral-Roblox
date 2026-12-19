@@ -44,7 +44,9 @@ public sealed class GameFeed(IDiscovery service)
     }
 
     private readonly Queue<Topic> _topics = new(Game.Catalog.Select(g => g.Genre)
-        .Concat(["Racing", "Tycoon", "Puzzle", "Sports", "Building", "Exploration", "Parkour", "Strategy"])
+        .Concat(["Racing", "Tycoon", "Puzzle", "Sports", "Building", "Exploration", "Parkour", "Strategy",
+            "Shooter", "RPG", "Party & Casual", "Roleplay & Avatar Sim", "Social", "Platformer",
+            "Survival", "Sports & Racing", "Puzzle", "Fighting", "Tower Defense", "Sandbox", "Music & Rhythm"])
         .Distinct().OrderBy(_ => Random.Shared.Next()).Select(n => new Topic(n)));
     private readonly HashSet<long> _seen = new(Game.Catalog.Select(g => g.UniverseId));
     private readonly List<Game> _pool = [];
@@ -53,6 +55,17 @@ public sealed class GameFeed(IDiscovery service)
 
     public async Task<Game[]> NextAsync(int count, IEnumerable<string> interests, CancellationToken token)
     {
+        var preferred = interests.ToArray();
+        // Start with a matching topic while retaining a rotating exploration queue.
+        var match = preferred.Select(name => _topics.FirstOrDefault(t =>
+            t.Name.Equals(name, StringComparison.OrdinalIgnoreCase))).FirstOrDefault(t => t != null);
+        if (match != null && _pool.Count < count * 2)
+        {
+            var rest = _topics.Where(t => t != match).ToArray();
+            _topics.Clear();
+            _topics.Enqueue(match);
+            foreach (var topic in rest) _topics.Enqueue(topic);
+        }
         // Bound the work of a single scroll, even when upstream pages overlap.
         for (var attempts = 0; attempts < 3 && _topics.Count > 0; attempts++)
         {
@@ -75,7 +88,9 @@ public sealed class GameFeed(IDiscovery service)
             _pool.AddRange(page.Games.Where(g => _seen.Add(g.UniverseId)));
         }
 
-        var weights = interests.GroupBy(g => g).ToDictionary(g => g.Key, g => g.Count());
+        var weights = preferred.Distinct(StringComparer.OrdinalIgnoreCase)
+            .Select((genre, i) => (genre, weight: preferred.Length - i))
+            .ToDictionary(p => p.genre, p => p.weight, StringComparer.OrdinalIgnoreCase);
         var ranked = _pool.OrderByDescending(g => weights.GetValueOrDefault(g.Genre)).Take(count / 2).ToList();
         foreach (var game in ranked) _pool.Remove(game);
         // Keep half the slots for exploration, including less familiar genres.

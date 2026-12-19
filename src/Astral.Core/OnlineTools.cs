@@ -9,8 +9,11 @@ public sealed record CommunityPack(string Name, string Author, string Descriptio
     public Uri? Preview => Uri.TryCreate(Thumbnail, UriKind.Absolute, out var uri) &&
         OnlineTools.IsModPreview(uri) ? uri : null;
 }
+public enum ServerOrder { BestPing, MostPlayers, LeastPlayers }
+public sealed record PublicPlayer(long Id, long UserId);
 public sealed record Server(Guid Id, int Playing, int MaxPlayers, int? Ping, double? Fps)
 {
+    public PublicPlayer[]? Players { get; init; }
     public string[]? PlayerTokens { get; init; }
     public string Summary => $"{Playing} / {MaxPlayers} players" + (Ping > 0 ? $"   ·   {Ping} ms" : "")
         + (Fps > 0 ? $"   ·   {Fps:0} FPS" : "");
@@ -61,16 +64,24 @@ public sealed class OnlineTools(HttpClient client)
         return library.Save(pack.Name, AssetLibrary.ReadPack(stream)) with { Enabled = false };
     }
 
-    public async Task<ServerPage> ServersAsync(long place, string? cursor, CancellationToken token = default)
+    public async Task<ServerPage> ServersAsync(long place, string? cursor, CancellationToken token = default, ServerOrder order = ServerOrder.BestPing, bool excludeFull = true, int limit = 50)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(place);
-        var url = $"https://games.roblox.com/v1/games/{place}/servers/Public?sortOrder=Asc&excludeFullGames=true&limit=50";
+        var url = $"https://games.roblox.com/v1/games/{place}/servers/Public?sortOrder={(order == ServerOrder.LeastPlayers ? "Asc" : "Desc")}&excludeFullGames={excludeFull.ToString().ToLowerInvariant()}&limit={limit}";
         if (!string.IsNullOrEmpty(cursor)) url += "&cursor=" + Uri.EscapeDataString(cursor);
         var page = await client.GetFromJsonAsync<ServerPage>(url, token);
         if (page?.Data == null) throw new InvalidDataException("Server list unavailable.");
-        return page with { Data = page.Data.Where(s => s != null && s.Id != Guid.Empty && s.Playing < s.MaxPlayers)
-            .OrderBy(s => s.Ping is > 0 ? s.Ping : int.MaxValue).ToArray() };
+        var valid = page.Data.Where(s => s != null && s.Id != Guid.Empty && s.Playing >= 0 &&
+            s.MaxPlayers > 0 && (!excludeFull || s.Playing < s.MaxPlayers));
+        return page with { Data = valid.OrderBy(s => SortKey(s, order)).ToArray() };
     }
+
+    public static int SortKey(Server s, ServerOrder order) => order switch
+    {
+        ServerOrder.MostPlayers => -s.Playing,
+        ServerOrder.LeastPlayers => s.Playing,
+        _ => s.Ping is > 0 ? s.Ping.Value : int.MaxValue
+    };
 
     public static bool IsModPreview(Uri uri) => uri.IsAbsoluteUri && uri.Scheme == "https"
         && uri.IsDefaultPort && uri.Host == "cdn.froststrap.xyz" && uri.UserInfo.Length == 0
@@ -85,18 +96,37 @@ public sealed class OnlineTools(HttpClient client)
     // by request ID because Roblox may omit or reorder unavailable thumbnails.
     public async Task<Dictionary<string, Uri>> PortraitsAsync(string[] tokens, CancellationToken token)
     {
-        var requests = tokens.Where(t => t is { Length: > 0 and <= 2048 }).Distinct().Take(100)
-            .Select((value, index) => new { requestId = index.ToString(), token = value,
-                type = "AvatarHeadShot", size = "100x100", format = "Png", isCircular = false }).ToArray();
+        var keys = tokens.Where(t => t is { Length: > 0 and <= 2048 }).Distinct().Take(100).ToArray();
         Dictionary<string, Uri> urls = [];
-        if (requests.Length == 0) return urls;
-        using var response = await client.PostAsJsonAsync("https://thumbnails.roblox.com/v1/batch", requests, token);
-        response.EnsureSuccessStatusCode();
-        var page = await response.Content.ReadFromJsonAsync<Portraits>(token);
-        foreach (var item in page?.Data ?? [])
-            if (item is { State: "Completed" } && int.TryParse(item.RequestId, out int i)
-                && (uint)i < requests.Length && Uri.TryCreate(item.ImageUrl, UriKind.Absolute, out var url)
-                && Discovery.IsThumbnail(url)) urls[requests[i].token] = url;
+        var pending = Enumerable.Range(0, keys.Length).ToArray();
+        for (int attempt = 0; pending.Length > 0 && attempt < 3; attempt++)
+        {
+            if (attempt > 0) await Task.Delay(400 * attempt, token);
+            var requests = pending.Select(i =>
+            {
+                long id = 0;
+                bool user = keys[i].StartsWith("user:", StringComparison.Ordinal) &&
+                    long.TryParse(keys[i].AsSpan(5), out id) && id > 0;
+                return new { requestId = i.ToString(), targetId = user ? id : 0,
+                    token = user ? "" : keys[i], type = "AvatarHeadShot", size = "150x150",
+                    format = "Png", isCircular = false };
+            }).ToArray();
+            // Send a bounded JSON body with a known Content-Length, including on HTTP/1.1.
+            using var body = new ByteArrayContent(JsonSerializer.SerializeToUtf8Bytes(requests));
+            body.Headers.ContentType = new("application/json");
+            using var response = await client.PostAsync("https://thumbnails.roblox.com/v1/batch", body, token);
+            response.EnsureSuccessStatusCode();
+            var page = await response.Content.ReadFromJsonAsync<Portraits>(token);
+            List<int> retry = [];
+            foreach (var item in page?.Data ?? [])
+            {
+                if (item == null || !int.TryParse(item.RequestId, out var i) || !pending.Contains(i)) continue;
+                if (item.State is "Pending" or "InReview") retry.Add(i);
+                if (item.State == "Completed" && Uri.TryCreate(item.ImageUrl, UriKind.Absolute, out var url)
+                    && Discovery.IsThumbnail(url)) urls[keys[i]] = url;
+            }
+            pending = retry.Distinct().ToArray();
+        }
         return urls;
     }
 

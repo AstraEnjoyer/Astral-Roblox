@@ -207,6 +207,7 @@ public partial class MainWindow : Window
             model.UpdateClock(false);
             _customArt?.Dispose();
             model.Experience?.Dispose();
+            model.QuickBrowser?.Dispose();
             model.Search.Games.Dispose();
             model.Browse.Dispose();
         };

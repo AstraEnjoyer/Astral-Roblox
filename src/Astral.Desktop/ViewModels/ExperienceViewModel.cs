@@ -58,7 +58,6 @@ public sealed partial class ExperienceViewModel : ObservableObject, IDisposable
     private readonly IDiscovery? _service;
     private readonly Func<long, Guid?, Task> _join;
     private readonly CancellationTokenSource _lifetime = new();
-    private string? _cursor;
     private readonly List<Bitmap> _gallery = [];
     private int _index;
     public bool HasGallery => _gallery.Count > 1;
@@ -90,9 +89,9 @@ public sealed partial class ExperienceViewModel : ObservableObject, IDisposable
     [ObservableProperty] private string _playing = "—", _visits = "—", _favorites = "—", _capacity = "—";
     [ObservableProperty] private string _dates = "";
     [ObservableProperty] private bool _showServers;
-    [ObservableProperty] private string _serverStatus = "";
-    public System.Collections.ObjectModel.ObservableCollection<ServerRow> Servers { get; } = [];
-    [ObservableProperty] private bool _more;
+    public ServerBrowserModel Browser { get; }
+    public System.Collections.ObjectModel.ObservableCollection<ServerRow> Servers => Browser.Rows;
+    public string ServerStatus => Browser.Status;
     [ObservableProperty] private bool _loading;
 
     public ExperienceViewModel(GameCard source, IDiscovery? service, Func<long, Guid?, Task> join, Action back,
@@ -101,6 +100,7 @@ public sealed partial class ExperienceViewModel : ObservableObject, IDisposable
         _source = source;
         _service = service;
         _join = join;
+        Browser = new(service, Place, join);
         _name = source.Name;
         _byline = source.Game.Genre;
         _pinLabel = pinned() ? "Unpin" : "Pin";
@@ -189,39 +189,12 @@ public sealed partial class ExperienceViewModel : ObservableObject, IDisposable
     [RelayCommand] private async Task ToggleServers()
     {
         ShowServers = !ShowServers;
-        if (ShowServers && Servers.Count == 0) await ServerPageCommand.ExecuteAsync(false);
-    }
-
-    [RelayCommand] private async Task ServerPage(bool next)
-    {
-        var token = _lifetime.Token;
-        ServerStatus = "Looking for open servers…";
-        More = false;
-        if (!next) { Servers.Clear(); _cursor = null; }
-        try
-        {
-            if (_service == null) throw new HttpRequestException();
-            var page = await _service.ServersAsync(Place, _cursor, token);
-            token.ThrowIfCancellationRequested();
-            var seen = Servers.Select(row => row.Server.Id).ToHashSet();
-            foreach (var server in page.Data)
-            {
-                if (Servers.Count == 200) break;
-                if (seen.Add(server.Id))
-                    Servers.Add(new ServerRow(server, new AsyncRelayCommand(() => _join(Place, server.Id))));
-            }
-            More = Servers.Count < 200 && !string.IsNullOrEmpty(page.NextPageCursor) && _cursor != page.NextPageCursor;
-            _cursor = page.NextPageCursor;
-            ServerStatus = Servers.Count == 0 ? "No open public servers found." : "";
-        }
-        catch (Exception e) when (e is HttpRequestException or JsonException or IOException or OperationCanceledException or InvalidDataException)
-        {
-            if (!token.IsCancellationRequested) ServerStatus = "Servers unavailable. Try refreshing.";
-        }
+        if (ShowServers && Servers.Count == 0) await Browser.LoadAsync();
     }
 
     public void Dispose()
     {
+        Browser.Dispose();
         _lifetime.Cancel();
         _lifetime.Dispose();
         foreach (var image in _gallery) image.Dispose();

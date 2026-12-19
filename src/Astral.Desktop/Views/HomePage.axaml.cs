@@ -9,7 +9,21 @@ namespace Astral.Desktop.Views;
 
 public partial class HomePage : UserControl
 {
-    public HomePage() => InitializeComponent();
+    public HomePage()
+    {
+        InitializeComponent();
+        HistoryScroll.AddHandler(PointerWheelChangedEvent, HistoryWheel, RoutingStrategies.Tunnel);
+    }
+
+    private double _goal;
+    private bool _sliding;
+    private void HistoryWheel(object? sender, PointerWheelEventArgs e)
+    {
+        var delta = e.Delta.X != 0 ? e.Delta.X : e.KeyModifiers == KeyModifiers.Shift ? e.Delta.Y : 0;
+        if (delta == 0 || HistoryScroll.ScrollBarMaximum.X <= 0) return;
+        e.Handled = true;
+        AnimateHistory(-delta * 130, 225);
+    }
 
     private int _slide;
     private void HistoryChanged(object? sender, ScrollChangedEventArgs e)
@@ -19,21 +33,27 @@ public partial class HomePage : UserControl
     }
 
     private void Slide(object? sender, RoutedEventArgs e)
+        => AnimateHistory((sender == HistoryLeft ? -1 : 1) * HistoryScroll.Viewport.Width, 340);
+
+    private void AnimateHistory(double distance, int duration)
     {
         var version = ++_slide;
         var from = HistoryScroll.Offset.X;
-        var to = Math.Clamp(from + (sender == HistoryLeft ? -1 : 1) * HistoryScroll.Viewport.Width,
+        var origin = _sliding && (_goal - from) * distance > 0 ? _goal : from;
+        var to = _goal = Math.Clamp(origin + distance,
             0, HistoryScroll.ScrollBarMaximum.X);
         if (TopLevel.GetTopLevel(this) is not MainWindow window) return;
+        _sliding = true;
         long start = System.Diagnostics.Stopwatch.GetTimestamp();
         Frame(default);
         void Frame(TimeSpan _)
         {
             if (_slide != version || !IsLoaded) return;
             var t = window.Classes.Contains("motion") ?
-                Math.Min(1, System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds / 340) : 1;
+                Math.Min(1, System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds / duration) : 1;
             HistoryScroll.Offset = new Vector(from + (to - from) * (1 - Math.Pow(1 - t, 3)), 0);
             if (t < 1) window.RequestAnimationFrame(Frame);
+            else _sliding = false;
         }
     }
 

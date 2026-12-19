@@ -23,6 +23,72 @@ public sealed class ExperienceTests : Fixture
         }
     }
 
+    [Fact]
+    public async Task ResolvedRecentGenreOutweighsTitleAndDescription()
+    {
+        using var http = new HttpClient(new Responses(uri => uri.AbsolutePath switch
+        {
+            "/universes/v1/places/123/universe" => """{"universeId":901}""",
+            "/v1/games" => """{"data":[{"id":901,"rootPlaceId":123,"name":"Driving Empire","description":"Survive the Piggy maze","genre":"All","genre_l1":"Horror","genre_l2":"Escape"}]}""",
+            _ => """{"data":[]}"""
+        }));
+        using var browse = new DiscoveryViewModel(new Discovery(http), _ => { });
+        browse.SetRecent([123]);
+        await browse.RecentLoad;
+        Assert.Equal("For you", browse.Heading);
+        Assert.Equal("Piggy", browse.VisibleGames[0].Name);
+        Assert.Equal("DOORS", browse.VisibleGames[1].Name);
+        Assert.Equal("Driving Empire", browse.VisibleGames[2].Name);
+        browse.Personalize = false;
+        Assert.Equal("Discover", browse.Heading);
+        Assert.Equal(Game.Catalog[0], browse.VisibleGames[0].Game);
+    }
+
+    [Fact]
+    public async Task BrowserOrdersFiltersAndReadsPublicPlayerFields()
+    {
+        var queries = new List<string>();
+        using var http = new HttpClient(new Responses(uri =>
+        {
+            queries.Add(uri.Query);
+            return """
+                {"data":[
+                 {"id":"692aea8a-78b6-4db6-9ca6-d401957812aa","playing":1,"maxPlayers":8,"ping":135,"players":[{"userId":123}]},
+                 {"id":"692aea8a-78b6-4db6-9ca6-d401957812bb","playing":8,"maxPlayers":8,"ping":30},
+                 {"id":"692aea8a-78b6-4db6-9ca6-d401957812cc","playing":4,"maxPlayers":8,"ping":58,"playerTokens":["a","a","b"]}]}
+                """;
+        }));
+        using var browser = new ServerBrowserModel(new Discovery(http), 42, (_, _) => Task.CompletedTask);
+        await browser.LoadAsync();
+        Assert.Equal(2, browser.Visible.Count);
+        Assert.Equal(58, browser.Visible[0].Server.Ping);
+        Assert.Equal(["a", "b"], browser.Visible[0].Tokens);
+        Assert.Equal("user:123", Assert.Single(browser.Visible[1].Tokens));
+        browser.ExcludeFull = false;
+        browser.Order = (int)ServerOrder.MostPlayers;
+        await browser.LoadAsync();
+        Assert.Contains("excludeFullGames=false", queries.Last());
+        Assert.Contains("sortOrder=Desc", queries.Last());
+        Assert.False(browser.Visible[0].Available);
+        Assert.Equal([8, 4, 1], browser.Visible.Select(x => x.Server.Playing));
+        browser.Order = (int)ServerOrder.LeastPlayers;
+        await browser.LoadAsync();
+        Assert.Contains("sortOrder=Asc", queries.Last());
+        Assert.Equal([1, 4, 8], browser.Visible.Select(x => x.Server.Playing));
+    }
+
+    [Fact]
+    public async Task PendingPortraitIsRetried()
+    {
+        int calls = 0;
+        using var http = new HttpClient(new Responses(_ => ++calls == 1
+            ? """{"data":[{"requestId":"0","state":"Pending"}]}"""
+            : """{"data":[{"requestId":"0","state":"Completed","imageUrl":"https://tr.rbxcdn.com/headshot"}]}"""));
+        var result = await new OnlineTools(http).PortraitsAsync(["opaque"], default);
+        Assert.Equal("tr.rbxcdn.com", result["opaque"].Host);
+        Assert.Equal(2, calls);
+    }
+
     [AvaloniaFact]
     public async Task RecentSubplaceGetsPublicNameAndCoverAndKeepsOriginalJoinTarget()
     {
