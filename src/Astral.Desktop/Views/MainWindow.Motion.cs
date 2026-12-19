@@ -53,6 +53,27 @@ public partial class MainWindow
         }
     }
 
+    internal void FlyIn(Control control, int delay)
+    {
+        var shift = new TranslateTransform();
+        control.RenderTransform = shift;
+        long start = Stopwatch.GetTimestamp();
+        Frame(default);
+        void Frame(TimeSpan _)
+        {
+            if (control.RenderTransform != shift || _lifetime.IsCancellationRequested) return;
+            double t = _model.ReducedMotion || !control.IsEffectivelyVisible ? 1 :
+                Math.Clamp((Stopwatch.GetElapsedTime(start).TotalMilliseconds - delay) / 310, 0, 1);
+            double rest = Math.Pow(1 - t, 3);
+            shift.X = rest * 9;
+            shift.Y = rest * 17;
+            control.Opacity = 1 - rest;
+            Soften(control, rest * 5);
+            if (t < 1) RequestAnimationFrame(Frame);
+            else control.RenderTransform = null;
+        }
+    }
+
     private int _searchVersion, _topVersion;
     private void AnimateSearch(bool open)
     {

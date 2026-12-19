@@ -38,8 +38,11 @@ public partial class MainWindow : Window
 
     public MainWindow() : this(App.CreateMainViewModel()) { }
 
-    public MainWindow(MainViewModel model)
+    internal HttpClient Previews { get; }
+
+    public MainWindow(MainViewModel model, HttpClient? previews = null)
     {
+        Previews = previews ?? PreviewImage.DefaultClient;
         _model = model;
         _previousPage = model.Page;
         InitializeComponent();
@@ -84,6 +87,7 @@ public partial class MainWindow : Window
                 _lastScrollTick = _returnStart = 0;
                 if (!ExperienceView.IsVisible && model.ViewingGame) _beforeGame = Scroll.Offset.Y;
                 ExperienceView.IsVisible = model.ViewingGame;
+                if (model.ViewingGame) ExperienceView.Enter();
                 ToTop.IsVisible = false;
                 Scroll.Offset = default;
                 if (!model.ViewingGame)

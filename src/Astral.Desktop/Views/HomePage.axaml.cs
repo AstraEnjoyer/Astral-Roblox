@@ -11,6 +11,32 @@ public partial class HomePage : UserControl
 {
     public HomePage() => InitializeComponent();
 
+    private int _slide;
+    private void HistoryChanged(object? sender, ScrollChangedEventArgs e)
+    {
+        HistoryLeft.IsVisible = HistoryScroll.Offset.X > 1;
+        HistoryRight.IsVisible = HistoryScroll.ScrollBarMaximum.X - HistoryScroll.Offset.X > 1;
+    }
+
+    private void Slide(object? sender, RoutedEventArgs e)
+    {
+        var version = ++_slide;
+        var from = HistoryScroll.Offset.X;
+        var to = Math.Clamp(from + (sender == HistoryLeft ? -1 : 1) * HistoryScroll.Viewport.Width,
+            0, HistoryScroll.ScrollBarMaximum.X);
+        if (TopLevel.GetTopLevel(this) is not MainWindow window) return;
+        long start = System.Diagnostics.Stopwatch.GetTimestamp();
+        Frame(default);
+        void Frame(TimeSpan _)
+        {
+            if (_slide != version || !IsLoaded) return;
+            var t = window.Classes.Contains("motion") ?
+                Math.Min(1, System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds / 340) : 1;
+            HistoryScroll.Offset = new Vector(from + (to - from) * (1 - Math.Pow(1 - t, 3)), 0);
+            if (t < 1) window.RequestAnimationFrame(Frame);
+        }
+    }
+
     public void FocusSearch()
     {
         GameInput.Focus();

@@ -37,7 +37,7 @@ public sealed class ExperienceTests : Fixture
             "/v1/games" when uri.Query == "?universeIds=901" =>
                 """{"data":[{"id":901,"rootPlaceId":123,"name":"Orbital","playing":42,"creator":{"name":"Test"},"description":"Explore","maxPlayers":16,"visits":100}]}""",
             "/v1/games/multiget/thumbnails" =>
-                """{"data":[{"universeId":901,"thumbnails":[{"state":"Completed","imageUrl":"https://t0.rbxcdn.com/test"}]}]}""",
+                """{"data":[{"universeId":901,"thumbnails":[{"state":"Completed","imageUrl":"https://t0.rbxcdn.com/test"},{"state":"Completed","imageUrl":"https://t0.rbxcdn.com/second"},{"state":"Completed","imageUrl":"https://example.org/untrusted"}]}]}""",
             "/v1/games/456/servers/Public" => $$"""{"data":[{"id":"{{instance}}","playing":2,"maxPlayers":16,"ping":40}]}""",
             _ => throw new Xunit.Sdk.XunitException(uri.AbsoluteUri)
         }, image.ToArray()));
@@ -59,6 +59,13 @@ public sealed class ExperienceTests : Fixture
         card.Open.Execute(null);
         var experience = Assert.IsType<ExperienceViewModel>(model.Experience);
         await experience.Pending;
+        Assert.True(experience.HasGallery);
+        Assert.Equal("1  /  2", experience.Counter);
+        var first = experience.Cover;
+        experience.NextImageCommand.Execute(null);
+        Assert.NotSame(first, experience.Cover);
+        experience.PreviousImageCommand.Execute(null);
+        Assert.Same(first, experience.Cover);
         Assert.Equal("Explore", experience.Description);
         Assert.Contains("Test", experience.Byline);
         Assert.Null(PlayerService.Joined);
@@ -88,5 +95,20 @@ public sealed class ExperienceTests : Fixture
         Assert.Null(PlayerService.Joined);
         Assert.NotNull(model.Notice);
         model.CloseExperience();
+    }
+
+    [Fact]
+    public async Task PortraitsUseOnlyCompletedTrustedResultsAndMatchByRequestId()
+    {
+        using var http = new HttpClient(new Responses(uri =>
+        {
+            Assert.Equal("https://thumbnails.roblox.com/v1/batch", uri.AbsoluteUri);
+            return """{"data":[{"requestId":"2","state":"Completed","imageUrl":"https://t3.rbxcdn.com/c"},{"requestId":"0","state":"Pending"},{"requestId":"1","state":"Completed","imageUrl":"https://evil.example.com/b"}]}""";
+        }));
+        var result = await new OnlineTools(http).PortraitsAsync(["one","two","three"], default);
+        Assert.Equal("three", Assert.Single(result).Key);
+        Assert.Equal("t3.rbxcdn.com", result["three"].Host);
+        Assert.True(OnlineTools.IsModPreview(new Uri("https://cdn.froststrap.xyz/Thumbnails/Sample.jpg")));
+        Assert.False(OnlineTools.IsModPreview(new Uri("https://cdn.froststrap.xyz.example.com/Thumbnails/Sample.png")));
     }
 }

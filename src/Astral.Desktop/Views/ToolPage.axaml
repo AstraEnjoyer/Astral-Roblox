@@ -383,13 +383,19 @@
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="vm:PackListing">
               <Border Classes="group block" Margin="0,0,0,10">
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
-                  <StackPanel Spacing="5">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+                  <Border Width="132" Height="90" CornerRadius="12" ClipToBounds="True" Background="{DynamicResource Active}">
+                    <Grid>
+                      <v:Glyph Kind="Box" IsVisible="{Binding #Picture.Source, Converter={x:Static ObjectConverters.IsNull}}"/>
+                      <v:PreviewImage Name="Picture" Address="{Binding Pack.Preview}" Stretch="Uniform"/>
+                    </Grid>
+                  </Border>
+                  <StackPanel Grid.Column="1" Spacing="5">
                     <TextBlock FontWeight="SemiBold" Text="{Binding Pack.Name}"/>
                     <TextBlock Classes="caption" Text="{Binding Pack.Author}"/>
                     <TextBlock Classes="sub" Text="{Binding Pack.Description}"/>
                   </StackPanel>
-                  <Button Grid.Column="1" Content="Download" Command="{Binding Download}"/>
+                  <Button Grid.Column="2" Content="Download" Command="{Binding Download}"/>
                 </Grid>
               </Border>
             </DataTemplate>
@@ -435,10 +441,7 @@
         <ItemsControl ItemsSource="{Binding Servers}">
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="vm:ServerRow">
-              <Grid ColumnDefinitions="*,Auto" Margin="0,4">
-                <TextBlock Text="{Binding Server.Summary}" VerticalAlignment="Center"/>
-                <Button Grid.Column="1" Content="Join" Command="{Binding Join}"/>
-              </Grid>
+              <v:ServerTile/>
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>

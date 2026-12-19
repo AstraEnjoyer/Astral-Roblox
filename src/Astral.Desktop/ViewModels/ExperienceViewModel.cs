@@ -59,10 +59,23 @@ public sealed partial class ExperienceViewModel : ObservableObject, IDisposable
     private readonly Func<long, Guid?, Task> _join;
     private readonly CancellationTokenSource _lifetime = new();
     private string? _cursor;
-    private Bitmap? _art;
+    private readonly List<Bitmap> _gallery = [];
+    private int _index;
+    public bool HasGallery => _gallery.Count > 1;
+    public string Counter => $"{_index + 1}  /  {_gallery.Count}";
+    [RelayCommand] private void PreviousImage() => SelectImage((_index + _gallery.Count - 1) % Math.Max(1, _gallery.Count));
+    [RelayCommand] private void NextImage() => SelectImage((_index + 1) % Math.Max(1, _gallery.Count));
+
+    private void SelectImage(int index)
+    {
+        _index = index;
+        OnPropertyChanged(nameof(Cover));
+        OnPropertyChanged(nameof(MissingArt));
+        OnPropertyChanged(nameof(Counter));
+    }
     private bool _firstLoad = true;
     public long Place => _source.Game.PlaceId;
-    public IImage? Cover => _art ?? _source.Cover;
+    public IImage? Cover => _gallery.ElementAtOrDefault(_index) ?? _source.Cover;
     public bool MissingArt => Cover == null;
     public IRelayCommand? Website { get; init; }
     public IRelayCommand Back { get; }
@@ -78,7 +91,7 @@ public sealed partial class ExperienceViewModel : ObservableObject, IDisposable
     [ObservableProperty] private string _dates = "";
     [ObservableProperty] private bool _showServers;
     [ObservableProperty] private string _serverStatus = "";
-    [ObservableProperty] private ServerRow[] _servers = [];
+    public System.Collections.ObjectModel.ObservableCollection<ServerRow> Servers { get; } = [];
     [ObservableProperty] private bool _more;
     [ObservableProperty] private bool _loading;
 
@@ -134,19 +147,35 @@ public sealed partial class ExperienceViewModel : ObservableObject, IDisposable
             }
             Apply(details);
             Status = "";
-            if (details.Thumbnail == null) return;
-            var bytes = await _service.DownloadAsync(details.Thumbnail, token);
-            var image = await Task.Run(() =>
+            bool first = true;
+            foreach (var url in details.Gallery.Length > 0 ? details.Gallery :
+                     details.Thumbnail == null ? Array.Empty<Uri>() : new[] { details.Thumbnail })
             {
-                using var stream = new MemoryStream(bytes);
-                return Bitmap.DecodeToWidth(stream, 768);
-            }, token);
-            if (token.IsCancellationRequested) { image.Dispose(); return; }
-            var old = _art;
-            _art = image;
-            OnPropertyChanged(nameof(Cover));
-            OnPropertyChanged(nameof(MissingArt));
-            old?.Dispose();
+                try
+                {
+                    var bytes = await _service.DownloadAsync(url, token);
+                    var image = await Task.Run(() =>
+                    {
+                        using var stream = new MemoryStream(bytes);
+                        return Bitmap.DecodeToWidth(stream, 768);
+                    }, token);
+                    if (token.IsCancellationRequested) { image.Dispose(); return; }
+                    if (first)
+                    {
+                        foreach (var old in _gallery) old.Dispose();
+                        _gallery.Clear();
+                        _index = 0;
+                        first = false;
+                    }
+                    _gallery.Add(image);
+                    SelectImage(_index);
+                    OnPropertyChanged(nameof(HasGallery));
+                }
+                catch (Exception e) when (!token.IsCancellationRequested &&
+                    e is HttpRequestException or IOException or InvalidDataException or ArgumentException or InvalidOperationException or OperationCanceledException)
+                { /* A single unavailable image should not block the rest of the gallery. */ }
+            }
+            if (first && details.Thumbnail != null) Status = "Artwork unavailable.";
         }
         catch (Exception e) when (e is HttpRequestException or JsonException or IOException or InvalidDataException
                                     or OperationCanceledException or ArgumentException or InvalidOperationException)
@@ -160,7 +189,7 @@ public sealed partial class ExperienceViewModel : ObservableObject, IDisposable
     [RelayCommand] private async Task ToggleServers()
     {
         ShowServers = !ShowServers;
-        if (ShowServers && Servers.Length == 0) await ServerPageCommand.ExecuteAsync(false);
+        if (ShowServers && Servers.Count == 0) await ServerPageCommand.ExecuteAsync(false);
     }
 
     [RelayCommand] private async Task ServerPage(bool next)
@@ -168,17 +197,22 @@ public sealed partial class ExperienceViewModel : ObservableObject, IDisposable
         var token = _lifetime.Token;
         ServerStatus = "Looking for open servers…";
         More = false;
-        if (!next) { Servers = []; _cursor = null; }
+        if (!next) { Servers.Clear(); _cursor = null; }
         try
         {
             if (_service == null) throw new HttpRequestException();
             var page = await _service.ServersAsync(Place, _cursor, token);
             token.ThrowIfCancellationRequested();
-            Servers = Servers.Concat(page.Data.Select(s => new ServerRow(s,
-                new AsyncRelayCommand(() => _join(Place, s.Id))))).DistinctBy(r => r.Server.Id).Take(200).ToArray();
-            More = Servers.Length < 200 && !string.IsNullOrEmpty(page.NextPageCursor) && _cursor != page.NextPageCursor;
+            var seen = Servers.Select(row => row.Server.Id).ToHashSet();
+            foreach (var server in page.Data)
+            {
+                if (Servers.Count == 200) break;
+                if (seen.Add(server.Id))
+                    Servers.Add(new ServerRow(server, new AsyncRelayCommand(() => _join(Place, server.Id))));
+            }
+            More = Servers.Count < 200 && !string.IsNullOrEmpty(page.NextPageCursor) && _cursor != page.NextPageCursor;
             _cursor = page.NextPageCursor;
-            ServerStatus = Servers.Length == 0 ? "No open public servers found." : "";
+            ServerStatus = Servers.Count == 0 ? "No open public servers found." : "";
         }
         catch (Exception e) when (e is HttpRequestException or JsonException or IOException or OperationCanceledException or InvalidDataException)
         {
@@ -190,6 +224,6 @@ public sealed partial class ExperienceViewModel : ObservableObject, IDisposable
     {
         _lifetime.Cancel();
         _lifetime.Dispose();
-        _art?.Dispose();
+        foreach (var image in _gallery) image.Dispose();
     }
 }

@@ -31,6 +31,14 @@
     </Style>
     <Style Selector="Window.compact StackPanel#Signature"><Setter Property="IsVisible" Value="False"/></Style>
     <Style Selector="Button#Find"><Setter Property="HorizontalAlignment" Value="Right"/></Style>
+    <Style Selector="Border#RailLogo"><Setter Property="Opacity" Value="0"/></Style>
+    <Style Selector="Window.folded Button#Collapse Border#RailLogo"><Setter Property="Opacity" Value="1"/></Style>
+    <Style Selector="Window.folded Button#Collapse v|Glyph#RailIcon"><Setter Property="Opacity" Value="0"/></Style>
+    <Style Selector="Window.folded Button#Collapse:pointerover Border#RailLogo, Window.folded Button#Collapse:focus-visible Border#RailLogo"><Setter Property="Opacity" Value="0"/></Style>
+    <Style Selector="Window.folded Button#Collapse:pointerover v|Glyph#RailIcon, Window.folded Button#Collapse:focus-visible v|Glyph#RailIcon"><Setter Property="Opacity" Value="1"/></Style>
+    <Style Selector="Window.motion Border#RailLogo, Window.motion v|Glyph#RailIcon">
+      <Setter Property="Transitions"><Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.16" Easing="CubicEaseOut"/></Transitions></Setter>
+    </Style>
     <Style Selector="Window.small Button#Collapse"><Setter Property="IsVisible" Value="False"/></Style>
     <Style Selector="Window.compact Button#Find"><Setter Property="IsVisible" Value="False"/></Style>
     <Style Selector="Window.small Button#Find"><Setter Property="HorizontalAlignment" Value="Left"/></Style>
@@ -105,7 +113,12 @@
         </StackPanel>
         <Grid Margin="6,0,0,0">
           <Button Name="Collapse" HorizontalAlignment="Left" Classes="icon" ToolTip.Tip="Toggle sidebar" Click="ToggleSidebar" AutomationProperties.Name="Toggle sidebar">
-            <v:Glyph Kind="Panel" Width="18" Height="18"/>
+            <Grid Width="24" Height="24" IsHitTestVisible="False">
+              <Border Name="RailLogo" Background="{DynamicResource Accent}">
+                <Border.OpacityMask><ImageBrush Source="/Assets/Planet.png" Stretch="Uniform"/></Border.OpacityMask>
+              </Border>
+              <v:Glyph Name="RailIcon" Kind="Panel" Width="18" Height="18"/>
+            </Grid>
           </Button>
           <Button Name="Find" Classes="icon" ToolTip.Tip="Search Astral  ·  Ctrl+K" Command="{Binding Search.ShowCommand}" AutomationProperties.Name="Search">
             <v:Glyph Kind="Search"/>

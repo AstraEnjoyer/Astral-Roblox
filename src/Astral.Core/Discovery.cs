@@ -30,6 +30,7 @@ public sealed record Game(long PlaceId, long UniverseId, string Name, string Gen
 public sealed record GameDetails(long PlaceId, string Name, int Playing, Uri? Thumbnail)
 {
     public long UniverseId { get; init; }
+    public Uri[] Gallery { get; init; } = [];
     public long RootPlaceId { get; init; }
     public string? Description { get; init; }
     public string? Creator { get; init; }
@@ -97,17 +98,18 @@ public sealed partial class Discovery(HttpClient client) : IDiscovery
         var metadata = await client.GetFromJsonAsync<Results<Metadata>>(
             $"https://games.roblox.com/v1/games?universeIds={ids}", token).ConfigureAwait(false);
         if (metadata?.Data is not { Length: > 0 }) return [];
-        var thumbnails = new Dictionary<long, Uri>();
+        var thumbnails = new Dictionary<long, Uri[]>();
         try
         {
             var response = await client.GetFromJsonAsync<Results<Images>>(
                 "https://thumbnails.roblox.com/v1/games/multiget/thumbnails?universeIds=" + ids +
-                "&countPerUniverse=1&defaults=true&size=768x432&format=Png&isCircular=false", token).ConfigureAwait(false);
+                "&countPerUniverse=5&defaults=true&size=768x432&format=Png&isCircular=false", token).ConfigureAwait(false);
             foreach (var entry in response?.Data ?? [])
             {
-                var image = entry?.Thumbnails?.FirstOrDefault(t => t?.State == "Completed");
-                if (Uri.TryCreate(image?.ImageUrl, UriKind.Absolute, out var url) && IsThumbnail(url))
-                    thumbnails[entry!.UniverseId] = url;
+                if (entry?.Thumbnails == null) continue;
+                thumbnails[entry.UniverseId] = entry.Thumbnails.Where(t => t?.State == "Completed")
+                    .Select(t => Uri.TryCreate(t.ImageUrl, UriKind.Absolute, out var url) ? url : null)
+                    .OfType<Uri>().Where(IsThumbnail).Distinct().Take(5).ToArray();
             }
         }
         catch (Exception e) when (!token.IsCancellationRequested && e is HttpRequestException or JsonException or OperationCanceledException)
@@ -122,9 +124,10 @@ public sealed partial class Discovery(HttpClient client) : IDiscovery
             if (!byUniverse.TryGetValue(game.UniverseId, out var m)) continue;
             // Known root IDs must still match. Only an authoritative place lookup can map a subplace.
             if (game.PlaceId != m.RootPlaceId && games.Any(g => g.PlaceId == game.PlaceId && g.UniverseId > 0)) continue;
-            details.Add(new(game.PlaceId, m.Name, m.Playing, thumbnails.GetValueOrDefault(m.Id))
+            var gallery = thumbnails.GetValueOrDefault(m.Id) ?? [];
+            details.Add(new(game.PlaceId, m.Name, m.Playing, gallery.FirstOrDefault())
             {
-                UniverseId = m.Id, RootPlaceId = m.RootPlaceId, Description = m.Description,
+                Gallery = gallery, UniverseId = m.Id, RootPlaceId = m.RootPlaceId, Description = m.Description,
                 Creator = m.Creator?.Name, Genre = m.Genre, Visits = m.Visits, Favorites = m.FavoritedCount,
                 MaxPlayers = m.MaxPlayers, Created = m.Created, Updated = m.Updated
             });

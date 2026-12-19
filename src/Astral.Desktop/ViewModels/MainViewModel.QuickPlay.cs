@@ -5,7 +5,11 @@ using CommunityToolkit.Mvvm.Input;
 namespace Astral.Desktop.ViewModels;
 
 public sealed record PlaceRow(Shortcut Place, IRelayCommand Details, IRelayCommand Play, IRelayCommand Pin, string Label, IRelayCommand Inspect, IRelayCommand Places);
-public sealed record ServerRow(Server Server, IRelayCommand Join);
+public sealed record ServerRow(Server Server, IRelayCommand Join)
+{
+    public string[] Tokens { get; } = (Server.PlayerTokens ?? []).Where(t => !string.IsNullOrWhiteSpace(t))
+        .Distinct().Take(Math.Clamp(Server.Playing, 0, 5)).ToArray();
+}
 
 public sealed partial class MainViewModel
 {

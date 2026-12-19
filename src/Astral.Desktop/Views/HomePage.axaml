@@ -20,6 +20,12 @@
         </DataTemplate>
   </UserControl.Resources>
   <UserControl.Styles>
+    <Style Selector="Button.pager">
+      <Setter Property="Width" Value="36"/><Setter Property="Height" Value="36"/><Setter Property="CornerRadius" Value="18"/>
+      <Setter Property="Padding" Value="0"/><Setter Property="Background" Value="{DynamicResource Surface}"/>
+      <Setter Property="HorizontalContentAlignment" Value="Center"/><Setter Property="VerticalContentAlignment" Value="Center"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource Line}"/><Setter Property="BorderThickness" Value="1"/>
+    </Style>
     <Style Selector="Border#Banner"><Setter Property="Background" Value="#101736"/></Style>
     <Style Selector="Window.art Border#Banner">
       <Setter Property="Background" Value="#48141A35"/><Setter Property="BorderThickness" Value="1"/>
@@ -186,11 +192,19 @@
           <v:Glyph Kind="Refresh" Classes="small"/>
         </Button>
       </Grid>
-      <ScrollViewer Margin="-8,0" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+      <Grid>
+      <ScrollViewer Name="HistoryScroll" ScrollChanged="HistoryChanged" Margin="-8,0" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
         <ItemsControl Name="RecentCards" ItemsSource="{Binding Browse.Recent}" ItemTemplate="{StaticResource GameTile}">
           <ItemsControl.ItemsPanel><ItemsPanelTemplate><v:RecentStrip ViewportWidth="{Binding $parent[ScrollViewer].Bounds.Width}"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
         </ItemsControl>
       </ScrollViewer>
+      <Button Name="HistoryLeft" Classes="pager" Click="Slide" IsVisible="False" HorizontalAlignment="Left" Margin="-12,0,0,70" AutomationProperties.Name="Previous recent games">
+        <v:Glyph Kind="Chevron" RenderTransform="rotate(180deg)"/>
+      </Button>
+      <Button Name="HistoryRight" Classes="pager" Click="Slide" IsVisible="False" HorizontalAlignment="Right" Margin="0,0,-12,70" AutomationProperties.Name="Next recent games">
+        <v:Glyph Kind="Chevron"/>
+      </Button>
+      </Grid>
     </StackPanel>
 
     <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8" Margin="0,18,0,13">
