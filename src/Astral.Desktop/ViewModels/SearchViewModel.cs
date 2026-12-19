@@ -129,6 +129,11 @@ public sealed partial class SearchViewModel : ObservableObject
             yield return new(item.Title, "Page", item.Icon, () => item.Select.Execute(null));
 
         yield return new("Advanced", "Page", "Sliders", () => main.NavigateCommand.Execute(Section.Bootstrapper));
+        yield return new("Profile FFlags", "Settings", "Sliders", () =>
+        {
+            main.NavigateCommand.Execute(Section.Profiles);
+            main.ProfileFlagsOpen = true;
+        });
         foreach (var spec in PlayerOptions.Globals.Concat(PlayerOptions.Flags))
         {
             var section = PlayerOptions.Globals.Contains(spec) ? Section.GlobalSettings : Section.FastFlags;
@@ -137,7 +142,7 @@ public sealed partial class SearchViewModel : ObservableObject
         foreach (var label in new[] { "Cursor", "Shift Lock", "Death sound", "Game font · Builder Sans Regular", "Emoji font" })
             yield return Setting(label, Section.Customize);
         foreach (var name in new[] { "Appearance", "Roblox Player", "Window title", "Dynamic title", "Cycle colour themes",
-                     "Interface font", "Artwork shade", "Artwork transparency", "Motion blur", "Window backdrop", "Acrylic strength", "Theme", "Highlight colour", "Background artwork", "Reduce motion", "Minimize on launch" })
+                     "Spotlight game search shortcut", "Interface font", "Artwork shade", "Artwork transparency", "Motion blur", "Window backdrop", "Acrylic strength", "Theme", "Highlight colour", "Background artwork", "Reduce motion", "Minimize on launch" })
             yield return Setting(name, Section.Settings);
         foreach (var name in new[] { "Graphics renderer", "Texture quality", "Anti-aliasing", "Use gray sky", "Hide terrain grass" })
             yield return Setting(name, Section.Graphics);

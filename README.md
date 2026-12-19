@@ -32,9 +32,10 @@ See the [feature guide and Froststrap comparison](docs/froststrap-coverage.md) f
 ## Home and search
 
 - **Search games** on Home or press **Ctrl+F**. Local matches appear immediately. Enter two or more characters to search Roblox by name, or paste a place ID or public game link. **More results** fetches another page when available. **Esc** or the clear button restores the current feed.
-- In **Ctrl+K**, choose **Games** to search Roblox, or use **Ctrl+G** from any page. Toggle Games again to return to Astral search. Ordinary Spotlight queries stay local. Home and Spotlight have independent queries. Live game searches send the search text to Roblox after a short typing pause.
+- In **Ctrl+K**, choose **Games** to search Roblox, or use **Ctrl+G** from any page. The shortcut always focuses game search. Select **Games** again to return to Astral search. Under **Settings → Appearance → Spotlight game search**, choose Ctrl+G, Ctrl+Shift+G, Alt+G or Ctrl+J. Ordinary Spotlight queries stay local. Home and Spotlight have independent queries. Live game searches send the search text to Roblox after a short typing pause.
 - **Discover** starts with 16 bundled games, eight at a time. Scroll down for more. Use the floating up arrow to animate back to the top. Scroll again to interrupt the animation. Astral rotates through public Roblox searches and follows page tokens, skipping duplicate games. It keeps up to 96 cards on screen and in scrollback. The feed pauses if the network fails or no new games are available. Use **Show more games** to retry.
 - **For you** ranks games on your device, prioritizing genres and subgenres from recent games. More recent games count more. Shared title and description words, creators and genres from the last 16 game links you opened also influence recommendations. Half of each full batch is reserved for exploring other results. **Activity → Clear history** resets saved genre choices. Local Player logs are separate. Select a game to open its experience page.
+- While Home is visible, Astral refreshes recent games and up to 16 visible feed cards about every six seconds. Background refreshes update details in place and reuse unchanged images. They pause during search, on other pages and while minimized, and slow down after network failures.
 - The app requests current game names, player counts and thumbnails from Roblox’s public games and thumbnail APIs. Requests use public search topics, an ephemeral session ID, page tokens and game universe IDs. Astral does not send its saved genre history or Player logs. The app verifies root place IDs for catalog entries. When offline, it keeps bundled names, genres and original illustrations. Use the refresh icon to retry.
 - **Recently played** links to Roblox’s signed-in home. On Windows, **Continue on this device** can also show up to eight places from join records in the latest 12 Player logs. Use the side arrows, a horizontal trackpad gesture or **Shift + mouse wheel** to slide through recent games. Cards match the size of Discover games. Astral reads the last 512 KiB per log under `%LOCALAPPDATA%\Roblox\logs`. Astral sends place IDs to Roblox to resolve the experience, name and thumbnail. The log files stay on your PC. Unavailable places retain their ID. Disable this lookup in **Advanced → Integrations**. Logs may be incomplete and may cover multiple Roblox accounts on the same Windows user profile.
 - **Friends** opens Roblox’s own connections page. Sign in on Roblox to see private activity. Astral has no authenticated access to your social graph.
@@ -45,7 +46,7 @@ See the [feature guide and Froststrap comparison](docs/froststrap-coverage.md) f
 
 ## Experience pages
 
-Open a card from Home, recent games or Spotlight, or select the name in Quick Play. The details panel shows the creator, description, playing count, visits, favourites, server size and dates when available. Use the gallery arrows to browse up to five available images. **Pin** saves a Quick Play shortcut. **Back** or **Esc** restores your previous position.
+Open a card from Home, recent games or Spotlight, or select the name in Quick Play. The details panel shows the creator, description, playing count, visits, favourites, server size and dates when available. Use the gallery arrows to slide through up to five available images. The current cover also fills the window as a softly blurred backdrop until you leave the game page. **Pin** saves a Quick Play shortcut. **Back** or **Esc** restores your previous position.
 
 **Servers** opens two rows of cards in game details and Quick Play. **Show All** enables scrolling and loads up to 50 servers at a time. Scroll near the end for another batch. **Show less** returns to the preview. Choose **Most players**, **Least players** or **Best ping**. Ping compares the values Roblox reports across loaded servers. Your own latency can differ. Clear **Exclude full servers** to see full servers with joining disabled.
 
@@ -74,6 +75,8 @@ When you navigate, the selected icon fills in and lifts briefly as the sidebar h
 ![The Appearance section of Settings](docs/themes.png)
 
 ## Graphics and recovery
+
+**Profiles → Profile FFlags** sits below anti-aliasing and shares the same 18 allowed flags as **Advanced → FastFlags**. Checked values override the corresponding Graphics controls until you change those controls. Performance requests graphics quality level 1 and reduced grass motion. Quality requests level 21 and native resolution. The global FPS limit stays separate. Existing edited presets are preserved.
 
 Astral writes a small set of graphics options to the selected version’s `ClientSettings\ClientAppSettings.json`. Roblox controls which options it accepts. Results vary by client version, game and hardware. Choosing Automatic leaves the corresponding settings to Roblox and any existing overrides.
 

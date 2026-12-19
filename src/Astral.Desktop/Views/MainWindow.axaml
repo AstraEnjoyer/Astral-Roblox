@@ -96,6 +96,16 @@
       </Grid>
       <Border Name="Shade" Background="#101830" Opacity="0.58"/>
     </Grid>
+    <Grid Name="GameScene" Grid.ColumnSpan="2" IsHitTestVisible="False" ClipToBounds="True" Opacity="0">
+      <Image Name="PreviousScene" Stretch="UniformToFill" Margin="-56">
+        <Image.Effect><BlurEffect Radius="42"/></Image.Effect>
+      </Image>
+      <Image Name="SceneImage" Stretch="UniformToFill" Margin="-56">
+        <Image.Effect><BlurEffect Radius="42"/></Image.Effect>
+      </Image>
+      <Border Background="#40040B1C"/>
+      <Border Background="{DynamicResource Surface}" Name="SceneTint"/>
+    </Grid>
     <Border Name="Sidebar" Background="{DynamicResource Rail}" BorderThickness="0,0,1,0"
             BorderBrush="{DynamicResource Line}" ClipToBounds="True">
     <!-- The rail stays at its final width. Only its viewport changes while folding. -->

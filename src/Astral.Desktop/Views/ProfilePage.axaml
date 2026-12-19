@@ -45,6 +45,15 @@
           <StackPanel><v:Glyph Kind="Layers"/><TextBlock Text="Anti-aliasing"/></StackPanel>
           <TextBlock Grid.Column="1" Classes="sub" Text="{Binding ActiveAntialiasing}"/>
         </Grid>
+        <Border Classes="rule"/>
+        <Expander Header="Profile FFlags" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                  IsExpanded="{Binding ProfileFlagsOpen, Mode=TwoWay}" Background="Transparent" BorderThickness="0"
+                  AutomationProperties.Name="Profile FFlags" Padding="0,12">
+          <StackPanel>
+            <TextBlock Classes="sub" TextWrapping="Wrap" Text="Checked flags override Graphics for this profile. Roblox may ignore unsupported values."/>
+            <Grid IsEnabled="{Binding !Busy}"><v:OptionGroups DataContext="{Binding ProfileGroups}"/></Grid>
+          </StackPanel>
+        </Expander>
       </StackPanel>
     </Border>
   </StackPanel>

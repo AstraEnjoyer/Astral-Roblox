@@ -7,9 +7,7 @@
             <StackPanel>
               <Border Classes="cover" CornerRadius="14" ClipToBounds="True" Background="{DynamicResource Sidebar}">
                 <Grid>
-                  <Border Background="{DynamicResource Active}" IsVisible="{Binding ShowPlaceholder}">
-                    <v:Glyph Kind="Star" Foreground="{DynamicResource Accent}" Width="38" Height="38"/>
-                  </Border>
+                  <v:Skeleton IsVisible="{Binding ShowPlaceholder}"/>
                   <Image Source="{Binding Cover}" Stretch="UniformToFill" RenderOptions.BitmapInterpolationMode="MediumQuality"/>
                 </Grid>
               </Border>
@@ -43,7 +41,7 @@
       <Setter Property="Background" Value="Transparent"/>
       <Setter Property="BorderThickness" Value="0"/>
       <Setter Property="Padding" Value="0"/>
-      <Setter Property="Margin" Value="8,0,8,22"/>
+      <Setter Property="Margin" Value="8,5,8,17"/>
     </Style>
     <Style Selector="Window.motion Button.game:pointerover">
       <Setter Property="RenderTransform" Value="translateY(-3px)"/>
@@ -198,10 +196,10 @@
           <ItemsControl.ItemsPanel><ItemsPanelTemplate><v:RecentStrip ViewportWidth="{Binding $parent[ScrollViewer].Bounds.Width}"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
         </ItemsControl>
       </ScrollViewer>
-      <Button Name="HistoryLeft" Classes="pager" Click="Slide" IsVisible="False" HorizontalAlignment="Left" Margin="-12,0,0,70" AutomationProperties.Name="Previous recent games">
+      <Button Name="HistoryLeft" Classes="pager" Click="Slide" IsVisible="False" HorizontalAlignment="Left" ZIndex="3" Margin="3,0,0,65" AutomationProperties.Name="Previous recent games">
         <v:Glyph Kind="Chevron" RenderTransform="rotate(180deg)"/>
       </Button>
-      <Button Name="HistoryRight" Classes="pager" Click="Slide" IsVisible="False" HorizontalAlignment="Right" Margin="0,0,-12,70" AutomationProperties.Name="Next recent games">
+      <Button Name="HistoryRight" Classes="pager" Click="Slide" IsVisible="False" HorizontalAlignment="Right" ZIndex="3" Margin="0,0,3,65" AutomationProperties.Name="Next recent games">
         <v:Glyph Kind="Chevron"/>
       </Button>
       </Grid>

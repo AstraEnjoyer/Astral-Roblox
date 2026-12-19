@@ -20,8 +20,8 @@
     <Grid ColumnDefinitions="1.22*,*" ColumnSpacing="24">
       <Border Name="Artwork" CornerRadius="18" Background="{DynamicResource Active}" ClipToBounds="True" MinHeight="200" MaxHeight="305">
         <Grid>
-          <v:StarBanner Source="{StaticResource Starlight}" IsVisible="{Binding MissingArt}"/>
-          <Image Source="{Binding Cover}" Stretch="UniformToFill"/>
+          <v:Skeleton IsVisible="{Binding MissingArt}"/>
+          <v:Gallery Name="Slides" Source="{Binding Cover}"/>
           <Border IsVisible="{Binding HasGallery}" HorizontalAlignment="Center" VerticalAlignment="Bottom"
                   Background="#B00A101C" Padding="3" CornerRadius="20" Margin="12">
             <StackPanel Orientation="Horizontal" Spacing="5">

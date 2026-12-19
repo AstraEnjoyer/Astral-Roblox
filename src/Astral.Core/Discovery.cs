@@ -74,15 +74,20 @@ public sealed partial class Discovery(HttpClient client) : IDiscovery
 
     // A log entry can be a subplace. Resolve its universe but keep the original join target.
     private readonly SemaphoreSlim _lookups = new(3);
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<long, long> _universes = new();
     private async Task<Game?> Resolve(Game game, CancellationToken token)
     {
         if (game.UniverseId > 0) return game;
+        if (_universes.TryGetValue(game.PlaceId, out var id)) return game with { UniverseId = id };
         await _lookups.WaitAsync(token).ConfigureAwait(false);
         try
         {
             var result = await client.GetFromJsonAsync<Universe>(
                 $"https://apis.roblox.com/universes/v1/places/{game.PlaceId}/universe", token).ConfigureAwait(false);
-            return result is { UniverseId: > 0 } ? game with { UniverseId = result.UniverseId } : null;
+            if (result is not { UniverseId: > 0 }) return null;
+            if (_universes.Count >= 128) _universes.Clear();
+            _universes.TryAdd(game.PlaceId, result.UniverseId);
+            return game with { UniverseId = result.UniverseId };
         }
         catch (Exception e) when (!token.IsCancellationRequested && e is HttpRequestException or JsonException or OperationCanceledException)
         { return null; }

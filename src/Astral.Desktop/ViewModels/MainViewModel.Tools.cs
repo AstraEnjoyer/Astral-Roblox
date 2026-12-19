@@ -26,9 +26,29 @@ public sealed partial class MainViewModel
         return true;
     }
 
-    [ObservableProperty] private OptionGroup[] _groups = [];
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(ProfileGroups), nameof(AdvancedGroups))]
+    private OptionGroup[] _groups = [];
+    public OptionGroup[] ProfileGroups => Profiles ? Groups : [];
+    public OptionGroup[] AdvancedGroups => Profiles ? [] : Groups;
     [ObservableProperty] private string _filter = "";
-    public bool EditingFlags => Page == Section.FastFlags;
+    [ObservableProperty] private bool _profileFlagsOpen;
+    public bool EditingFlags => Page is Section.FastFlags or Section.Profiles;
+    partial void OnProfileFlagsOpenChanged(bool value)
+    {
+        if (!Profiles) return;
+        if (value) BuildGroups();
+        else Groups = [];
+    }
+    public string[] GameShortcuts { get; } = ["Ctrl+G", "Ctrl+Shift+G", "Alt+G", "Ctrl+J"];
+    public int GameShortcut
+    {
+        get => _preferences.GameShortcut;
+        set
+        {
+            if (value >= 0 && value < GameShortcuts.Length && value != GameShortcut)
+                Commit(_preferences with { GameShortcut = value });
+        }
+    }
     public string Scope => EditingFlags ? $"Profile   /   {ActiveName}" : "Across all profiles";
     public string EditorHint => EditingFlags
         ? "Only the 18 listed flags can be set. Checked values take priority over Graphics. Roblox may ignore unsupported flags."
@@ -44,6 +64,7 @@ public sealed partial class MainViewModel
 
     private void PrepareTools(Section page)
     {
+        if (page != Section.Profiles) ProfileFlagsOpen = false;
         if (page == Section.Deployment)
         {
             ChannelDraft = Tools.Channel;
@@ -74,7 +95,7 @@ public sealed partial class MainViewModel
         var schema = flags ? PlayerOptions.Flags : PlayerOptions.Globals;
         var fallback = flags ? (Graphics with { Flags = null }).Overrides() : [];
         var values = flags ? Graphics.Flags ?? [] : Tools.Globals;
-        Groups = schema.Where(s => $"{s.Group} {s.Label} {s.Name}".Contains(Filter.Trim(), StringComparison.OrdinalIgnoreCase))
+        Groups = schema.Where(s => Profiles || $"{s.Group} {s.Label} {s.Name}".Contains(Filter.Trim(), StringComparison.OrdinalIgnoreCase))
             .GroupBy(s => s.Group).Select(g => new OptionGroup(g.Key, g.Select(s =>
                 new OptionRow(s, values.GetValueOrDefault(s.Name), fallback.GetValueOrDefault(s.Name),
                     value => EditOption(flags, s, value))).ToArray())).ToArray();

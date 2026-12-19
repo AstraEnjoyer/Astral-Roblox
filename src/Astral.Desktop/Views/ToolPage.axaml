@@ -43,44 +43,7 @@
           <Button Grid.Column="3" Content="Clear overrides" Command="{Binding ClearOptionsCommand}"/>
         </Grid>
         <TextBlock Classes="sub" Text="No matching settings." IsVisible="{Binding NoMatches}"/>
-        <ItemsControl ItemsSource="{Binding Groups}" IsEnabled="{Binding !Busy}">
-          <ItemsControl.ItemTemplate>
-            <DataTemplate x:DataType="vm:OptionGroup">
-              <StackPanel Margin="0,10,0,12" Spacing="12">
-                <TextBlock Classes="title" Text="{Binding Title}"/>
-                <Border Classes="group" Padding="18,4">
-                  <ItemsControl ItemsSource="{Binding Rows}">
-                    <ItemsControl.ItemTemplate>
-                      <DataTemplate x:DataType="vm:OptionRow">
-                        <Grid Height="68" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
-                          <CheckBox IsChecked="{Binding Enabled, Mode=TwoWay}" AutomationProperties.Name="{Binding Spec.Label}" ToolTip.Tip="Manage this value"/>
-                          <StackPanel Spacing="4" VerticalAlignment="Center" Grid.Column="1">
-                            <TextBlock Text="{Binding Spec.Label}" TextTrimming="CharacterEllipsis" FontWeight="Medium"/>
-                            <TextBlock Classes="caption" Text="{Binding Hint}" ToolTip.Tip="{Binding Hint}"/>
-                          </StackPanel>
-                          <TextBlock Classes="caption" Grid.Column="2" Text="{Binding Unmanaged}" IsVisible="{Binding !Enabled}" Margin="0,0,6,0"/>
-                          <Grid Grid.Column="2" IsVisible="{Binding Enabled}" Width="242">
-                            <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right" IsVisible="{Binding Spec.Boolean}">
-                              <TextBlock Classes="caption" Text="{Binding StateLabel}"/>
-                              <ToggleSwitch IsChecked="{Binding State, Mode=TwoWay}" AutomationProperties.Name="{Binding Spec.Name}"/>
-                            </StackPanel>
-                            <Grid ColumnDefinitions="*,58" ColumnSpacing="10" IsVisible="{Binding !Spec.Boolean}">
-                              <v:Scrubber Name="OptionSlider" Minimum="{Binding Lower}" Maximum="{Binding Upper}"
-                                          TickFrequency="{Binding Step}" SmallChange="{Binding Step}"
-                                          Labels="{Binding Labels}" ZeroLabel="{Binding FirstLabel}"
-                                          Setting="{Binding Position, Mode=TwoWay}" AutomationProperties.Name="{Binding Spec.Name}"/>
-                              <TextBlock Classes="readout" Grid.Column="1" Text="{Binding #OptionSlider.Readout}"/>
-                            </Grid>
-                          </Grid>
-                        </Grid>
-                      </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                  </ItemsControl>
-                </Border>
-              </StackPanel>
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
+        <Grid IsEnabled="{Binding !Busy}"><v:OptionGroups DataContext="{Binding AdvancedGroups}"/></Grid>
       </StackPanel>
     </DataTemplate>
     <DataTemplate x:Key="Bootstrapper" x:DataType="vm:MainViewModel">
@@ -386,7 +349,7 @@
                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
                   <Border Width="132" Height="90" CornerRadius="12" ClipToBounds="True" Background="{DynamicResource Active}">
                     <Grid>
-                      <v:Glyph Kind="Box" IsVisible="{Binding #Picture.Source, Converter={x:Static ObjectConverters.IsNull}}"/>
+                      <v:Skeleton IsVisible="{Binding #Picture.Source, Converter={x:Static ObjectConverters.IsNull}}"/>
                       <v:PreviewImage Name="Picture" Address="{Binding Pack.Preview}" Stretch="Uniform"/>
                     </Grid>
                   </Border>

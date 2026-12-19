@@ -15,6 +15,17 @@ public partial class HomePage : UserControl
         HistoryScroll.AddHandler(PointerWheelChangedEvent, HistoryWheel, RoutingStrategies.Tunnel);
     }
 
+    internal IEnumerable<GameCard> InView(ScrollViewer viewport)
+    {
+        var bounds = new Rect(viewport.Bounds.Size);
+        for (int i = 0; i < DiscoverCards.ItemCount; i++)
+        {
+            if (DiscoverCards.ContainerFromIndex(i) is { DataContext: GameCard card } tile &&
+                tile.TranslatePoint(default, viewport) is { } origin &&
+                bounds.Intersects(new Rect(origin, tile.Bounds.Size))) yield return card;
+        }
+    }
+
     private double _goal;
     private bool _sliding;
     private void HistoryWheel(object? sender, PointerWheelEventArgs e)

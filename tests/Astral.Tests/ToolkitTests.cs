@@ -91,7 +91,7 @@ public class ToolkitTests : Fixture
         vm.GraySky = true;
         vm.GraySky = false;
         var data = Store.Load();
-        Assert.Empty(data.Profiles[1].Graphics.Flags ?? []);
+        Assert.Equal(Profile.Create(Preset.Performance).Graphics.Overrides(), data.Profiles[1].Graphics.Overrides());
         Assert.False(data.Current.Graphics.Overrides().ContainsKey(Sky));
         Assert.Equal("True", data.Current.Graphics.Overrides()["DFFlagDisableDPIScale"]);
     }

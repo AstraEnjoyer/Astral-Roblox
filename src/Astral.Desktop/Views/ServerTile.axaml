@@ -18,7 +18,7 @@
           <DataTemplate x:DataType="x:String">
             <Border Background="{DynamicResource Active}" CornerRadius="17" Width="34" Height="34" ClipToBounds="True">
               <Grid>
-                <v:Glyph Kind="Friends" Width="16" Height="16" IsVisible="{Binding #Portrait.Source, Converter={x:Static ObjectConverters.IsNull}}"/>
+                <v:Skeleton IsVisible="{Binding #Portrait.Source, Converter={x:Static ObjectConverters.IsNull}}"/>
                 <v:PreviewImage Name="Portrait" PlayerToken="{Binding}" Stretch="UniformToFill"/>
               </Grid>
             </Border>

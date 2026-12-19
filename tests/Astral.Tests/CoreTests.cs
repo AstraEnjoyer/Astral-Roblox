@@ -18,6 +18,26 @@ public class CoreTests : Fixture
     }
 
     [Fact]
+    public void PresetsUpgradeUntouchedProfilesAndRespectLaterOptOut()
+    {
+        var settings = new Preferences();
+        var key = "DFIntDebugFRMQualityLevelOverride";
+        settings.Profiles[1] = settings.Profiles[1] with { Graphics = settings.Profiles[1].Graphics with { Flags = null } };
+        settings.Profiles[2] = settings.Profiles[2] with { Graphics = new Graphics(Texture.Medium) };
+        Store.Save(settings);
+        var file = Path.Combine(Root, "preferences.json");
+        var old = JsonNode.Parse(File.ReadAllText(file))!.AsObject();
+        old.Remove("ProfileDefaultsVersion");
+        File.WriteAllText(file, old.ToJsonString());
+        var upgraded = Store.Load();
+        Assert.Equal("1", upgraded.Profiles[1].Graphics.Overrides()[key]);
+        Assert.Equal(settings.Profiles[2], upgraded.Profiles[2]);
+        Store.Save(settings);
+        Assert.False(Store.Load().Profiles[1].Graphics.Overrides().ContainsKey(key));
+        Assert.Equal("21", Profile.Create(Preset.Quality).Graphics.Overrides()[key]);
+    }
+
+    [Fact]
     public void DefaultsDoNotTouchAnUnmanagedInstallation()
     {
         new ClientSettings(Root).Apply(Build, new());

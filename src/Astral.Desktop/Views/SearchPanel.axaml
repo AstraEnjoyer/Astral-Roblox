@@ -52,7 +52,7 @@
                      Margin="15,0" Foreground="{DynamicResource Muted}"/>
           <StackPanel Grid.Column="2" Spacing="8" Orientation="Horizontal">
             <Button Classes="mode" Classes.active="{Binding GamesOnly}" Click="ChangeMode"
-                    AutomationProperties.Name="Search Roblox games" ToolTip.Tip="Toggle game search  ·  Ctrl+G">
+                    AutomationProperties.Name="Search Roblox games" ToolTip.Tip="Toggle game search">
               <StackPanel Orientation="Horizontal" Spacing="7">
                 <v:Glyph Kind="Gamepad" Width="18" Height="18"/>
                 <TextBlock Text="Games" FontSize="13" VerticalAlignment="Center"/>
