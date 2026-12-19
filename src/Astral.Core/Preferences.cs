@@ -16,6 +16,25 @@ public sealed record Graphics(Texture Texture = Texture.Automatic, Renderer Rend
 {
     public Dictionary<string, string>? Flags { get; init; }
 
+    // Presets and deserialized profiles own independent dictionaries with the same values.
+    public bool Equals(Graphics? other) => other != null && Texture == other.Texture &&
+        Renderer == other.Renderer && Antialiasing == other.Antialiasing && GraySky == other.GraySky &&
+        HideGrass == other.HideGrass && (Flags?.Count ?? 0) == (other.Flags?.Count ?? 0) &&
+        (Flags == null || Flags.All(pair => other.Flags?.GetValueOrDefault(pair.Key) == pair.Value));
+
+    public override int GetHashCode()
+    {
+        var hash = new HashCode();
+        hash.Add(Texture);
+        hash.Add(Renderer);
+        hash.Add(Antialiasing);
+        hash.Add(GraySky);
+        hash.Add(HideGrass);
+        if (Flags != null)
+            foreach (var pair in Flags.OrderBy(pair => pair.Key, StringComparer.Ordinal)) hash.Add(pair);
+        return hash.ToHashCode();
+    }
+
     public Dictionary<string, string> Overrides()
     {
         Dictionary<string, string> values = [];
@@ -49,8 +68,14 @@ public sealed record Profile(string Name, Preset Preset, Graphics Graphics)
 {
     public static Profile Create(Preset preset) => new(preset.ToString(), preset, preset switch
     {
-        Preset.Performance => new(Texture.Low, Antialiasing: Antialiasing.Off, HideGrass: true),
-        Preset.Quality => new(Texture.Maximum, Antialiasing: Antialiasing.X4),
+        Preset.Performance => new(Texture.Low, Antialiasing: Antialiasing.Off, HideGrass: true)
+        {
+            Flags = new() { ["DFIntDebugFRMQualityLevelOverride"] = "1", ["FIntGrassMovementReducedMotionFactor"] = "100" }
+        },
+        Preset.Quality => new(Texture.Maximum, Antialiasing: Antialiasing.X4)
+        {
+            Flags = new() { ["DFIntDebugFRMQualityLevelOverride"] = "21", ["DFFlagDisableDPIScale"] = "True" }
+        },
         _ => new()
     });
 }
@@ -63,6 +88,8 @@ public sealed record Preferences
         Profile.Create(Preset.Quality)];
     public Toolkit Tools { get; init; } = new();
     public int Active { get; init; }
+    public int GameShortcut { get; init; }
+    public int ProfileDefaultsVersion { get; init; } = 1;
     public bool Minimize { get; init; } = true;
     public bool ReducedMotion { get; init; }
     public Appearance Theme { get; init; }
@@ -79,7 +106,7 @@ public sealed record Preferences
     };
 
     public bool IsValid() => Profiles is { Length: >= 3 } && Active >= 0 && Active < Profiles.Length
-        && Enum.IsDefined(Theme) && Enum.IsDefined(Scheme) && Enum.IsDefined(Highlight)
+        && GameShortcut is >= 0 and <= 3 && Enum.IsDefined(Theme) && Enum.IsDefined(Scheme) && Enum.IsDefined(Highlight)
         && Tools != null && Tools.Valid() && History != null && History.All(x => x != null)
         && Profiles.Select((p, i) => p is { Graphics: { } g } && !string.IsNullOrWhiteSpace(p.Name)
             && p.Preset == (i < 3 ? (Preset)i : Preset.Custom)
@@ -96,8 +123,22 @@ public sealed class PreferenceStore(string directory)
         if (!File.Exists(_path)) return new();
         try
         {
-            var settings = JsonSerializer.Deserialize<Preferences>(File.ReadAllText(_path), JsonFile.Options);
-            if (settings?.IsValid() == true) return settings;
+            using var document = JsonDocument.Parse(File.ReadAllText(_path));
+            var settings = document.RootElement.Deserialize<Preferences>(JsonFile.Options);
+            if (settings?.IsValid() == true)
+            {
+                if (!document.RootElement.TryGetProperty(nameof(Preferences.ProfileDefaultsVersion), out _))
+                {
+                    // Only update untouched legacy presets. An explicitly cleared flag stays cleared after saving.
+                    foreach (var preset in new[] { Preset.Performance, Preset.Quality })
+                    {
+                        var current = Profile.Create(preset);
+                        var legacy = current with { Graphics = current.Graphics with { Flags = null } };
+                        if (settings.Profiles[(int)preset] == legacy) settings.Profiles[(int)preset] = current;
+                    }
+                }
+                return settings;
+            }
         }
         catch (JsonException) { }
         File.Move(_path, _path + $".{Guid.NewGuid():N}.invalid");

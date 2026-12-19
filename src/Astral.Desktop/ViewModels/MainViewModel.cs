@@ -197,6 +197,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
         var old = _preferences;
         _preferences = next;
+        if (old.GameShortcut != next.GameShortcut) OnPropertyChanged(nameof(GameShortcut));
         if (old.History != next.History || old.Interests != next.Interests) OnPropertyChanged(nameof(CanClearHistory));
         if (old.History != next.History)
         {
@@ -205,6 +206,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
         if (old.Profiles != next.Profiles || old.Active != next.Active)
         {
+            if (Profiles && ProfileFlagsOpen && old.Active != next.Active) BuildGroups();
             RebuildChoices();
             OnPropertyChanged(nameof(ActiveName));
             OnPropertyChanged(nameof(CustomFlags));

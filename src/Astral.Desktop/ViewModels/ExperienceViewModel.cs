@@ -62,11 +62,13 @@ public sealed partial class ExperienceViewModel : ObservableObject, IDisposable
     private int _index;
     public bool HasGallery => _gallery.Count > 1;
     public string Counter => $"{_index + 1}  /  {_gallery.Count}";
-    [RelayCommand] private void PreviousImage() => SelectImage((_index + _gallery.Count - 1) % Math.Max(1, _gallery.Count));
-    [RelayCommand] private void NextImage() => SelectImage((_index + 1) % Math.Max(1, _gallery.Count));
+    internal int SlideDirection { get; private set; }
+    [RelayCommand] private void PreviousImage() => SelectImage((_index + _gallery.Count - 1) % Math.Max(1, _gallery.Count), -1);
+    [RelayCommand] private void NextImage() => SelectImage((_index + 1) % Math.Max(1, _gallery.Count), 1);
 
-    private void SelectImage(int index)
+    private void SelectImage(int index, int direction = 0)
     {
+        SlideDirection = direction;
         _index = index;
         OnPropertyChanged(nameof(Cover));
         OnPropertyChanged(nameof(MissingArt));

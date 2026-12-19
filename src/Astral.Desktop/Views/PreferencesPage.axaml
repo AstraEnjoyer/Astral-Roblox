@@ -149,6 +149,12 @@
         </Grid>
         <Border Classes="rule"/>
         <Grid Classes="row" ColumnDefinitions="*,Auto">
+          <TextBlock Text="Spotlight game search"/>
+          <ComboBox Grid.Column="1" ItemsSource="{Binding GameShortcuts}" SelectedIndex="{Binding GameShortcut, Mode=TwoWay}"
+                    AutomationProperties.Name="Spotlight game search shortcut"/>
+        </Grid>
+        <Border Classes="rule"/>
+        <Grid Classes="row" ColumnDefinitions="*,Auto">
           <TextBlock Text="Reduce motion"/>
           <ToggleSwitch Grid.Column="1" IsChecked="{Binding ReducedMotion, Mode=TwoWay}" AutomationProperties.Name="Reduce motion"/>
         </Grid>

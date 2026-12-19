@@ -46,6 +46,140 @@ public class WindowTests : Fixture
     }
 
     [AvaloniaFact]
+    public async Task GallerySlidesBothWaysAndSceneClearsAfterExit()
+    {
+        var model = new MainViewModel(Store, PlayerService, new GalleryGames()) { ReducedMotion = false };
+        var window = new MainWindow(model);
+        window.Show();
+        try
+        {
+            window.UpdateLayout();
+            var before = ((ISolidColorBrush)window.Resources["Accent"]!).Color;
+            model.Colours.Single(c => c.Value == Highlight.Teal).Choose!.Execute(null);
+            Assert.Equal(before, ((ISolidColorBrush)window.Resources["Accent"]!).Color);
+            await Task.Delay(300);
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick(2);
+            Dispatcher.UIThread.RunJobs();
+            Assert.NotEqual(before, ((ISolidColorBrush)window.Resources["Accent"]!).Color);
+            model.Browse.Catalog.First().Open.Execute(null);
+            var game = model.Experience!;
+            await game.Pending;
+            window.UpdateLayout();
+            var scene = window.FindControl<Image>("SceneImage")!;
+            Assert.NotNull(scene.Source);
+            var gallery = window.GetVisualDescendants().OfType<Gallery>().Single();
+            var incoming = Assert.IsType<Image>(gallery.Children[1]);
+            game.NextImageCommand.Execute(null);
+            Assert.True(Assert.IsType<TranslateTransform>(incoming.RenderTransform).X > 0);
+            game.PreviousImageCommand.Execute(null);
+            Assert.True(Assert.IsType<TranslateTransform>(incoming.RenderTransform).X < 0);
+            await Task.Delay(650);
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick(2);
+            Capture(window, "gallery");
+            Assert.Null(incoming.RenderTransform);
+            Assert.Equal(1, window.FindControl<Grid>("GameScene")!.Opacity);
+            model.CloseExperience();
+            await Task.Delay(420);
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick(2);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Null(scene.Source);
+        }
+        finally { window.Close(); }
+    }
+
+    private sealed class GalleryGames : IDiscovery
+    {
+        public Task<GameDetails[]> FetchAsync(Game[] games, CancellationToken token) =>
+            Task.FromResult(games.Select(g => new GameDetails(g.PlaceId, g.Name, 100, null)
+            {
+                Gallery = [new Uri("https://tr.rbxcdn.com/first"), new Uri("https://tr.rbxcdn.com/second")]
+            }).ToArray());
+        public Task<GamePage> SearchAsync(string topic, string? cursor, CancellationToken token) => Task.FromResult(new GamePage([], null));
+        public Task<byte[]> DownloadAsync(Uri uri, CancellationToken token)
+        {
+            using var asset = Avalonia.Platform.AssetLoader.Open(new Uri("avares://Astral/Assets/Planet.png"));
+            using var bytes = new MemoryStream();
+            asset.CopyTo(bytes);
+            return Task.FromResult(bytes.ToArray());
+        }
+    }
+
+    [AvaloniaFact]
+    public void ProfileDropdownEditsActiveFlagsAndGameShortcutPersists()
+    {
+        var model = new MainViewModel(Store, PlayerService) { ReducedMotion = true, GameShortcut = 1 };
+        var window = new MainWindow(model);
+        window.Show();
+        try
+        {
+            Click(window, "Profiles");
+            Click(window, "Performance");
+            window.UpdateLayout();
+            var panel = window.GetVisualDescendants().OfType<Expander>()
+                .Single(c => AutomationProperties.GetName(c) == "Profile FFlags");
+            panel.IsExpanded = true;
+            window.UpdateLayout();
+            var scroll = window.FindControl<ScrollViewer>("Scroll")!;
+            scroll.Offset = new Vector(0, 470);
+            Capture(window, "profile-flags");
+            Assert.Equal(18, model.ProfileGroups.Sum(group => group.Rows.Length));
+            Assert.Contains(panel.GetVisualDescendants().OfType<Scrubber>(), c => c.IsEffectivelyVisible);
+            OptionRow Quality() => model.ProfileGroups.SelectMany(group => group.Rows)
+                .Single(row => row.Spec.Name == "DFIntDebugFRMQualityLevelOverride");
+            Assert.Equal("Higher FPS", model.Choices[1].Caption);
+            Assert.Equal("Sharper visuals", model.Choices[2].Caption);
+            Assert.Equal(1, Quality().Position);
+            Quality().Position = 5;
+            Assert.Equal("Customized", model.Choices[1].Caption);
+            model.Choices[2].Select.Execute(null);
+            Assert.Equal(21, Quality().Position);
+            model.Choices[1].Select.Execute(null);
+            Assert.Equal(5, Quality().Position);
+            model.Page = Section.FastFlags;
+            Assert.Empty(model.ProfileGroups);
+            Assert.Equal(5, model.AdvancedGroups.SelectMany(group => group.Rows)
+                .Single(row => row.Spec.Name == "DFIntDebugFRMQualityLevelOverride").Position);
+            Assert.Equal(1, Store.Load().GameShortcut);
+            Press(window, PhysicalKey.G, RawInputModifiers.Control);
+            Assert.False(model.Search.IsOpen);
+            Press(window, PhysicalKey.G, RawInputModifiers.Control | RawInputModifiers.Shift);
+            Assert.True(model.Search.GamesOnly);
+            Press(window, PhysicalKey.G, RawInputModifiers.Control | RawInputModifiers.Shift);
+            Assert.True(model.Search.GamesOnly);
+        }
+        finally { window.Close(); }
+    }
+
+    [AvaloniaFact]
+    public async Task LiveRefreshKeepsCardIdentityOrderAndScrollModel()
+    {
+        var model = new MainViewModel(Store, PlayerService, new LiveGames());
+        using var browse = model.Browse;
+        browse.SetRecent([Game.Catalog[0].PlaceId]);
+        await browse.RecentLoad;
+        var before = browse.VisibleGames.ToArray();
+        var recent = browse.Recent.Single();
+        Assert.True(await browse.RefreshVisibleAsync(before.Take(2)));
+        Assert.Equal(before, browse.VisibleGames);
+        Assert.Same(recent, browse.Recent.Single());
+        Assert.Equal(2, recent.Details?.Playing);
+        Assert.Equal(2, before[1].Details?.Playing);
+        Assert.Null(before[2].Details);
+    }
+
+    private sealed class LiveGames : IDiscovery
+    {
+        private int _round;
+        public Task<GameDetails[]> FetchAsync(Game[] games, CancellationToken token)
+        {
+            _round++;
+            return Task.FromResult(games.Select(g => new GameDetails(g.PlaceId, g.Name, _round, null)).ToArray());
+        }
+        public Task<GamePage> SearchAsync(string topic, string? cursor, CancellationToken token) => throw new NotSupportedException();
+        public Task<byte[]> DownloadAsync(Uri uri, CancellationToken token) => throw new NotSupportedException();
+    }
+
+    [AvaloniaFact]
     public async Task ShiftWheelCombinesTicksAndLeavesPageInPlace()
     {
         var model = new MainViewModel(Store, PlayerService) { ReducedMotion = false };
@@ -837,12 +971,16 @@ public class WindowTests : Fixture
             Assert.DoesNotContain(model.AdvancedPages, p => p.Title == "Appearance");
             Assert.False(model.PlayerSection);
             model.ReducedMotion = false;
+            // A busy renderer can finish the animation during ForceRenderTimerTick.
+            // Check the path taken, regardless of the exact frame sampled when it returns.
+            var offsets = new List<double>();
+            scroll.ScrollChanged += (_, _) => offsets.Add(scroll.Offset.Y);
             ClickControl(window, "Go to Roblox Player");
             await Task.Delay(90);
             AvaloniaHeadlessPlatform.ForceRenderTimerTick(3);
             Dispatcher.UIThread.RunJobs();
             var end = scroll.Extent.Height - scroll.Viewport.Height;
-            Assert.InRange(scroll.Offset.Y, 1, end - 1);
+            Assert.Contains(offsets, y => y >= 1 && y <= end - 1);
             await Task.Delay(550);
             AvaloniaHeadlessPlatform.ForceRenderTimerTick(3);
             Capture(window, "settings-player");

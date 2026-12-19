@@ -18,6 +18,7 @@ namespace Astral.Desktop.Views;
 public partial class MainWindow : Window
 {
     private readonly MainViewModel _model;
+    private readonly KeyGesture[] _gameGestures;
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(5) };
     private readonly CancellationTokenSource _lifetime = new();
     private bool _collapsed;
@@ -44,6 +45,7 @@ public partial class MainWindow : Window
     {
         Previews = previews ?? PreviewImage.DefaultClient;
         _model = model;
+        _gameGestures = model.GameShortcuts.Select(KeyGesture.Parse).ToArray();
         _previousPage = model.Page;
         InitializeComponent();
         Pages.RenderTransform = _pageOffset;
@@ -69,6 +71,7 @@ public partial class MainWindow : Window
         MainRail.IsVisible = !model.InSubmenu;
         ToolHost.Show(model.Page);
         ExperienceView.IsVisible = model.ViewingGame;
+        FollowExperience(model.Experience);
         model.ShowResults += () =>
         {
             if (model.Page == Section.QuickPlay) Scroll.Offset = default;
@@ -82,11 +85,13 @@ public partial class MainWindow : Window
         _timer.Tick += (_, _) => { _timer.Stop(); model.Notice = null; };
         model.PropertyChanged += (_, args) =>
         {
+            if (args.PropertyName is nameof(model.Experience) or nameof(model.Page)) model.Browse.StopLiveRefresh();
             if (args.PropertyName == nameof(model.Experience))
             {
                 _lastScrollTick = _returnStart = 0;
                 if (!ExperienceView.IsVisible && model.ViewingGame) _beforeGame = Scroll.Offset.Y;
                 ExperienceView.IsVisible = model.ViewingGame;
+                FollowExperience(model.Experience);
                 if (model.ViewingGame) ExperienceView.Enter();
                 ToTop.IsVisible = false;
                 Scroll.Offset = default;
@@ -194,6 +199,7 @@ public partial class MainWindow : Window
             model.Browse.RefreshCommand.Execute(null);
             if (model.CheckUpdates && model.Installed) model.CheckVersionCommand.Execute(null);
             _ = MonitorPlayer(_lifetime.Token);
+            _ = RefreshHome(_lifetime.Token);
         };
         Closed += (_, _) =>
         {
@@ -206,11 +212,31 @@ public partial class MainWindow : Window
             model.DisconnectDiscord();
             model.UpdateClock(false);
             _customArt?.Dispose();
+            ClearScene();
             model.Experience?.Dispose();
             model.QuickBrowser?.Dispose();
             model.Search.Games.Dispose();
             model.Browse.Dispose();
         };
+    }
+
+    private bool LiveHome => IsVisible && WindowState != WindowState.Minimized && _model.Home &&
+        !_model.ViewingGame && !_model.Search.IsOpen && !_model.Browse.Search.Active;
+
+    private async Task RefreshHome(CancellationToken token)
+    {
+        int seconds = 6;
+        try
+        {
+            while (true)
+            {
+                await Task.Delay(TimeSpan.FromSeconds(seconds), token);
+                if (!LiveHome) continue;
+                var ok = await _model.Browse.RefreshVisibleAsync(HomeView.InView(Scroll));
+                seconds = ok ? 6 : Math.Min(60, seconds * 2);
+            }
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
     }
 
     private async Task MonitorPlayer(CancellationToken token)
@@ -222,7 +248,7 @@ public partial class MainWindow : Window
         {
             do
             {
-                await _model.PollAsync(iteration == 0 || (_model.Running && iteration % 5 == 0), token);
+                await _model.PollAsync(iteration == 0 || (LiveHome ? iteration % 2 == 0 : _model.Running && iteration % 5 == 0), token);
                 if (iteration % 5 == 0) _ = _model.UpdatePresence();
                 iteration++;
             } while (await timer.WaitForNextTickAsync(token));
@@ -254,14 +280,10 @@ public partial class MainWindow : Window
             return;
         }
         var search = _model.Search;
-        if (e.Key == Key.G && e.KeyModifiers.HasFlag(KeyModifiers.Control))
+        if (_gameGestures[_model.GameShortcut].Matches(e))
         {
-            if (search.IsOpen)
-            {
-                search.ToggleGamesCommand.Execute(null);
-                Spotlight.FocusInput();
-            }
-            else search.OpenGames();
+            search.OpenGames();
+            Spotlight.FocusInput();
         }
         else if (!search.IsOpen && _model.Home && e.Key == Key.F && e.KeyModifiers.HasFlag(KeyModifiers.Control))
         {
@@ -337,7 +359,7 @@ public partial class MainWindow : Window
     private void ApplyBackdrop(double strength)
     {
         var palette = _model.Dark ? _model.CurrentTheme.Dark : _model.CurrentTheme.Light;
-        var surface = palette.Surface;
+        var surface = Resources.TryGetValue("Surface", out var current) && current is IBrush brush ? brush : palette.Surface;
         var native = _model.Backdrop > 0 && OperatingSystem.IsWindows();
         var amount = strength / 100;
         // Windows controls its compositor blur. Only the image layer receives a local Gaussian blur.
@@ -358,39 +380,41 @@ public partial class MainWindow : Window
         var ink = Color.Parse(dark ? colour.Dark : colour.Light);
         var family = _model.CurrentTheme;
         var palette = dark ? family.Dark : family.Light;
-        Resources["Surface"] = palette.Surface;
-        Resources["Rail"] = _model.Artwork || (_model.Backdrop > 0 && OperatingSystem.IsWindows())
+        Dictionary<string, IBrush> targets = new();
+        targets["Surface"] = palette.Surface;
+        SceneTint.Opacity = dark ? .63 : .79;
+        targets["Rail"] = _model.ViewingGame || _model.Artwork || (_model.Backdrop > 0 && OperatingSystem.IsWindows())
             ? new SolidColorBrush(Colors.Black, dark ? .23 : .065)
             : palette.Sidebar;
-        ApplyBackdrop(_model.AcrylicStrength);
-        Resources["Sidebar"] = palette.Sidebar;
-        Resources["Ink"] = palette.Ink;
-        Resources["Hover"] = palette.Hover;
-        Resources["Ring"] = palette.Ring;
-        Resources["Line"] = _model.Artwork ? Brush.Parse("#42FFFFFF") : palette.Line;
-        Resources["Secondary"] = _model.Artwork ? Brush.Parse("#E1E5F4") : palette.Secondary;
-        Resources["Muted"] = _model.Artwork ? Brush.Parse("#D7DAED") : palette.Muted;
-        Resources["FlyoutPresenterBackground"] = palette.Surface;
-        Resources["ComboBoxDropDownBackground"] = palette.Surface;
-        Resources["Accent"] = new SolidColorBrush(ink);
+        targets["Sidebar"] = palette.Sidebar;
+        targets["Ink"] = palette.Ink;
+        targets["Hover"] = palette.Hover;
+        targets["Ring"] = palette.Ring;
+        targets["Line"] = _model.Artwork ? Brush.Parse("#42FFFFFF") : palette.Line;
+        targets["Secondary"] = _model.Artwork ? Brush.Parse("#E1E5F4") : palette.Secondary;
+        targets["Muted"] = _model.Artwork ? Brush.Parse("#D7DAED") : palette.Muted;
+        targets["FlyoutPresenterBackground"] = palette.Surface;
+        targets["ComboBoxDropDownBackground"] = palette.Surface;
+        targets["Accent"] = new SolidColorBrush(ink);
         var accentBrush = new SolidColorBrush(solid);
-        Resources["SolidAccent"] = accentBrush;
-        Resources["SliderThumbBackgroundPointerOver"] = accentBrush;
-        Resources["SliderThumbBackgroundPressed"] = accentBrush;
-        Resources["SliderTrackValueFillPointerOver"] = accentBrush;
-        Resources["SliderTrackValueFillPressed"] = accentBrush;
-        Resources["SliderTrackFillPointerOver"] = palette.Ring;
-        Resources["SliderTrackFillPressed"] = palette.Ring;
-        Resources["Active"] = new SolidColorBrush(ink, dark ? 0.18 : 0.105);
-        Resources["Selected"] = new SolidColorBrush(ink, dark ? 0.1 : 0.05);
+        targets["SolidAccent"] = accentBrush;
+        targets["SliderThumbBackgroundPointerOver"] = accentBrush;
+        targets["SliderThumbBackgroundPressed"] = accentBrush;
+        targets["SliderTrackValueFillPointerOver"] = accentBrush;
+        targets["SliderTrackValueFillPressed"] = accentBrush;
+        targets["SliderTrackFillPointerOver"] = palette.Ring;
+        targets["SliderTrackFillPressed"] = palette.Ring;
+        targets["Active"] = new SolidColorBrush(ink, dark ? 0.18 : 0.105);
+        targets["Selected"] = new SolidColorBrush(ink, dark ? 0.1 : 0.05);
         Resources["SystemAccentColor"] = solid;
-        Resources["ToggleSwitchFillOn"] = new SolidColorBrush(solid);
-        Resources["CheckBoxCheckBackgroundFillChecked"] = new SolidColorBrush(solid);
-        Resources["CheckBoxCheckBackgroundFillCheckedPointerOver"] = new SolidColorBrush(solid, .9);
-        Resources["CheckBoxCheckBackgroundFillCheckedPressed"] = new SolidColorBrush(solid, .8);
-        Resources["CheckBoxCheckBackgroundStrokeUnchecked"] = palette.Ring;
-        Resources["CheckBoxCheckBackgroundStrokeUncheckedPointerOver"] = new SolidColorBrush(ink);
-        Resources["AccentButtonBackground"] = new SolidColorBrush(solid);
+        targets["ToggleSwitchFillOn"] = new SolidColorBrush(solid);
+        targets["CheckBoxCheckBackgroundFillChecked"] = new SolidColorBrush(solid);
+        targets["CheckBoxCheckBackgroundFillCheckedPointerOver"] = new SolidColorBrush(solid, .9);
+        targets["CheckBoxCheckBackgroundFillCheckedPressed"] = new SolidColorBrush(solid, .8);
+        targets["CheckBoxCheckBackgroundStrokeUnchecked"] = palette.Ring;
+        targets["CheckBoxCheckBackgroundStrokeUncheckedPointerOver"] = new SolidColorBrush(ink);
+        targets["AccentButtonBackground"] = new SolidColorBrush(solid);
+        FadePalette(targets);
     }
 
     // Read the actual row centre so footer spacing and compact mode need no

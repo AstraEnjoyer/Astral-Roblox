@@ -188,6 +188,7 @@ public sealed partial class DiscoveryViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void RefreshRecent()
     {
+        StopLiveRefresh();
         _recentRequest?.Cancel();
         _recentRequest?.Dispose();
         _recentRequest = null;
@@ -229,6 +230,7 @@ public sealed partial class DiscoveryViewModel : ObservableObject, IDisposable
     private async Task More()
     {
         if (Loading || !HasMore) return;
+        StopLiveRefresh();
         if (_builtInCount < _builtIn.Length)
         {
             var batch = AddBatch();
@@ -306,9 +308,36 @@ public sealed partial class DiscoveryViewModel : ObservableObject, IDisposable
         finally { Loading = false; }
     }
 
-    internal async Task<bool> EnrichAsync(GameCard[] cards, CancellationToken token)
+    private CancellationTokenSource? _live;
+    internal void StopLiveRefresh() => _live?.Cancel();
+
+    // Poll only the visible batch and the small history strip. Never reorder an active grid.
+    public async Task<bool> RefreshVisibleAsync(IEnumerable<GameCard> visible)
     {
-        var details = await _service!.FetchAsync(cards.Select(c => c.Game).ToArray(), token);
+        if (_service == null || _lifetime.IsCancellationRequested || _live != null || Loading ||
+            !RecentLoad.IsCompleted || Search.Active) return true;
+        var cards = Recent.Concat(visible.Where(VisibleGames.Contains).Take(16)).Distinct().ToArray();
+        if (cards.Length == 0) return true;
+        using var request = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
+        _live = request;
+        try
+        {
+            var ok = await EnrichAsync(cards, request.Token, live: true);
+            if (ok && cards.Any(VisibleGames.Contains)) Offline = false;
+            if (ok && Recent.All(c => c.Details != null && c.HasThumbnail)) RecentStatus = "";
+            return ok;
+        }
+        catch (Exception e) when (e is HttpRequestException or JsonException or OperationCanceledException
+                                  or IOException or InvalidDataException)
+        {
+            return request.IsCancellationRequested;
+        }
+        finally { _live = null; }
+    }
+
+    internal async Task<bool> EnrichAsync(GameCard[] cards, CancellationToken token, bool live = false)
+    {
+        var details = await _service!.FetchAsync(cards.Select(c => c.Game).DistinctBy(g => g.PlaceId).ToArray(), token);
         token.ThrowIfCancellationRequested();
 
         var tasks = new List<Task>();
@@ -320,8 +349,11 @@ public sealed partial class DiscoveryViewModel : ObservableObject, IDisposable
             if (item.Thumbnail != null && item.Thumbnail != card.LoadedThumbnail)
                 tasks.Add(LoadThumbnail(card, item.Thumbnail, token));
         }
-        if (ReferenceEquals(cards, Recent)) Rank();
-        else if (cards.Length > 0 && VisibleGames.Contains(cards[0])) Rank(cards);
+        if (!live)
+        {
+            if (ReferenceEquals(cards, Recent)) Rank();
+            else if (cards.Length > 0 && VisibleGames.Contains(cards[0])) Rank(cards);
+        }
         await Task.WhenAll(tasks);
         return details.Length > 0;
     }
