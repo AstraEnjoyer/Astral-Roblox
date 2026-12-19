@@ -5,12 +5,6 @@ using CommunityToolkit.Mvvm.Input;
 namespace Astral.Desktop.ViewModels;
 
 public sealed record PlaceRow(Shortcut Place, IRelayCommand Details, IRelayCommand Play, IRelayCommand Pin, string Label, IRelayCommand Inspect, IRelayCommand Places);
-public sealed record ServerRow(Server Server, IRelayCommand Join)
-{
-    public string[] Tokens { get; } = (Server.PlayerTokens ?? []).Where(t => !string.IsNullOrWhiteSpace(t))
-        .Distinct().Take(Math.Clamp(Server.Playing, 0, 5)).ToArray();
-}
-
 public sealed partial class MainViewModel
 {
     [ObservableProperty] private string _serverId = "";
@@ -18,11 +12,9 @@ public sealed partial class MainViewModel
     [ObservableProperty] private string _gameQuery = "";
     [ObservableProperty] private PlaceRow[] _matches = [];
     [ObservableProperty] private PlaceRow[] _shortcuts = [];
-    [ObservableProperty] private ServerRow[] _servers = [];
+    [ObservableProperty] private ServerBrowserModel? _quickBrowser;
     [ObservableProperty] private string _serverTitle = "";
-    [ObservableProperty] private bool _moreServers;
     private Shortcut? _place;
-    private string? _serverCursor;
 
     private PlaceRow MakeRow(Shortcut item)
     {
@@ -31,7 +23,7 @@ public sealed partial class MainViewModel
         {
             var next = pinned ? Tools.Shortcuts.Where(s => s.Place != item.Place).ToArray() : [item, ..Tools.Shortcuts];
             if (SaveTools(Tools with { Shortcuts = next })) RefreshShortcuts();
-        }), pinned ? "Unpin" : "Pin", new RelayCommand(() => _ = Inspect(item, null)),
+        }), pinned ? "Unpin" : "Pin", new RelayCommand(() => _ = Inspect(item)),
             new RelayCommand(() => _ = ShowPlaces(item)));
     }
 
@@ -73,8 +65,8 @@ public sealed partial class MainViewModel
         _place = null;
         ServerTitle = "";
         ServerId = "";
-        MoreServers = false;
-        Servers = [];
+        QuickBrowser?.Dispose();
+        QuickBrowser = null;
     }
 
     private Task ShowPlaces(Shortcut item) => ToolAction(async () =>
@@ -105,24 +97,17 @@ public sealed partial class MainViewModel
         return Task.CompletedTask;
     });
 
-    private Task Inspect(Shortcut item, string? cursor) => ToolAction(async () =>
+    private async Task Inspect(Shortcut item)
     {
-        if (cursor == null)
-        {
-            ResetServers();
-            _place = item;
-            ServerTitle = item.Name + "   /   Public servers";
-            ShowResults?.Invoke();
-        }
-        var result = await Online.ServersAsync(item.Place, cursor);
+        ResetServers();
+        _place = item;
+        ServerTitle = item.Name;
+        QuickBrowser = new(_discovery, item.Place, (place, id) =>
+            ToolAction(() => { JoinGame(place, id); return Task.CompletedTask; }));
         ShowResults?.Invoke();
-        Servers = result.Data.Select(server => new ServerRow(server, new RelayCommand(() =>
-            _ = ToolAction(() => { JoinGame(item.Place, server.Id); return Task.CompletedTask; })))).ToArray();
-        MoreServers = !string.IsNullOrEmpty(_serverCursor = result.NextPageCursor);
-        if (Servers.Length == 0) Notice = "No open public servers on this page.";
-    });
+        await QuickBrowser.LoadAsync();
+    }
 
-    [RelayCommand] private Task NextServers() => _place != null && MoreServers ? Inspect(_place, _serverCursor) : Task.CompletedTask;
     [RelayCommand] private void Play(long place) => OpenGame(place);
     [RelayCommand] private void Rejoin()
     {

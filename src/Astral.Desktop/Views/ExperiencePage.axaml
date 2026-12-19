@@ -58,23 +58,7 @@
     </Grid>
     <StackPanel>
     <v:ServerPanel Expanded="{Binding ShowServers}">
-    <StackPanel Spacing="12" Margin="0,0,0,18">
-      <Grid ColumnDefinitions="*,Auto">
-        <TextBlock Classes="title" Text="Public servers"/>
-        <Button Grid.Column="1" Classes="link" Content="Refresh" Command="{Binding ServerPageCommand}" CommandParameter="{x:False}"/>
-      </Grid>
-      <TextBlock Classes="sub" Text="{Binding ServerStatus}" IsVisible="{Binding ServerStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-      <ScrollViewer MaxHeight="396" HorizontalScrollBarVisibility="Disabled">
-      <ItemsControl ItemsSource="{Binding Servers}">
-        <ItemsControl.ItemTemplate>
-          <DataTemplate x:DataType="vm:ServerRow">
-              <v:ServerTile/>
-            </DataTemplate>
-        </ItemsControl.ItemTemplate>
-      </ItemsControl>
-      </ScrollViewer>
-      <Button Content="More servers" IsVisible="{Binding More}" Command="{Binding ServerPageCommand}" CommandParameter="{x:True}"/>
-    </StackPanel>
+      <v:ServerBrowser DataContext="{Binding Browser}" Margin="0,0,0,18"/>
     </v:ServerPanel>
     <Border Name="Stats" Classes="group" Padding="18,16">
       <UniformGrid Columns="4">

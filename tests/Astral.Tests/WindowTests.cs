@@ -46,6 +46,85 @@ public class WindowTests : Fixture
     }
 
     [AvaloniaFact]
+    public async Task ShiftWheelCombinesTicksAndLeavesPageInPlace()
+    {
+        var model = new MainViewModel(Store, PlayerService) { ReducedMotion = false };
+        model.Browse.SetRecent(Game.Catalog.Take(8).Select(g => g.PlaceId).ToArray());
+        var window = new MainWindow(model);
+        window.Show();
+        try
+        {
+            window.UpdateLayout();
+            var outer = window.FindControl<ScrollViewer>("Scroll")!;
+            var history = window.FindControl<HomePage>("HomeView")!.FindControl<ScrollViewer>("HistoryScroll")!;
+            var point = history.TranslatePoint(new Point(150, 35), window)!.Value;
+            window.MouseWheel(point, new Vector(0, -1), RawInputModifiers.Shift);
+            window.MouseWheel(point, new Vector(0, -1), RawInputModifiers.Shift);
+            Assert.True(history.Offset.X < 260);
+            await Task.Delay(320);
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick(3);
+            Dispatcher.UIThread.RunJobs();
+            Assert.InRange(history.Offset.X, 259, 261);
+            Assert.Equal(0, outer.Offset.Y);
+            model.ReducedMotion = true;
+            window.MouseWheel(point, new Vector(0, 1), RawInputModifiers.Shift);
+            Assert.InRange(history.Offset.X, 129, 131);
+        }
+        finally { window.Close(); }
+    }
+
+    private sealed class ServersService : IDiscovery
+    {
+        public List<(string? Cursor, int Limit)> Pages { get; } = [];
+        public Task<ServerPage> ServersAsync(long place, string? cursor, CancellationToken token,
+            ServerOrder order, bool excludeFull, int limit)
+        {
+            Pages.Add((cursor, limit));
+            return Task.FromResult(new ServerPage(Enumerable.Range(1, limit)
+                .Select(i => new Server(Guid.NewGuid(), i, 50, i + 10, 60)).ToArray(), cursor == null ? "page2" : null));
+        }
+        public Task<GamePage> SearchAsync(string topic, string? cursor, CancellationToken token) => Task.FromResult(new GamePage([], null));
+        public Task<GameDetails[]> FetchAsync(Game[] games, CancellationToken token) => Task.FromResult<GameDetails[]>([]);
+        public Task<byte[]> DownloadAsync(Uri uri, CancellationToken token) => throw new NotSupportedException();
+    }
+
+    [AvaloniaFact]
+    public async Task CompactCardsOnlyScrollAndPrefetchAfterShowAll()
+    {
+        var service = new ServersService();
+        var model = new MainViewModel(Store, PlayerService, service) { ReducedMotion = true };
+        var window = new MainWindow(model) { Width = 770 };
+        window.Show();
+        try
+        {
+            model.Browse.Catalog.First().Open.Execute(null);
+            var game = model.Experience!;
+            await game.ToggleServersCommand.ExecuteAsync(null);
+            window.UpdateLayout();
+            var browser = window.FindControl<ExperiencePage>("ExperienceView")!.GetVisualDescendants().OfType<ServerBrowser>().Single();
+            var list = browser.FindControl<ScrollViewer>("List")!;
+            Assert.Equal(2 * game.Browser.Columns, game.Browser.Visible.Count);
+            Assert.Equal(0, list.ScrollBarMaximum.Y);
+            Assert.Single(service.Pages);
+            await game.Browser.ToggleCommand.ExecuteAsync(null);
+            window.UpdateLayout();
+            Assert.True(list.ScrollBarMaximum.Y > 0);
+            Assert.Equal(50, service.Pages.Last().Limit);
+            window.FindControl<ScrollViewer>("Scroll")!.Offset = new Vector(0, 280);
+            Capture(window, "server-all");
+            list.ScrollToEnd();
+            window.UpdateLayout();
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal("page2", service.Pages.Last().Cursor);
+            Assert.Equal(100, game.Browser.Visible.Count);
+            await game.Browser.ToggleCommand.ExecuteAsync(null);
+            window.UpdateLayout();
+            Assert.Equal(0, list.ScrollBarMaximum.Y);
+        }
+        finally { window.Close(); }
+    }
+
+    [AvaloniaFact]
     public async Task GameEntranceAndServerExpansionAnimateToRest()
     {
         var model = new MainViewModel(Store, PlayerService) { ReducedMotion = false };

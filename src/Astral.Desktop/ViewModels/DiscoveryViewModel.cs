@@ -84,7 +84,41 @@ public sealed partial class DiscoveryViewModel : ObservableObject, IDisposable
 
     private readonly GameFeed? _feed;
     private readonly Func<string[]> _interests;
-    public bool Personalize { get; set; } = true;
+    [ObservableProperty] private bool _personalize = true;
+    partial void OnPersonalizeChanged(bool value) => Rank();
+    private Recommendations Profile() => new(Personalize ? Recent : [], Personalize ? _interests() : []);
+
+    private void Rank(GameCard[]? batch = null)
+    {
+        var profile = Profile();
+        Heading = profile.Active ? "For you" : "Discover";
+        if (batch == null)
+        {
+            // Promote matching bundled games even if they were originally on page two.
+            var ordered = Game.Catalog.Select(g => _builtIn.First(c => c.Game == g))
+                .OrderByDescending(profile.Score).ToArray();
+            ordered.CopyTo(_builtIn, 0);
+            if (VisibleGames.Count == _builtInCount && VisibleGames.All(c => c.HasArt))
+            {
+                if (VisibleGames.SequenceEqual(ordered.Take(_builtInCount))) return;
+                VisibleGames.Clear();
+                foreach (var card in ordered.Take(_builtInCount)) VisibleGames.Add(card);
+                return;
+            }
+        }
+        if (!profile.Active) return;
+        var cards = batch ?? VisibleGames.ToArray();
+        if (cards.Length == 0) return;
+        var start = VisibleGames.IndexOf(cards[0]);
+        if (start < 0 || !VisibleGames.Skip(start).Take(cards.Length).SequenceEqual(cards)) return;
+        int index = start;
+        foreach (var card in cards.OrderByDescending(profile.Score))
+        {
+            int old = VisibleGames.IndexOf(card);
+            if (old != index) VisibleGames.Move(old, index);
+            index++;
+        }
+    }
     private readonly GameCard[] _builtIn;
     private int _builtInCount;
     public event Action<int>? Trimming;
@@ -147,6 +181,7 @@ public sealed partial class DiscoveryViewModel : ObservableObject, IDisposable
             Card(Catalog.FirstOrDefault(c => c.Game.PlaceId == id)?.Game ??
                 new Game(id, 0, $"Place {id}", "Roblox", -1))).ToArray();
         foreach (var old in previous.Except(Recent)) old.ReplaceThumbnail(null);
+        Rank();
         RefreshRecent();
     }
 
@@ -165,7 +200,16 @@ public sealed partial class DiscoveryViewModel : ObservableObject, IDisposable
     private async Task LoadRecent(GameCard[] cards, CancellationToken token)
     {
         RecentStatus = "Loading game details…";
-        try { await EnrichAsync(cards, token); }
+        try
+        {
+            await EnrichAsync(cards, token);
+            // History can resolve after the initial grid request, promoting unseen bundled cards.
+            if (_refreshed && Personalize)
+            {
+                var missing = VisibleGames.Where(c => c.HasArt && c.Details == null).ToArray();
+                if (missing.Length > 0) await EnrichAsync(missing, token);
+            }
+        }
         catch (Exception e) when (e is HttpRequestException or IOException or JsonException or OperationCanceledException or InvalidDataException) { }
         if (token.IsCancellationRequested) return;
         RecentStatus = cards.Any(c => c.Details == null || !c.HasThumbnail)
@@ -197,8 +241,7 @@ public sealed partial class DiscoveryViewModel : ObservableObject, IDisposable
         var token = _lifetime.Token;
         try
         {
-            var interests = !Personalize ? [] : _interests().Concat(Recent.Where(c => c.Game.UniverseId > 0)
-                .Select(c => c.Game.Genre)).ToArray();
+            var interests = Profile().Topics;
             var games = await _feed.NextAsync(12, interests, token);
             token.ThrowIfCancellationRequested();
             HasMore = _feed.HasMore;
@@ -207,7 +250,7 @@ public sealed partial class DiscoveryViewModel : ObservableObject, IDisposable
                 Paused = HasMore;
                 return;
             }
-            Heading = interests.Length > 0 ? "For you" : "Discover";
+            Heading = Profile().Active ? "For you" : "Discover";
             var cards = games.Select(Card).ToArray();
             foreach (var card in cards) VisibleGames.Add(card);
             if (VisibleGames.Count > 96)
@@ -230,10 +273,12 @@ public sealed partial class DiscoveryViewModel : ObservableObject, IDisposable
         finally { Loading = false; }
     }
 
+    private bool _refreshed;
     [RelayCommand]
     private async Task Refresh()
     {
         if (Loading) return;
+        _refreshed = true;
         RefreshRecent();
         if (Paused) { await More(); return; }
         foreach (var batch in VisibleGames.ToArray().Chunk(24))
@@ -275,6 +320,8 @@ public sealed partial class DiscoveryViewModel : ObservableObject, IDisposable
             if (item.Thumbnail != null && item.Thumbnail != card.LoadedThumbnail)
                 tasks.Add(LoadThumbnail(card, item.Thumbnail, token));
         }
+        if (ReferenceEquals(cards, Recent)) Rank();
+        else if (cards.Length > 0 && VisibleGames.Contains(cards[0])) Rank(cards);
         await Task.WhenAll(tasks);
         return details.Length > 0;
     }
