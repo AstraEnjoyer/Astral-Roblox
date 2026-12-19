@@ -4,9 +4,14 @@ using System.Text.Json;
 
 namespace Astral.Core;
 
-public sealed record CommunityPack(string Name, string Author, string Description, string Download, string Sha256);
+public sealed record CommunityPack(string Name, string Author, string Description, string Download, string Sha256, string? Thumbnail = null)
+{
+    public Uri? Preview => Uri.TryCreate(Thumbnail, UriKind.Absolute, out var uri) &&
+        OnlineTools.IsModPreview(uri) ? uri : null;
+}
 public sealed record Server(Guid Id, int Playing, int MaxPlayers, int? Ping, double? Fps)
 {
+    public string[]? PlayerTokens { get; init; }
     public string Summary => $"{Playing} / {MaxPlayers} players" + (Ping > 0 ? $"   ·   {Ping} ms" : "")
         + (Fps > 0 ? $"   ·   {Fps:0} FPS" : "");
 }
@@ -65,6 +70,34 @@ public sealed class OnlineTools(HttpClient client)
         if (page?.Data == null) throw new InvalidDataException("Server list unavailable.");
         return page with { Data = page.Data.Where(s => s != null && s.Id != Guid.Empty && s.Playing < s.MaxPlayers)
             .OrderBy(s => s.Ping is > 0 ? s.Ping : int.MaxValue).ToArray() };
+    }
+
+    public static bool IsModPreview(Uri uri) => uri.IsAbsoluteUri && uri.Scheme == "https"
+        && uri.IsDefaultPort && uri.Host == "cdn.froststrap.xyz" && uri.UserInfo.Length == 0
+        && uri.AbsolutePath.StartsWith("/Thumbnails/", StringComparison.OrdinalIgnoreCase)
+        && (uri.AbsolutePath.EndsWith(".png", StringComparison.OrdinalIgnoreCase) ||
+            uri.AbsolutePath.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase));
+
+    private record Portrait(string RequestId, string State, string? ImageUrl);
+    private record Portraits(Portrait[] Data);
+
+    // Roblox's opaque public player tokens stay in memory only. Match responses
+    // by request ID because Roblox may omit or reorder unavailable thumbnails.
+    public async Task<Dictionary<string, Uri>> PortraitsAsync(string[] tokens, CancellationToken token)
+    {
+        var requests = tokens.Where(t => t is { Length: > 0 and <= 2048 }).Distinct().Take(100)
+            .Select((value, index) => new { requestId = index.ToString(), token = value,
+                type = "AvatarHeadShot", size = "100x100", format = "Png", isCircular = false }).ToArray();
+        Dictionary<string, Uri> urls = [];
+        if (requests.Length == 0) return urls;
+        using var response = await client.PostAsJsonAsync("https://thumbnails.roblox.com/v1/batch", requests, token);
+        response.EnsureSuccessStatusCode();
+        var page = await response.Content.ReadFromJsonAsync<Portraits>(token);
+        foreach (var item in page?.Data ?? [])
+            if (item is { State: "Completed" } && int.TryParse(item.RequestId, out int i)
+                && (uint)i < requests.Length && Uri.TryCreate(item.ImageUrl, UriKind.Absolute, out var url)
+                && Discovery.IsThumbnail(url)) urls[requests[i].token] = url;
+        return urls;
     }
 
     private record Universe(long UniverseId);

@@ -25,6 +25,114 @@ public static class TestApp
 
 public class WindowTests : Fixture
 {
+    private sealed class PreviewResponses(byte[] image) : HttpMessageHandler
+    {
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
+        {
+            if (request.Method == HttpMethod.Post)
+            {
+                var body = await request.Content!.ReadAsStringAsync(token);
+                using var json = System.Text.Json.JsonDocument.Parse(body);
+                var data = json.RootElement.EnumerateArray().Select(item => new
+                {
+                    requestId = item.GetProperty("requestId").GetString(),
+                    state = "Completed",
+                    imageUrl = "https://t1.rbxcdn.com/test.png"
+                });
+                return new HttpResponseMessage { Content = new StringContent(System.Text.Json.JsonSerializer.Serialize(new { data })) };
+            }
+            return new HttpResponseMessage { Content = new ByteArrayContent(image) };
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task GameEntranceAndServerExpansionAnimateToRest()
+    {
+        var model = new MainViewModel(Store, PlayerService) { ReducedMotion = false };
+        var window = new MainWindow(model);
+        window.Show();
+        try
+        {
+            model.Browse.Catalog.First().Open.Execute(null);
+            var page = window.FindControl<ExperiencePage>("ExperienceView")!;
+            var play = page.FindControl<Grid>("PlaySlot")!;
+            Assert.True(play.Opacity < 1);
+            var vm = model.Experience!;
+            for (var i = 1; i <= 8; i++)
+                vm.Servers.Add(new ServerRow(new Server(Guid.NewGuid(), i, 12, 30, 60), vm.Back));
+            window.UpdateLayout();
+            var panel = page.GetVisualDescendants().OfType<ServerPanel>().Single();
+            vm.ShowServers = true;
+            window.UpdateLayout();
+            Assert.Equal(0, panel.Bounds.Height);
+            await Task.Delay(600);
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick(3);
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            Assert.True(panel.Bounds.Height > 300);
+            Assert.Equal(1, play.Opacity);
+        }
+        finally { window.Close(); }
+    }
+
+    [AvaloniaFact]
+    public async Task HistoryArrowsPageAndServerPanelMovesStats()
+    {
+        var model = new MainViewModel(Store, PlayerService) { ReducedMotion = true };
+        model.Browse.SetRecent(Game.Catalog.Take(8).Select(g => g.PlaceId).ToArray());
+        using var asset = Avalonia.Platform.AssetLoader.Open(new Uri("avares://Astral/Assets/Planet.png"));
+        using var bytes = new MemoryStream();
+        asset.CopyTo(bytes);
+        using var http = new HttpClient(new PreviewResponses(bytes.ToArray()));
+        var window = new MainWindow(model, http);
+        async Task WaitForPreview()
+        {
+            for (int i = 0; i < 50; i++)
+            {
+                AvaloniaHeadlessPlatform.ForceRenderTimerTick(1);
+                Dispatcher.UIThread.RunJobs();
+                if (window.GetVisualDescendants().OfType<PreviewImage>().Any(p => p.IsEffectivelyVisible && p.Source != null)) return;
+                await Task.Delay(30);
+            }
+            Assert.Fail("No visible preview decoded.");
+        }
+        window.Show();
+        try
+        {
+            Capture(window, "history-row");
+            var history = window.FindControl<HomePage>("HomeView")!.FindControl<ScrollViewer>("HistoryScroll")!;
+            ClickControl(window, "Next recent games");
+            Assert.True(history.Offset.X > 0);
+            ClickControl(window, "Previous recent games");
+            Assert.Equal(0, history.Offset.X);
+            model.Browse.Recent.First().Open.Execute(null);
+            Capture(window, "before-servers");
+            var page = window.FindControl<ExperiencePage>("ExperienceView")!;
+            var stats = page.FindControl<Border>("Stats")!;
+            var start = stats.Bounds.Y;
+            var vm = model.Experience!;
+            for (var i = 1; i <= 9; i++)
+                vm.Servers.Add(new ServerRow(new Server(Guid.NewGuid(), i, 12, 30, 60) { PlayerTokens = ["one", "two", "three", "four", "five"] }, vm.Back));
+            ClickControl(window, "Public servers");
+            await WaitForPreview();
+            Capture(window, "open-servers");
+            Assert.True(stats.Bounds.Y > start + 300);
+            ClickControl(window, "Public servers");
+            Capture(window, "closed-servers");
+            Assert.Equal(start, stats.Bounds.Y);
+            model.NavigateCommand.Execute(Section.Mods);
+            model.Community = [new PackListing(new CommunityPack("Example", "Studio", "Sample pack",
+                "https://cdn.froststrap.xyz/Download/Test.zip", new string('A',64),
+                "https://cdn.froststrap.xyz/Thumbnails/Test.png"), new CommunityToolkit.Mvvm.Input.AsyncRelayCommand(() => Task.CompletedTask))];
+            window.UpdateLayout();
+            window.FindControl<ScrollViewer>("Scroll")!.ScrollToEnd();
+            window.UpdateLayout();
+            await WaitForPreview();
+            Capture(window, "mod-preview");
+        }
+        finally { window.Close(); }
+    }
+
     [AvaloniaFact]
     public void TypingGlideRestoresNativeCaretOnBlurAndHonoursReducedMotion()
     {
@@ -84,7 +192,12 @@ public class WindowTests : Fixture
             ClickAt(window, toggle);
             Assert.Contains("folded", window.Classes);
             Assert.Equal(origin, toggle.Bounds.Center);
+            window.MouseMove(new Point(340, 40));
             Capture(window, "folded");
+            Assert.Equal(1, window.FindControl<Border>("RailLogo")!.Opacity);
+            window.MouseMove(new Point(35, 38));
+            Capture(window, "hover-toggle");
+            Assert.Equal(0, window.FindControl<Border>("RailLogo")!.Opacity);
             ClickAt(window, toggle);
             Assert.DoesNotContain("folded", window.Classes);
             model.Browse.Catalog.First().Open.Execute(null);

@@ -9,7 +9,7 @@
     <Style Selector="UniformGrid > StackPanel"><Setter Property="Spacing" Value="6"/></Style>
   </UserControl.Styles>
   <StackPanel Spacing="18">
-    <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+    <Grid Name="Actions" ColumnDefinitions="Auto,*,Auto,Auto">
       <Button Classes="link" Command="{Binding Back}" AutomationProperties.Name="Back from game">
         <StackPanel Orientation="Horizontal" Spacing="9"><v:Glyph Kind="Arrow" RenderTransform="rotate(180deg)"/><TextBlock Text="Back"/></StackPanel>
       </Button>
@@ -18,15 +18,28 @@
       <Button Grid.Column="3" Classes="flat" Content="{Binding PinLabel}" Command="{Binding Pin}" ToolTip.Tip="Pin or unpin in Quick Play"/>
     </Grid>
     <Grid ColumnDefinitions="1.22*,*" ColumnSpacing="24">
-      <Border CornerRadius="18" Background="{DynamicResource Active}" ClipToBounds="True" MinHeight="200" MaxHeight="305">
+      <Border Name="Artwork" CornerRadius="18" Background="{DynamicResource Active}" ClipToBounds="True" MinHeight="200" MaxHeight="305">
         <Grid>
           <v:StarBanner Source="{StaticResource Starlight}" IsVisible="{Binding MissingArt}"/>
           <Image Source="{Binding Cover}" Stretch="UniformToFill"/>
+          <Border IsVisible="{Binding HasGallery}" HorizontalAlignment="Center" VerticalAlignment="Bottom"
+                  Background="#B00A101C" Padding="3" CornerRadius="20" Margin="12">
+            <StackPanel Orientation="Horizontal" Spacing="5">
+              <Button Classes="icon" Foreground="White" Command="{Binding PreviousImageCommand}" AutomationProperties.Name="Previous game image">
+                <v:Glyph Kind="Chevron" RenderTransform="rotate(180deg)"/>
+              </Button>
+              <TextBlock Foreground="White" VerticalAlignment="Center" FontSize="12" Text="{Binding Counter}"/>
+              <Button Classes="icon" Foreground="White" Command="{Binding NextImageCommand}" AutomationProperties.Name="Next game image">
+                <v:Glyph Kind="Chevron"/>
+              </Button>
+            </StackPanel>
+          </Border>
         </Grid>
       </Border>
       <StackPanel Grid.Column="1" Spacing="12" VerticalAlignment="Center">
-        <TextBlock FontSize="27" FontWeight="Bold" LetterSpacing="-0.7" Text="{Binding Name}" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}"/>
-        <TextBlock Classes="sub" Text="{Binding Byline}"/>
+        <TextBlock Name="GameTitle" FontSize="27" FontWeight="Bold" LetterSpacing="-0.7" Text="{Binding Name}" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}"/>
+        <TextBlock Name="Creator" Classes="sub" Text="{Binding Byline}"/>
+        <Grid Name="PlaySlot">
         <Button Classes="primary" Background="{DynamicResource SolidAccent}" Foreground="White" Margin="0,10,0,0" Height="48" CornerRadius="24" HorizontalAlignment="Stretch"
                 HorizontalContentAlignment="Center" Command="{Binding PlayCommand}" AutomationProperties.Name="Play experience">
           <StackPanel Orientation="Horizontal" Spacing="10">
@@ -34,31 +47,36 @@
             <TextBlock Text="Play" FontSize="16" FontWeight="SemiBold"/>
           </StackPanel>
         </Button>
+        </Grid>
+        <Grid Name="ServerSlot">
         <Button Height="40" CornerRadius="20" Command="{Binding ToggleServersCommand}" HorizontalAlignment="Stretch"
                 HorizontalContentAlignment="Center" AutomationProperties.Name="Public servers">
           <StackPanel Orientation="Horizontal" Spacing="8"><v:Glyph Kind="Layers" Width="17" Height="17"/><TextBlock Text="Servers"/></StackPanel>
         </Button>
+        </Grid>
       </StackPanel>
     </Grid>
-    <StackPanel Spacing="12" IsVisible="{Binding ShowServers}">
+    <StackPanel>
+    <v:ServerPanel Expanded="{Binding ShowServers}">
+    <StackPanel Spacing="12" Margin="0,0,0,18">
       <Grid ColumnDefinitions="*,Auto">
         <TextBlock Classes="title" Text="Public servers"/>
         <Button Grid.Column="1" Classes="link" Content="Refresh" Command="{Binding ServerPageCommand}" CommandParameter="{x:False}"/>
       </Grid>
       <TextBlock Classes="sub" Text="{Binding ServerStatus}" IsVisible="{Binding ServerStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+      <ScrollViewer MaxHeight="396" HorizontalScrollBarVisibility="Disabled">
       <ItemsControl ItemsSource="{Binding Servers}">
         <ItemsControl.ItemTemplate>
           <DataTemplate x:DataType="vm:ServerRow">
-            <Border Classes="group" Padding="16,10" Margin="0,0,0,8">
-              <Grid ColumnDefinitions="*,Auto"><TextBlock Text="{Binding Server.Summary}" VerticalAlignment="Center"/>
-                <Button Grid.Column="1" Command="{Binding Join}" Content="Join"/></Grid>
-            </Border>
-          </DataTemplate>
+              <v:ServerTile/>
+            </DataTemplate>
         </ItemsControl.ItemTemplate>
       </ItemsControl>
+      </ScrollViewer>
       <Button Content="More servers" IsVisible="{Binding More}" Command="{Binding ServerPageCommand}" CommandParameter="{x:True}"/>
     </StackPanel>
-    <Border Classes="group" Padding="18,16">
+    </v:ServerPanel>
+    <Border Name="Stats" Classes="group" Padding="18,16">
       <UniformGrid Columns="4">
         <StackPanel><TextBlock Classes="sub" Text="Playing"/><TextBlock Classes="metric" Text="{Binding Playing}"/></StackPanel>
         <StackPanel><TextBlock Classes="sub" Text="Visits"/><TextBlock Classes="metric" Text="{Binding Visits}" ToolTip.Tip="{Binding Visits}"/></StackPanel>
@@ -66,12 +84,15 @@
         <StackPanel><TextBlock Classes="sub" Text="Server size"/><TextBlock Classes="metric" Text="{Binding Capacity}"/></StackPanel>
       </UniformGrid>
     </Border>
+    </StackPanel>
     <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
       <TextBlock Classes="sub" Text="{Binding Status}" VerticalAlignment="Center"/>
       <Button Grid.Column="1" Classes="link" Content="Retry" Command="{Binding LoadCommand}" IsVisible="{Binding !Loading}"/>
     </Grid>
+    <StackPanel Name="AboutGame" Spacing="12">
     <TextBlock Classes="title" Text="About" IsVisible="{Binding Description, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
     <SelectableTextBlock Text="{Binding Description}" TextWrapping="Wrap" LineHeight="22" Foreground="{DynamicResource Ink}"/>
-    <TextBlock Classes="sub" Text="{Binding Dates}"/>
+    </StackPanel>
+    <TextBlock Name="Dates" Classes="sub" Text="{Binding Dates}"/>
   </StackPanel>
 </UserControl>

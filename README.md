@@ -23,6 +23,8 @@ Astral looks for the newest Player executable under `%LOCALAPPDATA%\Roblox\Versi
 
 **Advanced** slides a second menu over the main sidebar. Open Bootstrapper, Deployment, Mods, FastFlags, Global settings or Integrations. Use the back arrow or Esc to return. To change the FPS limit, open **Advanced → Global settings**, check **FPS limit**, drag the slider or use the arrow keys to set a value, then choose **Apply now** with Roblox closed.
 
+**Advanced → Mods** loads community previews from the Froststrap CDN as they come into view. You can still browse and download packs when previews are unavailable.
+
 See the [feature guide and Froststrap comparison](docs/froststrap-coverage.md) for supported formats, recovery, privacy, and which features require Windows or unavailable APIs.
 
 ![Astral’s Quick Play page](docs/quick-play.png)
@@ -34,7 +36,7 @@ See the [feature guide and Froststrap comparison](docs/froststrap-coverage.md) f
 - **Discover** starts with 16 bundled games, eight at a time. Scroll down for more. Use the floating up arrow to animate back to the top. Scroll again to interrupt the animation. Astral rotates through public Roblox searches and follows page tokens, skipping duplicate games. It keeps up to 96 cards on screen and in scrollback. The feed pauses if the network fails or no new games are available. Use **Show more games** to retry.
 - **For you** ranks results locally using genres from the last 16 game links you opened and recognized recent games. Half of each full batch is reserved for exploring other results. **Activity → Clear history** resets saved genre choices. Local Player logs are separate. Select a game to open its experience page.
 - The app requests current game names, player counts and thumbnails from Roblox’s public games and thumbnail APIs. Requests use public search topics, an ephemeral session ID, page tokens and game universe IDs. Astral does not send its saved genre history or Player logs. The app verifies root place IDs for catalog entries. When offline, it keeps bundled names, genres and original illustrations. Use the refresh icon to retry.
-- **Recently played** links to Roblox’s signed-in home. On Windows, **Continue on this device** can also show up to eight places from join records in the latest 12 Player logs. The row scrolls horizontally and uses the same card sizes as Discover. Astral reads the last 512 KiB per log under `%LOCALAPPDATA%\Roblox\logs`. Astral sends place IDs to Roblox to resolve the experience, name and thumbnail. The log files stay on your PC. Unavailable places retain their ID. Disable this lookup in **Advanced → Integrations**. Logs may be incomplete and may cover multiple Roblox accounts on the same Windows user profile.
+- **Recently played** links to Roblox’s signed-in home. On Windows, **Continue on this device** can also show up to eight places from join records in the latest 12 Player logs. Use the side arrows to page through the row or scroll horizontally. Cards match the size of Discover games. Astral reads the last 512 KiB per log under `%LOCALAPPDATA%\Roblox\logs`. Astral sends place IDs to Roblox to resolve the experience, name and thumbnail. The log files stay on your PC. Unavailable places retain their ID. Disable this lookup in **Advanced → Integrations**. Logs may be incomplete and may cover multiple Roblox accounts on the same Windows user profile.
 - **Friends** opens Roblox’s own connections page. Sign in on Roblox to see private activity. Astral has no authenticated access to your social graph.
 - Press **Ctrl+K** or the search icon to find pages, profiles, settings, commands or games, including games not yet scrolled into view. Use **↑** and **↓** to select, **Enter** to open and **Esc** to dismiss.
 - The title bar checks the standard Windows installation and running Player processes about every three seconds. Click its status to refresh immediately. Drag a blank area to move the window or double-click to maximize and restore.
@@ -43,13 +45,17 @@ See the [feature guide and Froststrap comparison](docs/froststrap-coverage.md) f
 
 ## Experience pages
 
-Open a card from Home, recent games or Spotlight, or select the name in Quick Play. The details panel shows the creator, description, playing count, visits, favourites, server size and dates when available. **Pin** saves a Quick Play shortcut. **Back** or **Esc** restores your previous position.
+Open a card from Home, recent games or Spotlight, or select the name in Quick Play. The details panel shows the creator, description, playing count, visits, favourites, server size and dates when available. Use the gallery arrows to browse up to five available images. **Pin** saves a Quick Play shortcut. **Back** or **Esc** restores your previous position.
+
+**Servers** expands in place. Here and in Quick Play, Astral requests up to five portraits per server using public player tokens from Roblox. Tokens stay in memory. Player counts remain visible if Roblox omits portraits.
 
 **Play** and public server **Join** on this page use the registered Windows Roblox app directly. Astral applies enabled settings first when Player is closed. It keeps the original place ID for subplaces. Roblox controls authentication, access, updates, server availability and joining. The separate Quick Play shortcut buttons follow the direct link preference in Integrations.
 
 ## Appearance
 
 Open **Settings** to reveal a second sidebar. Choose **Appearance** or **Roblox Player** to scroll to that section. The back arrow or Esc returns to your previous page. **Reduce motion** makes section changes immediate.
+
+When you collapse the sidebar, hover over the Astral logo or focus it with the keyboard to reveal the sidebar button.
 
 In **Settings → Appearance**, choose **Classic**, **Ocean**, **Forest**, **Dune**, **Iris** or **Bloom**. Each colour theme has Light and Dark variants. Choose **System** to follow your operating system. The title bar sun and moon switch modes without changing your colour theme or highlight. You can also press **Ctrl+K** and enter a theme name to apply it.
 

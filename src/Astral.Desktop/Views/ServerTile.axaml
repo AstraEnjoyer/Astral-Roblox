@@ -1,0 +1,23 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:v="using:Astral.Desktop.Views" xmlns:vm="using:Astral.Desktop.ViewModels"
+             x:Class="Astral.Desktop.Views.ServerTile" x:DataType="vm:ServerRow">
+  <Border Classes="group" Padding="16,12" Margin="0,0,0,8">
+    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="14">
+      <TextBlock Text="{Binding Server.Summary}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+      <ItemsControl Grid.Column="1" ItemsSource="{Binding Tokens}" VerticalAlignment="Center">
+        <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="4"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="x:String">
+            <Border Background="{DynamicResource Active}" CornerRadius="17" Width="34" Height="34" ClipToBounds="True">
+              <Grid>
+                <v:Glyph Kind="Friends" Width="16" Height="16" IsVisible="{Binding #Portrait.Source, Converter={x:Static ObjectConverters.IsNull}}"/>
+                <v:PreviewImage Name="Portrait" PlayerToken="{Binding}" Stretch="UniformToFill"/>
+              </Grid>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <Button Grid.Column="2" Command="{Binding Join}" Content="Join"/>
+    </Grid>
+  </Border>
+</UserControl>
