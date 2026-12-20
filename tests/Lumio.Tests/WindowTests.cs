@@ -110,7 +110,9 @@ public class WindowTests : Fixture
             {
                 model.Backdrop = backdrop;
                 Assert.Equal(SystemDecorations.BorderOnly, window.SystemDecorations);
-                Assert.False(window.ExtendClientAreaToDecorationsHint);
+                Assert.Equal(OperatingSystem.IsWindows(), window.ExtendClientAreaToDecorationsHint);
+                if (OperatingSystem.IsWindows())
+                    Assert.Equal(Avalonia.Platform.ExtendClientAreaChromeHints.NoChrome, window.ExtendClientAreaChromeHints);
                 Assert.DoesNotContain(window.GetVisualDescendants().OfType<Avalonia.Controls.Chrome.TitleBar>(),
                     bar => bar.IsEffectivelyVisible);
                 Assert.True(window.CanResize);

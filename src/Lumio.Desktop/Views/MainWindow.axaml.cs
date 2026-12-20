@@ -58,6 +58,13 @@ public partial class MainWindow : Window
         if (OperatingSystem.IsWindows())
             Win32Properties.AddWindowStylesCallback(this, WithoutNativeCaption);
         InitializeComponent();
+        if (OperatingSystem.IsWindows())
+        {
+            // Paint through the resize frame without restoring the native caption.
+            // Leave title height automatic so Avalonia keeps the DPI-aware top resize zone.
+            ExtendClientAreaChromeHints = ExtendClientAreaChromeHints.NoChrome;
+            ExtendClientAreaToDecorationsHint = true;
+        }
         Pages.RenderTransform = _pageOffset;
         PageMarker.RenderTransform = _markerOffset;
         Loaded += (_, _) => PositionPage();
