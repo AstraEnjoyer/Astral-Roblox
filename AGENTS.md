@@ -1,4 +1,4 @@
-# Astral commit attribution
+# Lumio commit attribution
 
 For commits you help author in this repository, include the following trailer exactly once, after a blank line. The optional local hook adds it automatically in Codex sessions. Preserve the primary author and any other co-authors.
 

@@ -1,0 +1,204 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:v="using:Lumio.Desktop.Views" xmlns:vm="using:Lumio.Desktop.ViewModels" xmlns:c="using:Lumio.Core"
+             x:Class="Lumio.Desktop.Views.HomePage" x:DataType="vm:MainViewModel">
+  <UserControl.Resources>
+        <DataTemplate x:Key="GameTile" x:DataType="vm:GameCard">
+          <Button Classes="game" Command="{Binding Open}" ToolTip.Tip="{Binding Name, StringFormat='View {0}'}">
+            <StackPanel>
+              <Border Classes="cover" CornerRadius="14" ClipToBounds="True" Background="{DynamicResource Sidebar}">
+                <Grid>
+                  <v:Skeleton IsVisible="{Binding ShowPlaceholder}"/>
+                  <Image Source="{Binding Cover}" Stretch="UniformToFill" RenderOptions.BitmapInterpolationMode="MediumQuality"/>
+                </Grid>
+              </Border>
+              <TextBlock Classes="gameTitle" Margin="2,10,2,4" FontSize="15" FontWeight="SemiBold" Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+              <TextBlock Margin="2,0" FontSize="13" Foreground="{DynamicResource Secondary}" FontWeight="Normal" Text="{Binding Detail}" TextTrimming="CharacterEllipsis"/>
+            </StackPanel>
+          </Button>
+        </DataTemplate>
+  </UserControl.Resources>
+  <UserControl.Styles>
+    <Style Selector="Button.pager">
+      <Setter Property="Width" Value="36"/><Setter Property="Height" Value="36"/><Setter Property="CornerRadius" Value="18"/>
+      <Setter Property="Padding" Value="0"/><Setter Property="Background" Value="{DynamicResource Surface}"/>
+      <Setter Property="HorizontalContentAlignment" Value="Center"/><Setter Property="VerticalContentAlignment" Value="Center"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource Line}"/><Setter Property="BorderThickness" Value="1"/>
+    </Style>
+    <Style Selector="Button.profilePicker">
+      <Setter Property="Height" Value="42"/>
+      <Setter Property="CornerRadius" Value="{x:Static v:SurfaceGeometry.ControlRadius}"/><Setter Property="Padding" Value="14,0"/>
+    </Style>
+    <Style Selector="Button.game">
+      <Setter Property="HorizontalAlignment" Value="Stretch"/>
+      <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="Padding" Value="0"/>
+      <Setter Property="Margin" Value="8,5,8,17"/>
+    </Style>
+    <Style Selector="Window.motion Button.game:pointerover">
+      <Setter Property="RenderTransform" Value="translateY(-3px)"/>
+    </Style>
+    <Style Selector="Button.game:pointerover TextBlock.gameTitle">
+      <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
+    </Style>
+    <Style Selector="Window.motion Button.game:pressed"><Setter Property="RenderTransform" Value="scale(0.97)"/></Style>
+    <Style Selector="Border.cover"><Setter Property="Height" Value="126"/></Style>
+    <Style Selector="Window.small Border.cover"><Setter Property="Height" Value="140"/></Style>
+    <Style Selector="Window.narrow Border.cover"><Setter Property="Height" Value="110"/></Style>
+    <Style Selector="UniformGrid.covers"><Setter Property="Columns" Value="4"/></Style>
+    <Style Selector="Window.narrow UniformGrid.covers"><Setter Property="Columns" Value="3"/></Style>
+    <Style Selector="Window.narrow v|RecentStrip"><Setter Property="Columns" Value="3"/></Style>
+    <Style Selector="Border.lookup">
+      <Setter Property="Background" Value="{DynamicResource Sidebar}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource Line}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="19"/>
+      <Setter Property="Height" Value="38"/>
+      <Setter Property="Width" Value="248"/>
+      <Setter Property="Padding" Value="13,0,4,0"/>
+      <Setter Property="HorizontalAlignment" Value="Right"/>
+    </Style>
+    <Style Selector="Border.lookup:focus-within">
+      <Setter Property="BorderBrush" Value="{DynamicResource Accent}"/>
+    </Style>
+    <Style Selector="Window.narrow Button.charts"><Setter Property="IsVisible" Value="False"/></Style>
+    <Style Selector="TextBox#GameInput /template/ Border#PART_BorderElement">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderThickness" Value="0"/>
+    </Style>
+    <Style Selector="TextBox#GameInput:focus /template/ Border, TextBox#GameInput:pointerover /template/ Border">
+      <Setter Property="BorderBrush" Value="Transparent"/>
+      <Setter Property="Background" Value="Transparent"/>
+    </Style>
+  </UserControl.Styles>
+  <StackPanel>
+    <Border Classes="group" Padding="18,16">
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" VerticalAlignment="Center">
+          <Path Fill="{DynamicResource Ink}" Width="26" Height="26" VerticalAlignment="Center" Stretch="Uniform"
+                Data="M7 0 L33 7 L26 33 L0 26 Z M14 12 L12 19 L19 21 L21 14 Z"/>
+          <TextBlock Text="Roblox Player" Grid.Column="1" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" FontSize="22" FontWeight="SemiBold" LetterSpacing="-0.9"/>
+        </Grid>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10">
+          <Button Name="Launch" Classes="primary launch" Command="{Binding LaunchCommand}" IsEnabled="{Binding CanLaunch}">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <Path Fill="{DynamicResource Surface}" Width="13" Height="15" VerticalAlignment="Center" Stretch="Uniform" Data="M1 2Q1 -1 4 1L15 7Q17 8 15 9L4 15Q1 17 1 14Z"/>
+              <TextBlock Text="{Binding LaunchLabel}" VerticalAlignment="Center"/>
+            </StackPanel>
+          </Button>
+          <Button Name="Picker" Classes="profilePicker" ToolTip.Tip="Choose launch profile" AutomationProperties.Name="Choose launch profile">
+            <StackPanel Orientation="Horizontal" Spacing="9">
+              <v:Glyph Kind="Layers" Classes="small"/>
+              <TextBlock Text="{Binding ActiveName}" MaxWidth="130" TextTrimming="CharacterEllipsis"/>
+              <v:Glyph Kind="Down" Classes="small"/>
+            </StackPanel>
+            <Button.Flyout>
+              <Flyout Placement="BottomEdgeAlignedLeft" HorizontalOffset="-9">
+                <StackPanel Width="218" Spacing="4">
+                  <Grid>
+                    <ScrollViewer MaxHeight="230">
+                      <ItemsControl ItemsSource="{Binding Choices}">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="vm:ProfileChoice">
+                            <Button Classes="flat menuChoice" RenderTransform="scale(1)" Classes.current="{Binding Selected}" Command="{Binding Select}" Click="HidePicker" HorizontalAlignment="Stretch"
+                                    HorizontalContentAlignment="Stretch" MinWidth="170">
+                              <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                <v:Glyph Grid.Column="1" Kind="Check" IsVisible="{Binding Selected}" Foreground="{DynamicResource Accent}"/>
+                              </Grid>
+                            </Button>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </ScrollViewer>
+                    <v:ScrollEdges/>
+                  </Grid>
+                  <Border Classes="rule"/>
+                  <Button Classes="flat menuChoice" RenderTransform="scale(1)" Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:Section.Profiles}"
+                          Click="HidePicker">
+                    <StackPanel Orientation="Horizontal" Spacing="10"><v:Glyph Kind="Layers" Classes="small"/><TextBlock Text="Manage profiles" VerticalAlignment="Center"/></StackPanel>
+                  </Button>
+                </StackPanel>
+              </Flyout>
+            </Button.Flyout>
+          </Button>
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <StackPanel IsVisible="{Binding Browse.HasRecent}" Spacing="12" Margin="0,22,0,0">
+      <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16">
+        <TextBlock Classes="title" Text="Continue on this device"/>
+        <TextBlock Classes="sub" Grid.Column="1" Text="{Binding Browse.RecentStatus}" VerticalAlignment="Center"/>
+        <Button Grid.Column="2" Classes="icon" ToolTip.Tip="Refresh recent games" Command="{Binding Browse.RefreshRecentCommand}" AutomationProperties.Name="Refresh recent games">
+          <v:Glyph Kind="Refresh" Classes="small"/>
+        </Button>
+      </Grid>
+      <Grid>
+      <ScrollViewer Name="HistoryScroll" ScrollChanged="HistoryChanged" Margin="-8,0" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
+        <ItemsControl Name="RecentCards" ItemsSource="{Binding Browse.Recent}" ItemTemplate="{StaticResource GameTile}">
+          <ItemsControl.ItemsPanel><ItemsPanelTemplate><v:RecentStrip ViewportWidth="{Binding $parent[ScrollViewer].Bounds.Width}"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+        </ItemsControl>
+      </ScrollViewer>
+      <Button Name="HistoryLeft" Classes="pager" Click="Slide" IsVisible="False" HorizontalAlignment="Left" ZIndex="3" Margin="3,0,0,65" AutomationProperties.Name="Previous recent games">
+        <v:Glyph Kind="Chevron" RenderTransform="rotate(180deg)"/>
+      </Button>
+      <Button Name="HistoryRight" Classes="pager" Click="Slide" IsVisible="False" HorizontalAlignment="Right" ZIndex="3" Margin="0,0,3,65" AutomationProperties.Name="Next recent games">
+        <v:Glyph Kind="Chevron"/>
+      </Button>
+      </Grid>
+    </StackPanel>
+
+    <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8" Margin="0,18,0,13">
+      <TextBlock Classes="title" Text="{Binding Browse.Heading}" IsVisible="{Binding !Browse.Search.Active}" ToolTip.Tip="Ranked locally using games you open and recent play. Clear activity to reset saved interests." FontSize="21" LetterSpacing="-0.4"/>
+      <TextBlock Classes="title" IsVisible="{Binding Browse.Search.Active}" FontSize="21" Text="Results"/>
+      <Border Grid.Column="1" Classes="lookup">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+          <v:Glyph Kind="Search" Classes="small" Foreground="{DynamicResource Muted}"/>
+          <TextBox Grid.Column="1" Name="GameInput" Watermark="Search games" AutomationProperties.Name="Search games"
+                   KeyDown="SearchKey" Text="{Binding Browse.Search.Query, Mode=TwoWay}" MaxLength="100"
+                   BorderThickness="0" Padding="0,4" VerticalAlignment="Center" VerticalContentAlignment="Center"
+                   Background="Transparent" FocusAdorner="{x:Null}"/>
+          <Button Grid.Column="2" Classes="icon" Width="28" Height="28" AutomationProperties.Name="Clear game search"
+                  IsVisible="{Binding Browse.Search.Active}" ToolTip.Tip="Clear search  ·  Esc" Click="ClearSearch">
+            <v:Glyph Kind="Close" Classes="small"/>
+          </Button>
+        </Grid>
+      </Border>
+      <StackPanel Orientation="Horizontal" Spacing="7" Grid.Column="2" IsVisible="{Binding !Browse.Search.Active}" VerticalAlignment="Center">
+        <TextBlock Classes="sub" VerticalAlignment="Center" FontSize="12" IsVisible="{Binding Browse.Loading}" Text="Updating…"/>
+        <Button Classes="icon" Command="{Binding Browse.RefreshCommand}" IsEnabled="{Binding !Browse.Loading}"
+                ToolTip.Tip="Refresh game details" AutomationProperties.Name="Refresh games">
+          <v:Glyph Kind="Refresh" Classes="small"/>
+        </Button>
+      </StackPanel>
+      <Button Grid.Column="3" Classes="link charts" Command="{Binding OpenCommand}" CommandParameter="{x:Static c:Destination.Charts}">
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <TextBlock Text="Roblox charts"/><v:Glyph Classes="small" Kind="External"/>
+        </StackPanel>
+      </Button>
+    </Grid>
+    <Grid IsVisible="{Binding Browse.Search.Active}" ColumnDefinitions="*,Auto">
+      <TextBlock Classes="sub" Text="{Binding Browse.Search.Status}" Margin="0,0,0,14" VerticalAlignment="Center"
+                 IsVisible="{Binding Browse.Search.Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+      <Button Classes="link" Grid.Column="1" Margin="8,0,0,10" Content="Retry" IsVisible="{Binding Browse.Search.Failed}" Command="{Binding Browse.Search.SubmitCommand}"/>
+    </Grid>
+    <ItemsControl Name="DiscoverCards" ItemsSource="{Binding Browse.Displayed}" Margin="-8,0" ItemTemplate="{StaticResource GameTile}">
+      <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Classes="covers"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+    </ItemsControl>
+    <Button HorizontalAlignment="Center" IsVisible="{Binding Browse.Search.CanLoad}" Content="More results" Command="{Binding Browse.Search.MoreCommand}"/>
+    <Grid IsVisible="{Binding !Browse.Search.Active}">
+      <TextBlock Classes="sub" Text="You are offline" FontSize="15" HorizontalAlignment="Center"
+                 Margin="0,48" IsVisible="{Binding Browse.Offline}"/>
+      <StackPanel IsVisible="{Binding !Browse.Offline}">
+        <TextBlock Classes="sub" HorizontalAlignment="Center" IsVisible="{Binding Browse.Paused}" Margin="0,0,0,10"
+                   Text="No new games loaded. Try again in a moment."/>
+        <TextBlock Classes="sub" HorizontalAlignment="Center" IsVisible="{Binding Browse.Loading}" Text="Finding games…"/>
+        <TextBlock Classes="sub" HorizontalAlignment="Center" IsVisible="{Binding !Browse.HasMore}" Text="You’ve seen all available games."/>
+        <Button HorizontalAlignment="Center" Content="Show more games" Command="{Binding Browse.MoreCommand}"
+                IsEnabled="{Binding !Browse.Loading}" IsVisible="{Binding Browse.HasMore}"/>
+      </StackPanel>
+    </Grid>
+  </StackPanel>
+</UserControl>

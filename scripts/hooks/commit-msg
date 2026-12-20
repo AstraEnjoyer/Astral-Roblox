@@ -2,7 +2,7 @@
 set -eu
 
 # Only credit commits made in a Codex session, or explicitly opted in.
-case ${ASTRAL_CODEX_COAUTHOR:-auto} in
+case ${LUMIO_CODEX_COAUTHOR:-${ASTRAL_CODEX_COAUTHOR:-auto}} in
     1) ;;
     auto) [ -n "${CODEX_THREAD_ID:-}${CODEX_SESSION_ID:-}" ] || exit 0 ;;
     *) exit 0 ;;

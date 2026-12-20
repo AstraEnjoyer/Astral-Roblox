@@ -1,0 +1,82 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:v="using:Lumio.Desktop.Views" xmlns:vm="using:Lumio.Desktop.ViewModels" xmlns:c="using:Lumio.Core"
+             x:Class="Lumio.Desktop.Views.ProfilePage" x:DataType="vm:MainViewModel">
+  <StackPanel Spacing="18">
+    <Grid>
+      <TextBlock Classes="title" Text="Launch profiles"/>
+      <Button Classes="primary" HorizontalAlignment="Right" Command="{Binding BeginCreateCommand}">
+        <StackPanel Orientation="Horizontal" Spacing="7"><v:Glyph Classes="small" Kind="Plus"/><TextBlock Text="New profile"/></StackPanel>
+      </Button>
+    </Grid>
+    <TextBlock Classes="sub" Text="Select a profile to use on your next launch. New profiles copy the selected graphics settings."/>
+    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10" IsVisible="{Binding Creating}">
+      <TextBox Text="{Binding NewName}" MaxLength="24" Watermark="Profile name" CornerRadius="{x:Static v:SurfaceGeometry.ControlRadius}"/>
+      <Button Grid.Column="1" Content="Cancel" Command="{Binding CancelCreateCommand}"/>
+      <Button Grid.Column="2" Classes="primary" Content="Create" Command="{Binding CreateProfileCommand}"/>
+    </Grid>
+    <v:ProfileGrid DataContext="{Binding Choices}"/>
+    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10" Margin="0,8,0,0">
+      <TextBlock Classes="title" Text="{Binding ActiveName}" TextTrimming="CharacterEllipsis"/>
+      <Button Name="Delete" Grid.Column="1" IsVisible="{Binding CanDelete}" Content="Delete">
+        <Button.Flyout>
+          <Flyout>
+            <StackPanel Spacing="12">
+              <TextBlock Text="Delete this profile permanently?"/>
+              <Button Content="Delete profile" Command="{Binding DeleteProfileCommand}" Click="DismissFlyout"/>
+            </StackPanel>
+          </Flyout>
+        </Button.Flyout>
+      </Button>
+      <Button Grid.Column="2" Content="Edit graphics" Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:Section.Graphics}"/>
+    </Grid>
+    <Border Classes="group" Padding="20,2">
+      <StackPanel>
+        <Grid Classes="row" ColumnDefinitions="*,Auto">
+          <StackPanel><v:Glyph Kind="Monitor"/><TextBlock Text="Graphics renderer"/></StackPanel>
+          <TextBlock Grid.Column="1" Classes="sub" Text="{Binding ActiveRenderer}"/>
+        </Grid>
+        <Border Classes="rule"/>
+        <Grid Classes="row" ColumnDefinitions="*,Auto">
+          <StackPanel><v:Glyph Kind="Box"/><TextBlock Text="Texture quality"/></StackPanel>
+          <TextBlock Grid.Column="1" Classes="sub" Text="{Binding ActiveTexture}"/>
+        </Grid>
+        <Border Classes="rule"/>
+        <Grid Classes="row" ColumnDefinitions="*,Auto">
+          <StackPanel><v:Glyph Kind="Layers"/><TextBlock Text="Anti-aliasing"/></StackPanel>
+          <TextBlock Grid.Column="1" Classes="sub" Text="{Binding ActiveAntialiasing}"/>
+        </Grid>
+      </StackPanel>
+    </Border>
+    <Border Name="FlagsCard" Classes="group inset">
+      <StackPanel>
+        <Button Classes="flat flagsHeader" RenderTransform="scale(1)" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                Padding="13,11" Command="{Binding ToggleProfileFlagsCommand}" AutomationProperties.Name="Profile FFlags">
+          <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+            <v:Glyph Kind="Sliders"/>
+            <TextBlock Grid.Column="1" Text="Profile FFlags" VerticalAlignment="Center" FontWeight="Medium"/>
+            <v:Glyph Grid.Column="2" Kind="Down" Classes="small" Classes.open="{Binding ProfileFlagsOpen}">
+              <v:Glyph.Styles>
+                <Style Selector="v|Glyph.open"><Setter Property="RenderTransform" Value="rotate(180deg)"/></Style>
+              </v:Glyph.Styles>
+            </v:Glyph>
+          </Grid>
+        </Button>
+        <StackPanel IsVisible="{Binding ProfileFlagsOpen}" Margin="0,7,0,0" Spacing="10" IsEnabled="{Binding !Busy}">
+          <Border Classes="rule" Margin="13,0"/>
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" Margin="13,0">
+            <TextBlock Classes="sub" TextWrapping="Wrap" VerticalAlignment="Center"
+                       Text="Checked flags override Graphics for this profile. Roblox may ignore unsupported values."/>
+            <Button Grid.Column="1" Content="Reset to defaults" AutomationProperties.Name="Reset to defaults" Command="{Binding ResetProfileFlagsCommand}"
+                    ToolTip.Tip="Restore this profile’s flags and Max Quality. Keep the graphics controls above."/>
+          </Grid>
+          <Grid Classes="row" ColumnDefinitions="*,Auto" Margin="13,0">
+            <TextBlock Text="Max Quality" ToolTip.Tip="Overrides the global Maximum quality setting when supported by Roblox."/>
+            <ComboBox Grid.Column="1" Width="190" ItemsSource="{Binding QualityModes}" SelectedIndex="{Binding MaxQualityMode, Mode=TwoWay}"
+                      AutomationProperties.Name="Max Quality"/>
+          </Grid>
+          <v:OptionGroups Classes="nested" DataContext="{Binding ProfileGroups}"/>
+        </StackPanel>
+      </StackPanel>
+    </Border>
+  </StackPanel>
+</UserControl>
