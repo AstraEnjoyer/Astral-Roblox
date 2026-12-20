@@ -7,9 +7,12 @@
     <DataTemplate x:Key="SidebarItem" x:DataType="vm:NavigationItem">
       <Button Classes="nav" ToolTip.Tip="{Binding Title}" Classes.current="{Binding Selected}"
               Command="{Binding Select}" AutomationProperties.Name="{Binding Title}">
-        <Grid ColumnDefinitions="Auto,*">
+        <Grid ColumnDefinitions="Auto,*,Auto">
           <v:Glyph Kind="{Binding Icon}" Filled="{Binding Selected}"/>
           <TextBlock Classes="wide" Grid.Column="1" Margin="13,0,0,0" Text="{Binding Title}"/>
+          <Grid Grid.Column="2" IsVisible="{Binding OpensMenu}">
+            <v:Glyph Classes="wide small" Kind="Chevron" Foreground="{DynamicResource Muted}"/>
+          </Grid>
         </Grid>
       </Button>
     </DataTemplate>
@@ -221,7 +224,7 @@
           </Grid>
           <TextBlock Grid.Column="1" Name="Heading" Text="{Binding PageTitle}" FontSize="26" FontWeight="SemiBold"
                      LetterSpacing="-0.8" VerticalAlignment="Center"/>
-          <Button Grid.Column="2" Classes="flat" ToolTip.Tip="{Binding PlayerDetail}" Command="{Binding RefreshCommand}"
+          <Button Grid.Column="2" Classes="flat status" Height="34" Padding="12,0" ToolTip.Tip="{Binding PlayerDetail}" Command="{Binding RefreshCommand}"
                   AutomationProperties.Name="Refresh Player detection" IsEnabled="{Binding !Busy}">
             <StackPanel Orientation="Horizontal" Spacing="8">
               <Grid>

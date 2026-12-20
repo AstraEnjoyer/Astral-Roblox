@@ -47,7 +47,7 @@ public sealed class Skeleton : Control
             if (version != _version || !IsEffectivelyVisible) return;
             double t = Stopwatch.GetElapsedTime(start).TotalSeconds / 1.25;
             bool active = t < 5 && window.Classes.Contains("motion");
-            _position = active ? (t % 1) * 2 - 1 : -1;
+            _position = active ? -Math.Cos(Math.PI * (t % 1)) : -1;
             InvalidateVisual();
             if (active) window.RequestAnimationFrame(Frame);
         }

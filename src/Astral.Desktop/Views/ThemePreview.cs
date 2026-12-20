@@ -169,6 +169,17 @@ public sealed class ThemePreview : Control
                 Rows(84, 3, 0, 12);
                 break;
 
+            case Section.Statistics:
+                for (int i = 0; i < 3; i++) Box(c, p.Line, i * 62, 22, 58, 18, 4);
+                for (int i = 0; i < 7; i++)
+                {
+                    int height = 10 + (i * 19 % 29);
+                    Box(c, Accent, 4 + i * 26, 84 - height, 17, height, 3);
+                }
+                for (int i = 0; i < 30 * 7; i++)
+                    Box(c, i % 5 < 2 ? Accent : p.Line, i % 30 * 6, 91 + i / 30 * 5, 4, 4, 1);
+                break;
+
             case Section.Activity:
                 Box(c, p.Line, 0, 22, 183, 99, 6);
                 Box(c, p.Ring, 13, 35, 1, 72);

@@ -126,7 +126,8 @@ public sealed partial class SearchViewModel : ObservableObject
     private IEnumerable<SearchResult> StaticEntries()
     {
         foreach (var item in main.PrimaryPages.Concat(main.AdvancedPages).Concat(main.FooterPages))
-            yield return new(item.Title, "Page", item.Icon, () => item.Select.Execute(null));
+            yield return new(item.Title, "Page", item.Icon, () => item.Select.Execute(null),
+                item.Page == Section.Statistics ? "playtime hours calendar daily session" : "");
 
         yield return new("Advanced", "Page", "Sliders", () => main.NavigateCommand.Execute(Section.Bootstrapper));
         yield return new("Profile FFlags", "Settings", "Sliders", () =>

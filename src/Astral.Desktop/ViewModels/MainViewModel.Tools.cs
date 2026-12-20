@@ -101,6 +101,7 @@ public sealed partial class MainViewModel
         }
         else Groups = [];
         if (page == Section.Mods) RefreshPacks();
+        if (page == Section.Statistics) ShowWeek(0);
         if (page == Section.QuickPlay) RefreshShortcuts();
     }
 
@@ -405,7 +406,8 @@ public sealed partial class MainViewModel
             foreach (var choice in Themes) choice.Selected = choice.Family.Name == next.Scheme;
             if (!ShowRecent) Browse.SetRecent([]);
             Browse.Personalize = Personalize;
-            _sessionStart = _credited = 0;
+            _sessionStart = null;
+            _credited = 0;
             UpdateClock(Running);
             foreach (var name in new[] { nameof(WindowTitle), nameof(RotateTheme), nameof(PageInTitle), nameof(Tray), nameof(Backdrop), nameof(Acrylic), nameof(AcrylicStrength), nameof(ArtworkShade), nameof(ArtworkTransparency), nameof(MotionBlur), nameof(ConfirmLaunch), nameof(ApplyProfile), nameof(ApplyMods), nameof(Minimize), nameof(ReducedMotion),
                 nameof(CheckUpdates), nameof(CurrentTheme), nameof(ThemeIndex), nameof(Artwork), nameof(Highlight),
@@ -415,43 +417,4 @@ public sealed partial class MainViewModel
         }
         return Task.CompletedTask;
     }, import ? "Backup loaded. Prior preferences saved in the Astral folder." : "Backup saved.");
-
-    private long _sessionStart;
-    private long _credited;
-    public string SessionTime => Duration(SessionSeconds);
-    public string TotalTime => Duration(Tools.Seconds + SessionSeconds - _credited);
-    private long SessionSeconds => _sessionStart == 0 ? 0 : (long)Stopwatch.GetElapsedTime(_sessionStart).TotalSeconds;
-    private static string Duration(long seconds) => $"{seconds / 3600}h {seconds / 60 % 60:00}m {seconds % 60:00}s";
-    public bool TrackTime
-    {
-        get => Tools.TrackTime;
-        set
-        {
-            if (value == TrackTime) return;
-            if (!value) UpdateClock(false);
-            if (!SaveTools(Tools with { TrackTime = value })) return;
-            UpdateClock(Running);
-            OnPropertyChanged();
-        }
-    }
-
-    public void UpdateClock(bool running)
-    {
-        if (!TrackTime) return;
-        if (running && _sessionStart == 0) _sessionStart = Stopwatch.GetTimestamp();
-        var seconds = SessionSeconds;
-        if (seconds > _credited && (!running || seconds - _credited >= 60) &&
-            SaveTools(Tools with { Seconds = Tools.Seconds + seconds - _credited })) _credited = seconds;
-        if (!running) _sessionStart = _credited = 0;
-        OnPropertyChanged(nameof(SessionTime));
-        OnPropertyChanged(nameof(TotalTime));
-    }
-
-    [RelayCommand] private void ResetTime()
-    {
-        if (!SaveTools(Tools with { Seconds = 0 })) return;
-        _sessionStart = _credited = 0;
-        UpdateClock(Running);
-        OnPropertyChanged(nameof(TotalTime));
-    }
 }
