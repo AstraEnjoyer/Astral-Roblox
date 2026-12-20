@@ -58,7 +58,7 @@ public sealed class DiscoveryTests : Fixture
     }
 
     [Fact]
-    public async Task CatalogStillPagesAndSearchesWhenDisconnected()
+    public async Task DisconnectedHomeKeepsOnlyLocalSearch()
     {
         var main = new MainViewModel(Store, PlayerService, new Discovery(new HttpClient(new FakeApi(_ => throw new HttpRequestException()))));
         var browse = main.Browse;
@@ -73,9 +73,43 @@ public sealed class DiscoveryTests : Fixture
         Assert.Equal(192800L, main.Experience?.Place);
         Assert.Empty(browse.Recent);
         await browse.MoreCommand.ExecuteAsync(null);
-        Assert.Equal(Game.Catalog.Length, browse.VisibleGames.Distinct().Count());
-        await browse.MoreCommand.ExecuteAsync(null);
-        Assert.True(browse.Paused);
+        Assert.Empty(browse.VisibleGames);
+        Assert.True(browse.Offline);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task EmptyOfflineFeedRecoversWithLiveResults(bool manual)
+    {
+        bool connected = false;
+        var queries = new List<string>();
+        using var client = new HttpClient(new FakeApi(request =>
+        {
+            if (!connected) throw new HttpRequestException();
+            if (request.RequestUri!.Host == "apis.roblox.com")
+            {
+                queries.Add(request.RequestUri.Query);
+                return """
+                    {"searchResults":[{"contentGroupType":"Game","contents":[
+                      {"name":"New game","rootPlaceId":123,"universeId":456},
+                      {"name":"DOORS","rootPlaceId":6516141723,"universeId":2440500124}]}]}
+                    """;
+            }
+            return """{"data":[]}""";
+        }));
+        using var browse = new DiscoveryViewModel(new Discovery(client), _ => { }, () => ["Horror"]);
+        await browse.RefreshCommand.ExecuteAsync(null);
+        Assert.True(browse.Offline);
+        Assert.Empty(browse.Displayed);
+        Assert.False(await browse.RefreshVisibleAsync([]));
+        connected = true;
+        if (manual) await browse.RefreshCommand.ExecuteAsync(null);
+        else Assert.True(await browse.RefreshVisibleAsync([]));
+        Assert.Contains("searchQuery=Horror", queries.First());
+        Assert.False(browse.Offline);
+        Assert.Equal("For you", browse.Heading);
+        Assert.Equal([123L, 6516141723L], browse.Displayed.Select(c => c.Game.PlaceId).Order());
     }
 
     [Fact]

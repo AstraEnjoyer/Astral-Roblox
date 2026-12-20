@@ -212,9 +212,7 @@ public partial class MainWindow : Window
         {
             UpdateTray();
             ScheduleThumbnails();
-            model.Browse.RefreshCommand.Execute(null);
             if (model.CheckUpdates && model.Installed) model.CheckVersionCommand.Execute(null);
-            _ = MonitorPlayer(_lifetime.Token);
             _ = RefreshHome(_lifetime.Token);
         };
         Closed += (_, _) =>
@@ -251,6 +249,14 @@ public partial class MainWindow : Window
         int seconds = 6;
         try
         {
+            // Give the first page a chance to use recent genres before choosing a topic.
+            var initialPoll = _model.PollAsync(true, token);
+            if (!_model.Browse.HasRecent && !initialPoll.IsCompleted)
+                await Task.WhenAny(initialPoll, Task.Delay(500, token));
+            token.ThrowIfCancellationRequested();
+            _ = MonitorPlayer(token);
+            if (_model.Browse.VisibleGames.Count == 0 && !_model.Browse.Loading)
+                _model.Browse.RefreshCommand.Execute(null);
             while (true)
             {
                 await Task.Delay(TimeSpan.FromSeconds(seconds), token);
@@ -266,15 +272,16 @@ public partial class MainWindow : Window
     {
         if (!_model.Supported) return;
         using var timer = new PeriodicTimer(TimeSpan.FromSeconds(3));
-        var iteration = 0;
+        var iteration = 1;
         try
         {
-            do
+            _ = _model.UpdatePresence();
+            while (await timer.WaitForNextTickAsync(token))
             {
-                await _model.PollAsync(iteration == 0 || (LiveHome ? iteration % 2 == 0 : _model.Running && iteration % 5 == 0), token);
+                await _model.PollAsync(LiveHome ? iteration % 2 == 0 : _model.Running && iteration % 5 == 0, token);
                 if (iteration % 5 == 0) _ = _model.UpdatePresence();
                 iteration++;
-            } while (await timer.WaitForNextTickAsync(token));
+            }
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
     }
@@ -670,7 +677,7 @@ public partial class MainWindow : Window
     private void LoadNearEnd()
     {
         var feed = _model.Browse;
-        if (_lifetime.IsCancellationRequested || !_model.Home || _model.ViewingGame || feed.Search.Active || !feed.HasMore || feed.Loading || feed.Paused)
+        if (_lifetime.IsCancellationRequested || !_model.Home || _model.ViewingGame || feed.Search.Active || !feed.HasMore || feed.VisibleGames.Count == 0 || feed.Loading || feed.Paused)
             return;
         var remaining = Scroll.Extent.Height - Scroll.Viewport.Height - Scroll.Offset.Y;
         if (Scroll.Viewport.Height > 0 && Scroll.Extent.Height > 0 &&

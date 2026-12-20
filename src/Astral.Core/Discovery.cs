@@ -3,27 +3,27 @@ using System.Text.Json;
 
 namespace Astral.Core;
 
-public sealed record Game(long PlaceId, long UniverseId, string Name, string Genre, int Tile)
+public sealed record Game(long PlaceId, long UniverseId, string Name, string Genre)
 {
     // Place IDs are canonical. Never attach metadata for an unrelated root place.
     public static readonly Game[] Catalog =
     [
-        new(2753915549, 994732206, "Blox Fruits", "Adventure", 0),
-        new(4924922222, 1686885941, "Brookhaven RP", "Roleplay", 1),
-        new(6516141723, 2440500124, "DOORS", "Horror", 2),
-        new(920587237, 383310974, "Adopt Me!", "Roleplay", 3),
-        new(13772394625, 4777817887, "Blade Ball", "Action", 4),
-        new(6872265039, 2619619496, "BedWars", "Action", 5),
-        new(16732694052, 5750914919, "Fisch", "Adventure", 6),
-        new(3351674303, 1202096104, "Driving Empire", "Simulation", 7),
-        new(1962086868, 703124385, "Tower of Hell", "Obby", 8),
-        new(189707, 65241, "Natural Disaster Survival", "Survival", 9),
-        new(15101393044, 5203828273, "Dress To Impress", "Fashion", 10),
-        new(1537690962, 601130232, "Bee Swarm Simulator", "Simulation", 11),
-        new(3956818381, 1345139198, "Ninja Legends", "Adventure", 12),
-        new(4623386862, 1451439645, "Piggy", "Horror", 13),
-        new(537413528, 210851291, "Build A Boat For Treasure", "Adventure", 14),
-        new(192800, 47545, "Work at a Pizza Place", "Simulation", 15)
+        new(2753915549, 994732206, "Blox Fruits", "Adventure"),
+        new(4924922222, 1686885941, "Brookhaven RP", "Roleplay"),
+        new(6516141723, 2440500124, "DOORS", "Horror"),
+        new(920587237, 383310974, "Adopt Me!", "Roleplay"),
+        new(13772394625, 4777817887, "Blade Ball", "Action"),
+        new(6872265039, 2619619496, "BedWars", "Action"),
+        new(16732694052, 5750914919, "Fisch", "Adventure"),
+        new(3351674303, 1202096104, "Driving Empire", "Simulation"),
+        new(1962086868, 703124385, "Tower of Hell", "Obby"),
+        new(189707, 65241, "Natural Disaster Survival", "Survival"),
+        new(15101393044, 5203828273, "Dress To Impress", "Fashion"),
+        new(1537690962, 601130232, "Bee Swarm Simulator", "Simulation"),
+        new(3956818381, 1345139198, "Ninja Legends", "Adventure"),
+        new(4623386862, 1451439645, "Piggy", "Horror"),
+        new(537413528, 210851291, "Build A Boat For Treasure", "Adventure"),
+        new(192800, 47545, "Work at a Pizza Place", "Simulation")
     ];
 }
 

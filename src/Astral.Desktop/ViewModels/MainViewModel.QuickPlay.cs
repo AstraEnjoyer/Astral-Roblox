@@ -19,7 +19,7 @@ public sealed partial class MainViewModel
     private PlaceRow MakeRow(Shortcut item)
     {
         var pinned = Tools.Shortcuts.Any(s => s.Place == item.Place);
-        return new(item, new RelayCommand(() => ShowExperience(Browse.Card(new(item.Place, 0, item.Name, "Roblox", -1)))), new RelayCommand(() => Play(item.Place)), new RelayCommand(() =>
+        return new(item, new RelayCommand(() => ShowExperience(Browse.Card(new(item.Place, 0, item.Name, "Roblox")))), new RelayCommand(() => Play(item.Place)), new RelayCommand(() =>
         {
             var next = pinned ? Tools.Shortcuts.Where(s => s.Place != item.Place).ToArray() : [item, ..Tools.Shortcuts];
             if (SaveTools(Tools with { Shortcuts = next })) RefreshShortcuts();

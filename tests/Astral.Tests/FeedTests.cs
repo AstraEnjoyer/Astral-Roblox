@@ -36,7 +36,8 @@ public class FeedTests : Fixture
         var model = new MainViewModel(Store, PlayerService);
         model.Browse.Catalog.Single(c => c.Name == "DOORS").Open.Execute(null);
         var restored = new MainViewModel(Store, PlayerService);
-        Assert.Equal("DOORS", restored.Browse.VisibleGames[0].Name);
+        Assert.Equal("For you", restored.Browse.Heading);
+        Assert.Empty(restored.Browse.VisibleGames);
         Assert.True(restored.CanClearHistory);
         restored.ClearHistoryCommand.Execute(null);
         Assert.Empty(Store.Load().Interests);
@@ -75,7 +76,7 @@ public class FeedTests : Fixture
         {
             UsedCursor |= cursor != null;
             var games = Enumerable.Range(_page++ * 12 + 1, 13)
-                .Select(i => new Game(i, i, $"Game {i}", _page % 2 == 0 ? "Racing" : "Other", -1)).ToArray();
+                .Select(i => new Game(i, i, $"Game {i}", _page % 2 == 0 ? "Racing" : "Other")).ToArray();
             return Task.FromResult(new GamePage(games, _page.ToString()));
         }
         public Task<GameDetails[]> FetchAsync(Game[] games, CancellationToken token) =>

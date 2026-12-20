@@ -1,10 +1,8 @@
 using System.Collections.ObjectModel;
 using System.Text.Json;
 using Astral.Core;
-using Avalonia;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
-using Avalonia.Platform;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -12,13 +10,6 @@ namespace Astral.Desktop.ViewModels;
 
 public sealed partial class GameCard : ObservableObject
 {
-    private static readonly Lazy<Bitmap> Atlas = new(() =>
-    {
-        using var stream = AssetLoader.Open(new Uri("avares://Astral/Assets/Discovery.png"));
-        return new Bitmap(stream);
-    });
-    private CroppedBitmap? _illustration;
-
     public Game Game { get; }
     public GameDetails? Details { get; private set; }
     private long _updated;
@@ -30,20 +21,8 @@ public sealed partial class GameCard : ObservableObject
     [ObservableProperty] private string _name;
     [ObservableProperty] private string _detail;
     private Bitmap? _thumbnail;
-    public bool HasArt => Game.Tile >= 0;
-    public bool ShowPlaceholder => !HasArt && _thumbnail == null;
-    public IImage? Cover
-    {
-        get
-        {
-            if (_thumbnail != null || !HasArt) return _thumbnail;
-            return _illustration ??= new CroppedBitmap
-            {
-                Source = Atlas.Value,
-                SourceRect = new PixelRect(384 * (Game.Tile % 4) + 4, 256 * (Game.Tile / 4) + 4, 376, 248)
-            };
-        }
-    }
+    public bool ShowPlaceholder => _thumbnail == null;
+    public IImage? Cover => _thumbnail;
 
     public GameCard(Game game, Action<long> open, Action<GameCard>? inspect = null)
     {
@@ -68,7 +47,7 @@ public sealed partial class GameCard : ObservableObject
         LoadedThumbnail = image == null ? null : url;
         _thumbnail = image;
         OnPropertyChanged(nameof(Cover));
-        if (!HasArt && (previous == null || image == null)) OnPropertyChanged(nameof(ShowPlaceholder));
+        if (previous == null || image == null) OnPropertyChanged(nameof(ShowPlaceholder));
         previous?.Dispose();
     }
 }
@@ -83,7 +62,6 @@ public sealed partial class DiscoveryViewModel : ObservableObject, IDisposable
     private GameCard[] _history = [];
     private HashSet<GameCard>? _wanted;
     private readonly Dictionary<GameCard, CancellationTokenSource> _requests = [];
-    private const int BatchSize = 8;
 
     private readonly GameFeed? _feed;
     private readonly Func<string[]> _interests;
@@ -95,20 +73,6 @@ public sealed partial class DiscoveryViewModel : ObservableObject, IDisposable
     {
         var profile = Profile();
         Heading = profile.Active ? "For you" : "Discover";
-        if (batch == null)
-        {
-            // Promote matching bundled games even if they were originally on page two.
-            var ordered = Game.Catalog.Select(g => _builtIn.First(c => c.Game == g))
-                .OrderByDescending(profile.Score).ToArray();
-            ordered.CopyTo(_builtIn, 0);
-            if (VisibleGames.Count == _builtInCount && VisibleGames.All(c => c.HasArt))
-            {
-                if (VisibleGames.SequenceEqual(ordered.Take(_builtInCount))) return;
-                VisibleGames.Clear();
-                foreach (var card in ordered.Take(_builtInCount)) VisibleGames.Add(card);
-                return;
-            }
-        }
         if (!profile.Active) return;
         var cards = batch ?? VisibleGames.ToArray();
         if (cards.Length == 0) return;
@@ -122,10 +86,10 @@ public sealed partial class DiscoveryViewModel : ObservableObject, IDisposable
             index++;
         }
     }
-    private readonly GameCard[] _builtIn;
-    private int _builtInCount;
+    private readonly GameCard[] _localIndex;
     public event Action<int>? Trimming;
-    public IEnumerable<GameCard> Catalog => _builtIn.Concat(VisibleGames.Where(c => !c.HasArt));
+    // Keep local name searches available without seeding the live feed.
+    public IEnumerable<GameCard> Catalog => VisibleGames.Concat(_localIndex).DistinctBy(c => c.Game.PlaceId);
     [ObservableProperty] private bool _paused;
     [ObservableProperty] private string _heading = "Discover";
     public ObservableCollection<GameCard> VisibleGames { get; } = [];
@@ -162,11 +126,10 @@ public sealed partial class DiscoveryViewModel : ObservableObject, IDisposable
         };
         _interests = interests ?? (() => []);
         _feed = service == null ? null : new GameFeed(service);
-        var interestsNow = _interests();
-        if (interestsNow.Length > 0) Heading = "For you";
-        _builtIn = Game.Catalog.OrderByDescending(g => interestsNow.Count(i => i == g.Genre))
-            .Select(Card).ToArray();
-        AddBatch();
+        _localIndex = Game.Catalog.Select(Card).ToArray();
+        HasMore = _feed != null;
+        Offline = _feed == null;
+        Rank();
     }
 
     private CancellationTokenSource? _recentRequest;
@@ -182,7 +145,7 @@ public sealed partial class DiscoveryViewModel : ObservableObject, IDisposable
         var previous = _history;
         _history = places.Select(id => previous.FirstOrDefault(c => c.Game.PlaceId == id) ??
             Card(Catalog.FirstOrDefault(c => c.Game.PlaceId == id)?.Game ??
-                new Game(id, 0, $"Place {id}", "Roblox", -1))).ToArray();
+                new Game(id, 0, $"Place {id}", "Roblox"))).ToArray();
         foreach (var old in previous.Except(_history)) Release(old);
         PublishRecent();
         Rank();
@@ -225,12 +188,6 @@ public sealed partial class DiscoveryViewModel : ObservableObject, IDisposable
         try
         {
             await EnrichAsync(cards, token);
-            // History can resolve after the initial grid request, promoting unseen bundled cards.
-            if (_refreshed && Personalize)
-            {
-                var missing = VisibleGames.Where(c => c.HasArt && c.Details == null).ToArray();
-                if (missing.Length > 0) await EnrichAsync(missing, token);
-            }
         }
         catch (Exception e) when (e is HttpRequestException or IOException or JsonException or OperationCanceledException or InvalidDataException) { }
         if (token.IsCancellationRequested) return;
@@ -238,35 +195,24 @@ public sealed partial class DiscoveryViewModel : ObservableObject, IDisposable
             ? "Some game details are unavailable." : "";
     }
 
-    private GameCard[] AddBatch()
-    {
-        var batch = _builtIn.Skip(_builtInCount).Take(BatchSize).ToArray();
-        _builtInCount += batch.Length;
-        foreach (var game in batch) VisibleGames.Add(game);
-        HasMore = _builtInCount < _builtIn.Length || _feed?.HasMore == true;
-        return batch;
-    }
-
     [RelayCommand]
     private async Task More()
     {
-        if (Loading || !HasMore) return;
+        if (Loading || !HasMore || _feed == null || _lifetime.IsCancellationRequested) return;
         StopLiveRefresh();
-        if (_builtInCount < _builtIn.Length)
-        {
-            var batch = AddBatch();
-            if (!Offline) await LoadAsync(batch);
-            return;
-        }
-        if (_feed == null || _lifetime.IsCancellationRequested) return;
         Paused = false;
         Loading = true;
         var token = _lifetime.Token;
         try
         {
+            // Resolve recent genres before choosing the first search topic, including on reconnect.
+            if (VisibleGames.Count == 0 && Personalize && !RecentLoad.IsCompleted)
+                await Task.WhenAny(RecentLoad, Task.Delay(1000, token));
+            token.ThrowIfCancellationRequested();
             var interests = Profile().Topics;
             var games = await _feed.NextAsync(12, interests, token);
             token.ThrowIfCancellationRequested();
+            Offline = false;
             HasMore = _feed.HasMore;
             if (games.Length == 0)
             {
@@ -286,47 +232,42 @@ public sealed partial class DiscoveryViewModel : ObservableObject, IDisposable
                     VisibleGames.RemoveAt(0);
                 }
             }
-            await LoadAsync(cards);
+            await UpdateDetails(cards, token);
         }
         catch (Exception e) when (e is HttpRequestException or JsonException or OperationCanceledException
                                   or IOException or InvalidDataException)
         {
-            if (!token.IsCancellationRequested) Paused = true;
+            if (token.IsCancellationRequested) return;
+            Offline = VisibleGames.Count == 0;
+            Paused = !Offline;
         }
         finally { Loading = false; }
     }
 
-    private bool _refreshed;
     [RelayCommand]
     private async Task Refresh()
     {
-        if (Loading) return;
-        _refreshed = true;
-        RefreshRecent();
-        if (Paused) { await More(); return; }
-        foreach (var batch in VisibleGames.ToArray().Chunk(24))
-        {
-            await LoadAsync(batch);
-            if (Offline) break;
-        }
-    }
-
-    private async Task LoadAsync(GameCard[] cards)
-    {
-        if (_service == null || _lifetime.IsCancellationRequested) return;
-        var token = _lifetime.Token;
-        Offline = false;
+        if (Loading || _service == null || _lifetime.IsCancellationRequested) return;
+        if (RecentLoad.IsCompleted) RefreshRecent();
+        if (VisibleGames.Count == 0 || Paused) { await More(); return; }
         Loading = true;
         try
         {
-            var available = await EnrichAsync(cards, token);
-            if (!token.IsCancellationRequested) Offline = !available;
-        }
-        catch (Exception e) when (e is HttpRequestException or JsonException or OperationCanceledException or IOException)
-        {
-            if (!token.IsCancellationRequested) Offline = true;
+            foreach (var batch in VisibleGames.ToArray().Chunk(24))
+                if (!await UpdateDetails(batch, _lifetime.Token)) break;
         }
         finally { Loading = false; }
+    }
+
+    // A metadata outage should not discard genuine Roblox search results.
+    private async Task<bool> UpdateDetails(GameCard[] cards, CancellationToken token)
+    {
+        try { return await EnrichAsync(cards, token); }
+        catch (Exception e) when (e is HttpRequestException or JsonException or OperationCanceledException
+                                  or IOException or InvalidDataException)
+        {
+            return false;
+        }
     }
 
     private CancellationTokenSource? _live;
@@ -336,7 +277,13 @@ public sealed partial class DiscoveryViewModel : ObservableObject, IDisposable
     public async Task<bool> RefreshVisibleAsync(IEnumerable<GameCard> visible)
     {
         if (_service == null || _lifetime.IsCancellationRequested || _live != null || Loading ||
-            !RecentLoad.IsCompleted || Search.Active) return true;
+            Search.Active) return true;
+        if (Offline)
+        {
+            await Refresh();
+            return !Offline;
+        }
+        if (!RecentLoad.IsCompleted) return true;
         var cards = Recent.Concat(visible.Where(VisibleGames.Contains).Take(16)).Distinct().ToArray();
         if (cards.Length == 0) return true;
         using var request = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
@@ -344,7 +291,6 @@ public sealed partial class DiscoveryViewModel : ObservableObject, IDisposable
         try
         {
             var ok = await EnrichAsync(cards, request.Token, live: true);
-            if (ok && cards.Any(VisibleGames.Contains)) Offline = false;
             if (ok && Recent.All(c => c.Details != null && c.HasThumbnail)) RecentStatus = "";
             return ok;
         }
@@ -389,7 +335,7 @@ public sealed partial class DiscoveryViewModel : ObservableObject, IDisposable
         var next = cards.ToHashSet();
         var previous = _wanted;
         _wanted = next;
-        foreach (var card in (previous as IEnumerable<GameCard> ?? Catalog.Concat(Recent)).Except(next))
+        foreach (var card in (previous as IEnumerable<GameCard> ?? VisibleGames.Concat(Recent)).Except(next))
             Release(card);
         return Task.WhenAll(next.Where(card => previous?.Contains(card) != true)
             .Select(card => EnsureThumbnail(card, _lifetime.Token)));
@@ -419,7 +365,7 @@ public sealed partial class DiscoveryViewModel : ObservableObject, IDisposable
         catch (Exception e) when (e is IOException or HttpRequestException or OperationCanceledException
             or InvalidDataException or ArgumentException or InvalidOperationException)
         {
-            // Each card retains its bundled artwork if its own image cannot load.
+            // Keep the existing thumbnail or placeholder until a later refresh.
         }
         finally
         {
@@ -433,7 +379,7 @@ public sealed partial class DiscoveryViewModel : ObservableObject, IDisposable
         Search.Dispose();
         _lifetime.Cancel();
         _recentRequest?.Dispose();
-        foreach (var card in Catalog.Concat(Recent)) card.ReplaceThumbnail(null);
+        foreach (var card in VisibleGames.Concat(Recent)) card.ReplaceThumbnail(null);
         _lifetime.Dispose();
     }
 }
