@@ -4,7 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace Lumio.Desktop.ViewModels;
 
-public sealed record SearchResult(string Label, string Group, string Icon, Action Run, string Keywords = "");
+public sealed record SearchResult(string Label, string Group, string Icon, Action Run, string Keywords = "", bool Blurred = false);
 
 public sealed partial class SearchViewModel : ObservableObject
 {
@@ -44,11 +44,17 @@ public sealed partial class SearchViewModel : ObservableObject
         GamesOnly = true;
     }
 
+    internal void RefreshFilter()
+    {
+        Games.ApplyMode();
+        if (IsOpen) Update();
+    }
+
     private void ShowGames()
     {
         var selected = Results.ElementAtOrDefault(Index)?.Keywords;
         Results = Games.Cards.Select(card => new SearchResult(card.Name, "Game", "Gamepad",
-            () => card.Open.Execute(null), card.Game.PlaceId.ToString())).ToArray();
+            () => card.Open.Execute(null), card.Game.PlaceId.ToString(), main.Browse.BlurSlop && card.Flagged)).ToArray();
         Index = Empty ? -1 : Math.Max(0, Array.FindIndex(Results, r => r.Keywords == selected));
     }
 
@@ -185,7 +191,9 @@ public sealed partial class SearchViewModel : ObservableObject
                 main.NavigateCommand.Execute(Section.Profiles);
             });
         foreach (var game in main.Browse.Catalog.Concat(main.Browse.Recent).DistinctBy(c => c.Game.PlaceId))
-            yield return new(game.Name, "Game", "Gamepad", () => game.Open.Execute(null), $"{game.Game.Name} {game.Game.Genre} {game.Game.PlaceId}");
+            if (!main.Browse.FilterSlop || !game.Flagged)
+                yield return new(game.Name, "Game", "Gamepad", () => game.Open.Execute(null),
+                    $"{game.Game.Name} {game.Game.Genre} {game.Game.PlaceId}", main.Browse.BlurSlop && game.Flagged);
     }
 
     private SearchResult Setting(string label, Section page) => new(label, "Setting", "Sliders", () =>

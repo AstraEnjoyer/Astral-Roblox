@@ -24,7 +24,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
         _library = new(store.Folder);
         _discovery = discovery;
-        Browse = new DiscoveryViewModel(discovery, OpenGame, () => Tools.Personalize ? _preferences.Interests ?? [] : [], () => Tools.Shortcuts) { Personalize = Tools.Personalize, Inspect = ShowExperience };
+        Browse = new DiscoveryViewModel(discovery, OpenGame, () => Tools.Personalize ? _preferences.Interests ?? [] : [], () => Tools.Shortcuts) { Personalize = Tools.Personalize, Inspect = ShowExperience, SlopMode = _preferences.SlopMode };
         if (_bootstrapper is Bootstrapper client) client.PreferredBuild = Tools.PlayerBuild;
         var links = NavigationItem.Pages.Select(page => new NavigationItem(page, Navigate)).ToArray();
         PrimaryPages = links.Where(link => !NavigationItem.IsFooter(link.Page) && !NavigationItem.Advanced(link.Page)).ToArray();
@@ -39,6 +39,17 @@ public sealed partial class MainViewModel : ObservableObject
             ChooseScheme(families[(current + 1) % families.Count].Name);
         }
         Search = new SearchViewModel(this);
+        Browse.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName != nameof(DiscoveryViewModel.SlopMode)) return;
+            if (Browse.SlopMode != _preferences.SlopMode && !Commit(_preferences with { SlopMode = Browse.SlopMode }))
+            {
+                Browse.SlopMode = _preferences.SlopMode;
+                return;
+            }
+            Search.RefreshFilter();
+            OnPropertyChanged(nameof(FilteredMatches));
+        };
         RebuildChoices();
         Detect();
     }
@@ -184,6 +195,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
         var old = _preferences;
         _preferences = next;
+        if (old.SlopMode != next.SlopMode) Browse.SlopMode = next.SlopMode;
         if (old.GameShortcut != next.GameShortcut) OnPropertyChanged(nameof(GameShortcut));
         if (old.History != next.History || old.Interests != next.Interests) OnPropertyChanged(nameof(CanClearHistory));
         if (old.History != next.History)

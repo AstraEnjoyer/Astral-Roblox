@@ -11,6 +11,7 @@ namespace Lumio.Desktop.ViewModels;
 public sealed partial class GameCard : ObservableObject
 {
     public Game Game { get; }
+    [ObservableProperty] private bool _flagged;
     public GameDetails? Details { get; private set; }
     private long _updated;
     internal GameDetails? FreshDetails => Details is { Thumbnail: not null } &&
@@ -27,6 +28,7 @@ public sealed partial class GameCard : ObservableObject
     public GameCard(Game game, Action<long> open, Action<GameCard>? inspect = null)
     {
         Game = game;
+        Flagged = GameFilter.Matches(game.PlaceId, game.Name);
         _name = game.Name;
         _detail = game.Genre;
         Open = new RelayCommand(() => { if (inspect != null) inspect(this); else open(game.PlaceId); });
@@ -36,6 +38,8 @@ public sealed partial class GameCard : ObservableObject
     {
         Details = details;
         _updated = Environment.TickCount64;
+        if (Name != details.Name || (details.RootPlaceId > 0 && details.RootPlaceId != Game.PlaceId))
+            Flagged |= GameFilter.Matches(details.RootPlaceId, details.Name);
         Name = details.Name;
         Detail = $"{(string.IsNullOrWhiteSpace(details.Genre) ? Game.Genre : details.Genre)}  ·  {details.Playing:N0} playing";
     }
@@ -54,6 +58,8 @@ public sealed partial class GameCard : ObservableObject
 
 public sealed partial class DiscoveryViewModel : ObservableObject, IDisposable
 {
+    private const int BatchSize = 12, MaxCards = 96;
+    internal bool NextBatchWouldTrim => VisibleGames.Count + BatchSize > MaxCards;
     private readonly IDiscovery? _service;
     private readonly Action<long> _open;
     private readonly CancellationTokenSource _lifetime = new();
@@ -102,6 +108,21 @@ public sealed partial class DiscoveryViewModel : ObservableObject, IDisposable
     public bool HasRecent => Recent.Length != 0;
 
     private readonly Func<Shortcut[]> _shortcuts;
+    public string[] SlopModes { get; } = ["Blur slop", "Filter slop", "Show slop"];
+    private int _slopMode;
+    public bool BlurSlop => SlopMode == 0;
+    public bool FilterSlop => SlopMode == 1;
+    public int SlopMode
+    {
+        get => _slopMode;
+        set
+        {
+            if (value < 0 || value >= SlopModes.Length || !SetProperty(ref _slopMode, value)) return;
+            OnPropertyChanged(nameof(BlurSlop));
+            OnPropertyChanged(nameof(FilterSlop));
+            Search.ApplyMode();
+        }
+    }
     public GameSearch Search { get; }
     public IEnumerable<GameCard> Displayed => Search.Active ? Search.Cards : VisibleGames;
     public Action<GameCard>? Inspect { get; init; }
@@ -210,7 +231,7 @@ public sealed partial class DiscoveryViewModel : ObservableObject, IDisposable
                 await Task.WhenAny(RecentLoad, Task.Delay(1000, token));
             token.ThrowIfCancellationRequested();
             var interests = Profile().Topics;
-            var games = await _feed.NextAsync(12, interests, token);
+            var games = await _feed.NextAsync(BatchSize, interests, token);
             token.ThrowIfCancellationRequested();
             Offline = false;
             HasMore = _feed.HasMore;
@@ -222,11 +243,11 @@ public sealed partial class DiscoveryViewModel : ObservableObject, IDisposable
             Heading = Profile().Active ? "For you" : "Discover";
             var cards = games.Select(Card).ToArray();
             foreach (var card in cards) VisibleGames.Add(card);
-            if (VisibleGames.Count > 96)
+            if (VisibleGames.Count > MaxCards)
             {
                 // Twelve is a whole number of rows at both supported column counts.
-                Trimming?.Invoke(12);
-                for (var i = 0; i < 12; i++)
+                Trimming?.Invoke(BatchSize);
+                for (var i = 0; i < BatchSize; i++)
                 {
                     Release(VisibleGames[0]);
                     VisibleGames.RemoveAt(0);
@@ -310,14 +331,18 @@ public sealed partial class DiscoveryViewModel : ObservableObject, IDisposable
         var byPlace = details.DistinctBy(x => x.PlaceId).ToDictionary(x => x.PlaceId);
         foreach (var card in cards)
             if (byPlace.TryGetValue(card.Game.PlaceId, out var item)) card.Apply(item);
+        // A title can change between search and the games API response.
+        foreach (var card in cards)
+            if (card.Flagged && VisibleGames.Remove(card)) Release(card);
         bool history = ReferenceEquals(cards, _history);
         if (history || live) PublishRecent();
         if (!live)
         {
             if (history) Rank();
-            else if (cards.Length > 0 && VisibleGames.Contains(cards[0])) Rank(cards);
+            else if (cards.Any(VisibleGames.Contains)) Rank(cards.Where(VisibleGames.Contains).ToArray());
         }
-        await Task.WhenAll((history ? Recent : cards).Where(c => !_history.Contains(c) || Recent.Contains(c))
+        await Task.WhenAll((history ? Recent : cards).Where(c => (!_history.Contains(c) || Recent.Contains(c))
+            && (!c.Flagged || Recent.Contains(c) || (!FilterSlop && Search.Cards.Contains(c))))
             .Select(card => EnsureThumbnail(card, token)));
         return details.Length > 0;
     }
@@ -343,6 +368,7 @@ public sealed partial class DiscoveryViewModel : ObservableObject, IDisposable
 
     private async Task EnsureThumbnail(GameCard card, CancellationToken token)
     {
+        if (card.Flagged && FilterSlop && !Recent.Contains(card)) return;
         if (_service == null || token.IsCancellationRequested || card.Details?.Thumbnail is not { } url ||
             card.LoadedThumbnail == url || (_wanted != null && !_wanted.Contains(card)) || _requests.ContainsKey(card)) return;
         using var request = CancellationTokenSource.CreateLinkedTokenSource(token);

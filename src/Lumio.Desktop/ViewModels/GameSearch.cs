@@ -17,7 +17,17 @@ public sealed partial class GameSearch(DiscoveryViewModel feed, IDiscovery? serv
     private readonly List<GameCard> _owned = [];
 
     [ObservableProperty, NotifyPropertyChangedFor(nameof(Active))] private string _query = "";
+    private GameCard[] _matches = [];
     [ObservableProperty] private GameCard[] _cards = [];
+    public DiscoveryViewModel Browse => feed;
+    internal void ApplyMode()
+    {
+        Cards = feed.FilterSlop ? _matches.Where(c => !c.Flagged).ToArray() : _matches;
+        OnPropertyChanged(nameof(HasFlagged));
+        if (_matches.Length != 0 && !Loading && !Failed)
+            Status = Cards.Length == 0 ? "All matches filtered." : "";
+    }
+    public bool HasFlagged => _matches.Any(c => c.Flagged);
     [ObservableProperty] private string _status = "";
     [ObservableProperty, NotifyPropertyChangedFor(nameof(CanLoad))] private bool _loading;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(CanLoad))] private bool _hasMore;
@@ -48,14 +58,19 @@ public sealed partial class GameSearch(DiscoveryViewModel feed, IDiscovery? serv
             .DistinctBy(c => c.Game.PlaceId);
         var terms = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         var localLimit = Active ? 24 : thumbnails ? 0 : 8;
-        Cards = local.Where(c => place ? c.Game.PlaceId == id :
+        _matches = local.Where(c => place ? c.Game.PlaceId == id :
                 terms.All(t => $"{c.Name} {c.Game.Name} {c.Game.Genre}".Contains(t, StringComparison.OrdinalIgnoreCase)))
             .Take(localLimit).ToArray();
+        ApplyMode();
         foreach (var card in old) card.ReplaceThumbnail(null);
         if (!Active) return;
         if (place)
         {
-            if (Cards.Length == 0) Cards = [feed.Card(new Game(id, 0, $"Place {id}", "Roblox"))];
+            if (_matches.Length == 0)
+            {
+                _matches = [feed.Card(new Game(id, 0, $"Place {id}", "Roblox"))];
+                ApplyMode();
+            }
             return;
         }
         if (text.Contains("://") || text.Contains("privateServerLinkCode", StringComparison.OrdinalIgnoreCase))
@@ -65,6 +80,7 @@ public sealed partial class GameSearch(DiscoveryViewModel feed, IDiscovery? serv
         }
         if (text.Length < 2 || service == null)
         {
+            if (Cards.Length == 0 && HasFlagged && feed.FilterSlop) return;
             Status = text.Length < 2 ? "Type at least two characters to search Roblox." :
                 Cards.Length > 0 ? "Showing local matches." : "No local games match your search.";
             return;
@@ -91,14 +107,16 @@ public sealed partial class GameSearch(DiscoveryViewModel feed, IDiscovery? serv
             if (wait) await Task.Delay(300, token);
             var page = await service!.SearchAsync(text, _cursor, token);
             token.ThrowIfCancellationRequested();
-            var ids = Cards.Select(c => c.Game.PlaceId).ToHashSet();
+            var ids = _matches.Select(c => c.Game.PlaceId).ToHashSet();
             var added = page.Games.Where(g => g.PlaceId > 0 && ids.Add(g.PlaceId))
-                .Take(Limit - Cards.Length).Select(g => feed.Card(g with { Genre = "Roblox" })).ToArray();
+                .Take(Limit - _matches.Length).Select(g => feed.Card(g with { Genre = "Roblox" })).ToArray();
             _cursor = page.Next;
-            HasMore = !string.IsNullOrWhiteSpace(_cursor) && _pages.Add(_cursor) && Cards.Length + added.Length < Limit;
+            HasMore = !string.IsNullOrWhiteSpace(_cursor) && _pages.Add(_cursor) && _matches.Length + added.Length < Limit;
             _owned.AddRange(added);
-            if (added.Length > 0) Cards = [..Cards, ..added];
-            Status = Cards.Length == 0 ? "No games found. Try another name or place ID." : "";
+            _matches = [.._matches, ..added];
+            ApplyMode();
+            Status = _matches.Length == 0 ? "No games found. Try another name or place ID." :
+                Cards.Length == 0 ? "All matches filtered." : "";
             if (thumbnails && added.Length > 0)
             {
                 // Names and links are usable even if the metadata service is unavailable.
@@ -106,6 +124,8 @@ public sealed partial class GameSearch(DiscoveryViewModel feed, IDiscovery? serv
                 {
                     token.ThrowIfCancellationRequested();
                     await feed.EnrichAsync(chunk, token);
+                    token.ThrowIfCancellationRequested();
+                    if (chunk.Any(c => c.Flagged)) ApplyMode();
                 }
             }
         }

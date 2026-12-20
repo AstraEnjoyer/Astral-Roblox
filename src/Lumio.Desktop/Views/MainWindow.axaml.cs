@@ -31,7 +31,9 @@ public partial class MainWindow : Window
     private long _lastScrollTick;
     private bool _scrollFramePending;
     private double _destination;
-    private double _scrollPosition, _beforeGame;
+    private double _scrollPosition, _beforeGame, _homeOffset;
+    private GameCard[] _homeViewport = [];
+    private bool _restoringHome;
     private long _returnStart;
     private double _returnFrom, _returnTarget;
     private int _railVersion;
@@ -90,6 +92,14 @@ public partial class MainWindow : Window
         ApplyTheme();
         _timer.Tick += (_, _) => { _timer.Stop(); model.Notice = null; };
         _sessionTimer.Tick += (_, _) => ScheduleSessionTick();
+        // Capture before navigation hides Home or resets the shared scroll viewer.
+        model.PropertyChanging += (_, args) =>
+        {
+            if (args.PropertyName is not (nameof(model.Page) or nameof(model.Experience)) ||
+                _restoringHome || !model.Home || model.ViewingGame || !HomeView.IsEffectivelyVisible) return;
+            _homeOffset = Scroll.Offset.Y;
+            _homeViewport = HomeView.ThumbnailWindow(Scroll, preload: false).ToArray();
+        };
         model.PropertyChanged += (_, args) =>
         {
             if (args.PropertyName is nameof(model.Page) or nameof(model.Experience) or nameof(model.NextSessionTick))
@@ -111,8 +121,10 @@ public partial class MainWindow : Window
                 if (!model.ViewingGame)
                 {
                     var page = model.Page;
+                    _restoringHome = model.Home;
                     Dispatcher.UIThread.Post(() =>
                     {
+                        _restoringHome = false;
                         if (model.Page != page || model.ViewingGame) return;
                         Scroll.UpdateLayout();
                         Scroll.Offset = new Vector(0, _beforeGame);
@@ -125,6 +137,14 @@ public partial class MainWindow : Window
                 ToTop.IsVisible = false;
                 Scroll.Offset = default;
                 ToolHost.Show(model.Page);
+                if (model.Home)
+                    Dispatcher.UIThread.Post(() =>
+                    {
+                        if (!model.Home || model.ViewingGame) return;
+                        Scroll.UpdateLayout();
+                        Scroll.Offset = new Vector(0, _homeOffset);
+                        ScheduleThumbnails();
+                    }, DispatcherPriority.Loaded);
                 var railChanged = NavigationItem.Advanced(_previousPage) != model.IsAdvanced
                     || (_previousPage == Section.Settings) != model.Settings;
                 if (railChanged)
@@ -173,9 +193,16 @@ public partial class MainWindow : Window
         _thumbnailTimer.Tick += (_, _) =>
         {
             _thumbnailTimer.Stop();
-            if (model.Experience is { } game) _ = model.Browse.SetThumbnailWindow([game.SourceCard]);
-            else if (!model.Home || WindowState == WindowState.Minimized) _ = model.Browse.SetThumbnailWindow([]);
-            else _ = model.Browse.SetThumbnailWindow(HomeView.ThumbnailWindow(Scroll));
+            if (WindowState == WindowState.Minimized) return;
+            if (model.Experience is { } game)
+                _ = model.Browse.SetThumbnailWindow(_homeViewport.Append(game.SourceCard));
+            else if (!model.Home)
+                _ = model.Browse.SetThumbnailWindow(_homeViewport);
+            else
+            {
+                _homeViewport = [];
+                _ = model.Browse.SetThumbnailWindow(HomeView.ThumbnailWindow(Scroll));
+            }
         };
         model.Browse.VisibleGames.CollectionChanged += (_, _) => ScheduleThumbnails();
         model.Browse.Trimming += count =>
@@ -205,7 +232,7 @@ public partial class MainWindow : Window
         {
             if (args.PropertyName is nameof(DiscoveryViewModel.Recent) or nameof(DiscoveryViewModel.Displayed)) ScheduleThumbnails();
             if (args.PropertyName == nameof(DiscoveryViewModel.Loading) && !model.Browse.Loading)
-                Dispatcher.UIThread.Post(LoadNearEnd);
+                Dispatcher.UIThread.Post(LoadNearEnd, DispatcherPriority.Loaded);
         };
         SizeChanged += (_, _) => UpdateLayoutSize();
         PropertyChanged += (_, args) =>
@@ -673,11 +700,13 @@ public partial class MainWindow : Window
     private void LoadNearEnd()
     {
         var feed = _model.Browse;
-        if (_lifetime.IsCancellationRequested || !_model.Home || _model.ViewingGame || feed.Search.Active || !feed.HasMore || feed.VisibleGames.Count == 0 || feed.Loading || feed.Paused)
+        if (_lifetime.IsCancellationRequested || !LiveHome || !feed.HasMore || feed.VisibleGames.Count == 0 || feed.Loading || feed.Paused)
             return;
+        // Avoid evicting the first rows when the viewport already fills the bounded feed.
+        if (feed.NextBatchWouldTrim && Scroll.Offset.Y < Scroll.Viewport.Height) return;
         var remaining = Scroll.Extent.Height - Scroll.Viewport.Height - Scroll.Offset.Y;
         if (Scroll.Viewport.Height > 0 && Scroll.Extent.Height > 0 &&
-            (remaining <= 0 || (Scroll.Offset.Y > 0 && remaining < 300)))
+            remaining < Math.Clamp(Scroll.Viewport.Height * 1.5, 600, 1800))
             feed.MoreCommand.Execute(null);
     }
 

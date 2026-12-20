@@ -4,13 +4,16 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace Lumio.Desktop.ViewModels;
 
-public sealed record PlaceRow(Shortcut Place, IRelayCommand Details, IRelayCommand Play, IRelayCommand Pin, string Label, IRelayCommand Inspect, IRelayCommand Places);
+public sealed record PlaceRow(Shortcut Place, IRelayCommand Details, IRelayCommand Play, IRelayCommand Pin, string Label, IRelayCommand Inspect, IRelayCommand Places, bool Blurred = false);
 public sealed partial class MainViewModel
 {
     [ObservableProperty] private string _serverId = "";
     [ObservableProperty] private string _resultHeading = "Try a game";
     [ObservableProperty] private string _gameQuery = "";
-    [ObservableProperty] private PlaceRow[] _matches = [];
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(FilteredMatches))] private PlaceRow[] _matches = [];
+    public PlaceRow[] FilteredMatches => Matches
+        .Where(row => !Browse.FilterSlop || !GameFilter.Matches(row.Place.Place, row.Place.Name))
+        .Select(row => row with { Blurred = Browse.BlurSlop && GameFilter.Matches(row.Place.Place, row.Place.Name) }).ToArray();
     [ObservableProperty] private PlaceRow[] _shortcuts = [];
     [ObservableProperty] private ServerBrowserModel? _quickBrowser;
     [ObservableProperty] private string _serverTitle = "";

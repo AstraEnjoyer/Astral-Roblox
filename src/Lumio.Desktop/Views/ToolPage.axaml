@@ -449,7 +449,7 @@
         <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="7">
           <Button Classes="link" Padding="13,6" Command="{Binding Details}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
           <StackPanel Spacing="4">
-            <TextBlock Text="{Binding Place.Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+            <TextBlock Classes.slop="{Binding Blurred}" Text="{Binding Place.Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
             <TextBlock Text="{Binding Place.Place}" Classes="caption"/>
           </StackPanel>
           </Button>
@@ -480,8 +480,12 @@
           </Grid>
         </StackPanel>
         <v:ServerBrowser DataContext="{Binding QuickBrowser}" IsVisible="{Binding ., Converter={x:Static ObjectConverters.IsNotNull}}"/>
-        <TextBlock Classes="title" Text="{Binding ResultHeading}" TextTrimming="CharacterEllipsis" IsVisible="{Binding !!Matches.Length}"/>
-        <ItemsControl ItemsSource="{Binding Matches}" ItemTemplate="{StaticResource Place}"/>
+        <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding !!Matches.Length}">
+          <TextBlock Classes="title" Text="{Binding ResultHeading}" TextTrimming="CharacterEllipsis"/>
+          <ComboBox Grid.Column="1" ItemsSource="{Binding Browse.SlopModes}" SelectedIndex="{Binding Browse.SlopMode, Mode=TwoWay}"
+                    AutomationProperties.Name="Quick Play game filter"/>
+        </Grid>
+        <ItemsControl ItemsSource="{Binding FilteredMatches}" ItemTemplate="{StaticResource Place}"/>
         <TextBlock Classes="title" Text="Pinned"/>
         <TextBlock Classes="sub" Text="No pinned games yet. Search above, then choose Pin." IsVisible="{Binding !Shortcuts.Length}"/>
         <ItemsControl ItemsSource="{Binding Shortcuts}" ItemTemplate="{StaticResource Place}"/>

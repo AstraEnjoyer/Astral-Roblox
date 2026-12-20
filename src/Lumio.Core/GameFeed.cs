@@ -46,8 +46,15 @@ public sealed class GameFeed(IDiscovery service)
     private readonly Queue<Topic> _topics = new(Game.Catalog.Select(g => g.Genre)
         .Concat(["Racing", "Tycoon", "Puzzle", "Sports", "Building", "Exploration", "Parkour", "Strategy",
             "Shooter", "RPG", "Party & Casual", "Roleplay & Avatar Sim", "Social", "Platformer",
-            "Survival", "Sports & Racing", "Puzzle", "Fighting", "Tower Defense", "Sandbox", "Music & Rhythm"])
+            "Survival", "Sports & Racing", "Fighting", "Tower Defense", "Sandbox", "Music & Rhythm"])
         .Distinct().OrderBy(_ => Random.Shared.Next()).Select(n => new Topic(n)));
+    // Search narrower subgenres only when relevant. Never send arbitrary history text.
+    private readonly HashSet<string> _unusedTopics = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Escape", "Action RPG", "Open World Action", "Battle Royale", "Survival Horror", "Battlegrounds",
+        "Incremental Simulator", "Pet Care", "Vehicle Sim", "Drawing", "Rhythm", "Education"
+    };
+    private int _round;
     private readonly HashSet<long> _seen = [];
     private readonly List<Game> _pool = [];
 
@@ -55,12 +62,17 @@ public sealed class GameFeed(IDiscovery service)
 
     public async Task<Game[]> NextAsync(int count, IEnumerable<string> interests, CancellationToken token)
     {
-        var preferred = interests.ToArray();
-        // Start with a matching topic while retaining a rotating exploration queue.
-        var match = preferred.Select(name => _topics.FirstOrDefault(t =>
-            t.Name.Equals(name, StringComparison.OrdinalIgnoreCase))).FirstOrDefault(t => t != null);
+        var preferred = interests.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        foreach (var name in preferred)
+            if (_unusedTopics.Remove(name)) _topics.Enqueue(new Topic(name));
+        // Cycle the top three available interests, returning to the strongest every other page.
+        var matches = preferred.Select(name => _topics.FirstOrDefault(t =>
+            t.Name.Equals(name, StringComparison.OrdinalIgnoreCase))).OfType<Topic>().Distinct().Take(3).ToArray();
+        var index = (_round % 4) switch { 1 => 1, 3 => 2, _ => 0 };
+        var match = matches.ElementAtOrDefault(index) ?? matches.FirstOrDefault();
         if (match != null && _pool.Count < count * 2)
         {
+            _round++;
             var rest = _topics.Where(t => t != match).ToArray();
             _topics.Clear();
             _topics.Enqueue(match);
@@ -85,17 +97,19 @@ public sealed class GameFeed(IDiscovery service)
                 topic.Cursor = next;
                 _topics.Enqueue(topic);
             }
-            _pool.AddRange(page.Games.Where(g => _seen.Add(g.UniverseId)));
+            // Discard matches before buffering candidates or requesting any game details or images.
+            _pool.AddRange(page.Games.Where(g => !GameFilter.Matches(g.PlaceId, g.Name) && _seen.Add(g.UniverseId)));
         }
 
-        var weights = preferred.Distinct(StringComparer.OrdinalIgnoreCase)
+        var weights = preferred
             .Select((genre, i) => (genre, weight: preferred.Length - i))
             .ToDictionary(p => p.genre, p => p.weight, StringComparer.OrdinalIgnoreCase);
-        var ranked = _pool.OrderByDescending(g => weights.GetValueOrDefault(g.Genre)).Take(count / 2).ToList();
+        var ranked = _pool.Where(g => weights.ContainsKey(g.Genre))
+            .OrderByDescending(g => weights[g.Genre]).Take(count * 3 / 4).ToList();
         foreach (var game in ranked) _pool.Remove(game);
-        // Keep half the slots for exploration, including less familiar genres.
-        var other = _pool.Take(count - ranked.Count).ToArray();
-        _pool.RemoveRange(0, other.Length);
-        return ranked.Concat(other).OrderBy(_ => Random.Shared.Next()).ToArray();
+        // Reserve a quarter of a full page for discovery, falling back when one side runs out.
+        var other = _pool.OrderBy(g => weights.ContainsKey(g.Genre)).Take(count - ranked.Count).ToArray();
+        foreach (var game in other) _pool.Remove(game);
+        return [..ranked, ..other];
     }
 }

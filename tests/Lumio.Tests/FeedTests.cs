@@ -27,7 +27,7 @@ public class FeedTests : Fixture
     {
         var feed = new GameFeed(new Pages());
         var games = await feed.NextAsync(12, ["Racing"], default);
-        Assert.Equal(6, games.Count(g => g.Genre == "Racing"));
+        Assert.Equal(9, games.Count(g => g.Genre == "Racing"));
     }
 
     [Fact]

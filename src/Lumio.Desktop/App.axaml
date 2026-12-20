@@ -76,6 +76,9 @@
       <Setter Property="Width" Value="20"/><Setter Property="Height" Value="20"/>
       <Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
+    <Style Selector="TextBlock.slop, ItemsControl.blurSlop Button.flagged Image, ItemsControl.blurSlop Button.flagged TextBlock.gameTitle">
+      <Setter Property="Effect"><BlurEffect Radius="10"/></Setter>
+    </Style>
     <Style Selector="TextBlock.title">
       <Setter Property="FontSize" Value="18"/><Setter Property="FontWeight" Value="SemiBold"/>
       <Setter Property="VerticalAlignment" Value="Center"/>

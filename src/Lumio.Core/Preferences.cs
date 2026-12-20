@@ -92,6 +92,7 @@ public sealed record Preferences
         Profile.Create(Preset.Quality)];
     public Toolkit Tools { get; init; } = new();
     public int Active { get; init; }
+    public int SlopMode { get; init; }
     public int GameShortcut { get; init; }
     public int ProfileDefaultsVersion { get; init; } = 2;
     public bool Minimize { get; init; } = true;
@@ -109,7 +110,7 @@ public sealed record Preferences
     };
 
     public bool IsValid() => Profiles is { Length: >= 3 } && Active >= 0 && Active < Profiles.Length
-        && GameShortcut is >= 0 and <= 3 && Enum.IsDefined(Theme) && Enum.IsDefined(Scheme) && Enum.IsDefined(Highlight)
+        && SlopMode is >= 0 and <= 2 && GameShortcut is >= 0 and <= 3 && Enum.IsDefined(Theme) && Enum.IsDefined(Scheme) && Enum.IsDefined(Highlight)
         && Tools != null && Tools.Valid() && History != null && History.All(x => x != null)
         && Profiles.Select((p, i) => p is { Graphics: { } g } && !string.IsNullOrWhiteSpace(p.Name)
             && p.Preset == (i < 3 ? (Preset)i : Preset.Custom)

@@ -26,12 +26,13 @@ public partial class HomePage : UserControl
         }
     }
 
-    internal IEnumerable<GameCard> ThumbnailWindow(ScrollViewer viewport)
+    internal IEnumerable<GameCard> ThumbnailWindow(ScrollViewer viewport, bool preload = true)
     {
+        var bounds = new Rect(viewport.Bounds.Size);
         foreach (var (list, region) in new[]
         {
-            (DiscoverCards, new Rect(viewport.Bounds.Size).Inflate(210)),
-            (RecentCards, new Rect(viewport.Bounds.Size).Inflate(new Thickness(150, 120)))
+            (DiscoverCards, preload ? bounds.Inflate(new Thickness(0, 180, 0, Math.Clamp(bounds.Height, 400, 1100))) : bounds),
+            (RecentCards, preload ? bounds.Inflate(new Thickness(150, 120)) : bounds)
         })
         {
             if (!list.IsEffectivelyVisible) continue;
