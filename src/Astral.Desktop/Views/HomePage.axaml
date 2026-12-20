@@ -24,10 +24,8 @@
       <Setter Property="HorizontalContentAlignment" Value="Center"/><Setter Property="VerticalContentAlignment" Value="Center"/>
       <Setter Property="BorderBrush" Value="{DynamicResource Line}"/><Setter Property="BorderThickness" Value="1"/>
     </Style>
-    <Style Selector="Border#Banner"><Setter Property="Background" Value="#101736"/></Style>
     <Style Selector="Window.art Border#Banner">
-      <Setter Property="Background" Value="#48141A35"/><Setter Property="BorderThickness" Value="1"/>
-      <Setter Property="BorderBrush" Value="#42FFFFFF"/>
+      <Setter Property="Background" Value="#36141A35"/>
     </Style>
     <Style Selector="Button.profilePicker">
       <Setter Property="Foreground" Value="White"/><Setter Property="Background" Value="#28FFFFFF"/>
@@ -90,17 +88,41 @@
   <StackPanel>
     <Border Name="Banner" CornerRadius="18" ClipToBounds="True" Height="188">
       <Grid>
-        <v:StarBanner Source="{StaticResource Starlight}" RenderOptions.BitmapInterpolationMode="MediumQuality"
-               IsVisible="{Binding !Artwork}"/>
-        <Border IsVisible="{Binding !Artwork}">
-          <Border.Background>
+        <!-- The ambient layer feathers the horizon behind the controls. Keep the stars
+             on the far side crisp and let the window material show through the edges. -->
+        <Grid IsHitTestVisible="False">
+          <Grid.OpacityMask>
             <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
-              <GradientStop Color="#D8040C1D" Offset="0"/>
-              <GradientStop Color="#88040C1D" Offset="0.28"/>
-              <GradientStop Color="#00040C1D" Offset="0.55"/>
+              <GradientStop Color="White" Offset="0.46"/>
+              <GradientStop Color="#D0FFFFFF" Offset="0.79"/>
+              <GradientStop Color="#A0FFFFFF" Offset="1"/>
             </LinearGradientBrush>
-          </Border.Background>
-        </Border>
+          </Grid.OpacityMask>
+          <Grid IsVisible="{Binding !Artwork}">
+            <v:StarBanner Source="{StaticResource Starlight}" Margin="-18">
+              <v:StarBanner.Effect><BlurEffect Radius="16"/></v:StarBanner.Effect>
+            </v:StarBanner>
+            <v:StarBanner Source="{StaticResource Starlight}" RenderOptions.BitmapInterpolationMode="MediumQuality">
+              <v:StarBanner.OpacityMask>
+                <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+                  <GradientStop Color="Transparent" Offset="0.12"/>
+                  <GradientStop Color="#31FFFFFF" Offset="0.32"/>
+                  <GradientStop Color="White" Offset="0.58"/>
+                </LinearGradientBrush>
+              </v:StarBanner.OpacityMask>
+            </v:StarBanner>
+            <Border Background="{DynamicResource Surface}" Opacity="0.10"/>
+          </Grid>
+          <Border>
+            <Border.Background>
+              <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+                <GradientStop Color="#9C071128" Offset="0"/>
+                <GradientStop Color="#6A0A1328" Offset="0.34"/>
+                <GradientStop Color="#00040C1D" Offset="0.65"/>
+              </LinearGradientBrush>
+            </Border.Background>
+          </Border>
+        </Grid>
         <StackPanel Margin="30,0" Spacing="22" VerticalAlignment="Center" HorizontalAlignment="Left">
           <StackPanel Orientation="Horizontal" Spacing="12">
             <Path Fill="White" Width="29" Height="29" VerticalAlignment="Center" Stretch="Uniform"
@@ -121,17 +143,17 @@
                 <v:Glyph Kind="Down" Classes="small"/>
               </StackPanel>
               <Button.Flyout>
-                <Flyout Placement="BottomEdgeAlignedLeft">
-                  <StackPanel Spacing="4">
+                <Flyout Placement="BottomEdgeAlignedLeft" HorizontalOffset="-9">
+                  <StackPanel Width="218" Spacing="4">
                     <Grid>
                       <ScrollViewer MaxHeight="230">
                         <ItemsControl ItemsSource="{Binding Choices}">
                           <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:ProfileChoice">
-                              <Button Classes="flat" Command="{Binding Select}" Click="HidePicker" HorizontalAlignment="Stretch"
+                              <Button Classes="flat menuChoice" Classes.current="{Binding Selected}" Command="{Binding Select}" Click="HidePicker" HorizontalAlignment="Stretch"
                                       HorizontalContentAlignment="Stretch" MinWidth="170">
                                 <Grid ColumnDefinitions="*,Auto">
-                                  <TextBlock Text="{Binding Name}"/>
+                                  <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                                   <v:Glyph Grid.Column="1" Kind="Check" IsVisible="{Binding Selected}" Foreground="{DynamicResource Accent}"/>
                                 </Grid>
                               </Button>
@@ -142,8 +164,10 @@
                       <v:ScrollEdges/>
                     </Grid>
                     <Border Classes="rule"/>
-                    <Button Classes="flat" Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:Section.Profiles}"
-                            Click="HidePicker" Content="Manage profiles"/>
+                    <Button Classes="flat menuChoice" Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:Section.Profiles}"
+                            Click="HidePicker">
+                      <StackPanel Orientation="Horizontal" Spacing="10"><v:Glyph Kind="Layers" Classes="small"/><TextBlock Text="Manage profiles" VerticalAlignment="Center"/></StackPanel>
+                    </Button>
                   </StackPanel>
                 </Flyout>
               </Button.Flyout>

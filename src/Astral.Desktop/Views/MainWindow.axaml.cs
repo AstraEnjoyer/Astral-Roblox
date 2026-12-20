@@ -85,7 +85,11 @@ public partial class MainWindow : Window
         _timer.Tick += (_, _) => { _timer.Stop(); model.Notice = null; };
         model.PropertyChanged += (_, args) =>
         {
-            if (args.PropertyName is nameof(model.Experience) or nameof(model.Page)) model.Browse.StopLiveRefresh();
+            if (args.PropertyName is nameof(model.Experience) or nameof(model.Page))
+            {
+                model.Browse.StopLiveRefresh();
+                ScheduleThumbnails();
+            }
             if (args.PropertyName == nameof(model.Experience))
             {
                 _lastScrollTick = _returnStart = 0;
@@ -157,6 +161,14 @@ public partial class MainWindow : Window
         Scroll.AddHandler(PointerWheelChangedEvent, Wheel, RoutingStrategies.Tunnel);
         Scroll.AddHandler(PointerPressedEvent, (_, _) => _lastScrollTick = _returnStart = 0, RoutingStrategies.Tunnel);
         Scroll.AddHandler(KeyDownEvent, (_, _) => _lastScrollTick = _returnStart = 0, RoutingStrategies.Tunnel);
+        _thumbnailTimer.Tick += (_, _) =>
+        {
+            _thumbnailTimer.Stop();
+            if (model.Experience is { } game) _ = model.Browse.SetThumbnailWindow([game.SourceCard]);
+            else if (!model.Home || WindowState == WindowState.Minimized) _ = model.Browse.SetThumbnailWindow([]);
+            else _ = model.Browse.SetThumbnailWindow(HomeView.ThumbnailWindow(Scroll));
+        };
+        model.Browse.VisibleGames.CollectionChanged += (_, _) => ScheduleThumbnails();
         model.Browse.Trimming += count =>
         {
             if (model.ViewingGame || model.Browse.Search.Active || !model.Home) return;
@@ -175,12 +187,14 @@ public partial class MainWindow : Window
         };
         Scroll.ScrollChanged += (_, _) =>
         {
+            ScheduleThumbnails();
             if (model.Settings && !model.ViewingGame && _returnStart == 0) TrackSection();
             ShowTop(model.Home && !model.ViewingGame && Scroll.Offset.Y > Math.Min(420, Scroll.Viewport.Height * .65));
             LoadNearEnd();
         };
         model.Browse.PropertyChanged += (_, args) =>
         {
+            if (args.PropertyName is nameof(DiscoveryViewModel.Recent) or nameof(DiscoveryViewModel.Displayed)) ScheduleThumbnails();
             if (args.PropertyName == nameof(DiscoveryViewModel.Loading) && !model.Browse.Loading)
                 Dispatcher.UIThread.Post(LoadNearEnd);
         };
@@ -189,6 +203,7 @@ public partial class MainWindow : Window
         {
             if (args.Property == WindowStateProperty)
             {
+                ScheduleThumbnails();
                 SizeIcon.Kind = WindowState == WindowState.Maximized ? "Restore" : "Square";
                 Shell.CornerRadius = WindowState is WindowState.Maximized or WindowState.FullScreen ? default : new CornerRadius(14);
             }
@@ -196,6 +211,7 @@ public partial class MainWindow : Window
         Opened += (_, _) =>
         {
             UpdateTray();
+            ScheduleThumbnails();
             model.Browse.RefreshCommand.Execute(null);
             if (model.CheckUpdates && model.Installed) model.CheckVersionCommand.Execute(null);
             _ = MonitorPlayer(_lifetime.Token);
@@ -207,6 +223,7 @@ public partial class MainWindow : Window
             _lastScrollTick = _returnStart = 0;
             StopCaret();
             _transition++;
+            _thumbnailTimer.Stop();
             _lifetime.Cancel();
             _tray?.Dispose();
             model.DisconnectDiscord();
@@ -218,6 +235,12 @@ public partial class MainWindow : Window
             model.Search.Games.Dispose();
             model.Browse.Dispose();
         };
+    }
+
+    private readonly DispatcherTimer _thumbnailTimer = new() { Interval = TimeSpan.FromMilliseconds(90) };
+    internal void ScheduleThumbnails()
+    {
+        if (!_thumbnailTimer.IsEnabled && !_lifetime.IsCancellationRequested) _thumbnailTimer.Start();
     }
 
     private bool LiveHome => IsVisible && WindowState != WindowState.Minimized && _model.Home &&
@@ -279,6 +302,10 @@ public partial class MainWindow : Window
             if (e.Key == Key.Escape) { _model.CancelLaunchCommand.Execute(null); e.Handled = true; }
             return;
         }
+        // Let the menu consume Escape before the surrounding page handles it.
+        if (e.Key == Key.Escape && this.GetVisualDescendants().Any(c =>
+            c is ComboBox { IsDropDownOpen: true } or AutoCompleteBox { IsDropDownOpen: true } or
+                Button { Flyout.IsOpen: true })) return;
         var search = _model.Search;
         if (_gameGestures[_model.GameShortcut].Matches(e))
         {
@@ -382,6 +409,10 @@ public partial class MainWindow : Window
         var palette = dark ? family.Dark : family.Light;
         Dictionary<string, IBrush> targets = new();
         targets["Surface"] = palette.Surface;
+        bool glass = _model.Artwork || _model.Backdrop > 0 || _model.ViewingGame;
+        targets["MenuButton"] = glass ? new SolidColorBrush(dark ? Colors.White : Colors.Black, .075) : palette.Sidebar;
+        targets["MenuSurface"] = glass && palette.Surface is ISolidColorBrush menu
+            ? new SolidColorBrush(menu.Color, .96) : palette.Surface;
         SceneTint.Opacity = dark ? .63 : .79;
         targets["Rail"] = _model.ViewingGame || _model.Artwork || (_model.Backdrop > 0 && OperatingSystem.IsWindows())
             ? new SolidColorBrush(Colors.Black, dark ? .23 : .065)

@@ -8,7 +8,8 @@ public static partial class PlayHistory
     [GeneratedRegex(@"Joining game '(?<server>[^']{1,64})' place (?<place>[0-9]{1,18})\b", RegexOptions.CultureInvariant)]
     private static partial Regex JoinMarker();
 
-    public static long[] Read(string directory) => Joins(directory).Select(join => join.Place).Distinct().Take(8).ToArray();
+    // Leave room for lobby and subplace joins that resolve to the same experience.
+    public static long[] Read(string directory) => Joins(directory).Select(join => join.Place).Distinct().Take(16).ToArray();
 
     public static (long Place, Guid Server) LastServer(string directory) => Joins(directory).FirstOrDefault();
 

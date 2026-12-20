@@ -80,6 +80,9 @@ public sealed partial class DiscoveryViewModel : ObservableObject, IDisposable
     private readonly CancellationTokenSource _lifetime = new();
     private readonly SemaphoreSlim _downloads = new(3);
     private long[] _placeIds = [];
+    private GameCard[] _history = [];
+    private HashSet<GameCard>? _wanted;
+    private readonly Dictionary<GameCard, CancellationTokenSource> _requests = [];
     private const int BatchSize = 8;
 
     private readonly GameFeed? _feed;
@@ -172,17 +175,35 @@ public sealed partial class DiscoveryViewModel : ObservableObject, IDisposable
 
     public void SetRecent(long[] ids)
     {
-        var places = ids.Where(id => id > 0).Distinct().Take(8).ToArray();
+        var places = ids.Where(id => id > 0).Distinct().Take(16).ToArray();
         if (places.SequenceEqual(_placeIds)) return;
         _placeIds = places;
         // Own separate cards so feed eviction and search cancellation cannot remove recent art.
-        var previous = Recent;
-        Recent = places.Select(id => previous.FirstOrDefault(c => c.Game.PlaceId == id) ??
+        var previous = _history;
+        _history = places.Select(id => previous.FirstOrDefault(c => c.Game.PlaceId == id) ??
             Card(Catalog.FirstOrDefault(c => c.Game.PlaceId == id)?.Game ??
                 new Game(id, 0, $"Place {id}", "Roblox", -1))).ToArray();
-        foreach (var old in previous.Except(Recent)) old.ReplaceThumbnail(null);
+        foreach (var old in previous.Except(_history)) Release(old);
+        PublishRecent();
         Rank();
         RefreshRecent();
+    }
+
+    private void PublishRecent()
+    {
+        // Joins arrive newest first. Preserve the newest playable place within each universe.
+        var universes = new HashSet<long>();
+        var roots = new HashSet<long>();
+        var next = _history.Where(card =>
+        {
+            long universe = card.Details?.UniverseId is > 0 ? card.Details.UniverseId : card.Game.UniverseId;
+            long root = card.Details?.RootPlaceId is > 0 ? card.Details.RootPlaceId : card.Game.PlaceId;
+            bool newRoot = roots.Add(root);
+            return (universe <= 0 || universes.Add(universe)) && newRoot;
+        }).Take(8).ToArray();
+        if (Recent.SequenceEqual(next)) return;
+        foreach (var removed in Recent.Except(next)) Release(removed);
+        Recent = next;
     }
 
     [RelayCommand]
@@ -195,7 +216,7 @@ public sealed partial class DiscoveryViewModel : ObservableObject, IDisposable
         RecentStatus = "";
         if (_service == null || !HasRecent || _lifetime.IsCancellationRequested) return;
         _recentRequest = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
-        RecentLoad = LoadRecent(Recent, _recentRequest.Token);
+        RecentLoad = LoadRecent(_history, _recentRequest.Token);
     }
 
     private async Task LoadRecent(GameCard[] cards, CancellationToken token)
@@ -213,7 +234,7 @@ public sealed partial class DiscoveryViewModel : ObservableObject, IDisposable
         }
         catch (Exception e) when (e is HttpRequestException or IOException or JsonException or OperationCanceledException or InvalidDataException) { }
         if (token.IsCancellationRequested) return;
-        RecentStatus = cards.Any(c => c.Details == null || !c.HasThumbnail)
+        RecentStatus = Recent.Any(c => c.Details == null || c.Details.Thumbnail == null)
             ? "Some game details are unavailable." : "";
     }
 
@@ -261,7 +282,7 @@ public sealed partial class DiscoveryViewModel : ObservableObject, IDisposable
                 Trimming?.Invoke(12);
                 for (var i = 0; i < 12; i++)
                 {
-                    VisibleGames[0].ReplaceThumbnail(null);
+                    Release(VisibleGames[0]);
                     VisibleGames.RemoveAt(0);
                 }
             }
@@ -340,36 +361,59 @@ public sealed partial class DiscoveryViewModel : ObservableObject, IDisposable
         var details = await _service!.FetchAsync(cards.Select(c => c.Game).DistinctBy(g => g.PlaceId).ToArray(), token);
         token.ThrowIfCancellationRequested();
 
-        var tasks = new List<Task>();
+        var byPlace = details.DistinctBy(x => x.PlaceId).ToDictionary(x => x.PlaceId);
         foreach (var card in cards)
-        {
-            var item = details.FirstOrDefault(x => x.PlaceId == card.Game.PlaceId);
-            if (item == null) continue;
-            card.Apply(item);
-            if (item.Thumbnail != null && item.Thumbnail != card.LoadedThumbnail)
-                tasks.Add(LoadThumbnail(card, item.Thumbnail, token));
-        }
+            if (byPlace.TryGetValue(card.Game.PlaceId, out var item)) card.Apply(item);
+        bool history = ReferenceEquals(cards, _history);
+        if (history || live) PublishRecent();
         if (!live)
         {
-            if (ReferenceEquals(cards, Recent)) Rank();
+            if (history) Rank();
             else if (cards.Length > 0 && VisibleGames.Contains(cards[0])) Rank(cards);
         }
-        await Task.WhenAll(tasks);
+        await Task.WhenAll((history ? Recent : cards).Where(c => !_history.Contains(c) || Recent.Contains(c))
+            .Select(card => EnsureThumbnail(card, token)));
         return details.Length > 0;
     }
 
-    private async Task LoadThumbnail(GameCard card, Uri url, CancellationToken token)
+    private void Release(GameCard card)
     {
-        await _downloads.WaitAsync(token);
+        if (_requests.Remove(card, out var pending)) pending.Cancel();
+        card.ReplaceThumbnail(null);
+    }
+
+    // Keep metadata and image URLs, but bound decoded images to the viewport plus a small buffer.
+    public Task SetThumbnailWindow(IEnumerable<GameCard> cards)
+    {
+        if (_lifetime.IsCancellationRequested) return Task.CompletedTask;
+        var next = cards.ToHashSet();
+        var previous = _wanted;
+        _wanted = next;
+        foreach (var card in (previous as IEnumerable<GameCard> ?? Catalog.Concat(Recent)).Except(next))
+            Release(card);
+        return Task.WhenAll(next.Where(card => previous?.Contains(card) != true)
+            .Select(card => EnsureThumbnail(card, _lifetime.Token)));
+    }
+
+    private async Task EnsureThumbnail(GameCard card, CancellationToken token)
+    {
+        if (_service == null || token.IsCancellationRequested || card.Details?.Thumbnail is not { } url ||
+            card.LoadedThumbnail == url || (_wanted != null && !_wanted.Contains(card)) || _requests.ContainsKey(card)) return;
+        using var request = CancellationTokenSource.CreateLinkedTokenSource(token);
+        _requests[card] = request;
+        token = request.Token;
+        bool acquired = false;
         try
         {
-            var bytes = await _service!.DownloadAsync(url, token);
+            await _downloads.WaitAsync(token);
+            acquired = true;
+            var bytes = await _service.DownloadAsync(url, token);
             var bitmap = await Task.Run(() =>
             {
                 using var stream = new MemoryStream(bytes);
                 return Bitmap.DecodeToWidth(stream, 384);
             }, token);
-            if (token.IsCancellationRequested) bitmap.Dispose();
+            if (token.IsCancellationRequested || card.Details?.Thumbnail != url) bitmap.Dispose();
             else card.ReplaceThumbnail(bitmap, url);
         }
         catch (Exception e) when (e is IOException or HttpRequestException or OperationCanceledException
@@ -377,7 +421,11 @@ public sealed partial class DiscoveryViewModel : ObservableObject, IDisposable
         {
             // Each card retains its bundled artwork if its own image cannot load.
         }
-        finally { _downloads.Release(); }
+        finally
+        {
+            if (acquired) _downloads.Release();
+            if (_requests.GetValueOrDefault(card) == request) _requests.Remove(card);
+        }
     }
 
     public void Dispose()

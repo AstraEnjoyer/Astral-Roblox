@@ -210,6 +210,7 @@ public sealed partial class MainViewModel : ObservableObject
             RebuildChoices();
             OnPropertyChanged(nameof(ActiveName));
             OnPropertyChanged(nameof(CustomFlags));
+            OnPropertyChanged(nameof(MaxQualityMode));
             OnPropertyChanged(nameof(ActiveRenderer));
             OnPropertyChanged(nameof(ActiveTexture));
             OnPropertyChanged(nameof(ActiveAntialiasing));

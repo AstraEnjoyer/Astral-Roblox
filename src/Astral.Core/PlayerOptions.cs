@@ -158,16 +158,17 @@ public sealed class GlobalSettings(string dataDirectory)
         return result;
     }
 
-    public void Apply(string roblox, Dictionary<string, string> input) => Process(roblox, input, false);
+    public void Apply(string roblox, Dictionary<string, string> input, bool? maxQuality = null) => Process(roblox, input, false, maxQuality);
 
-    internal void Validate(string roblox, Dictionary<string, string> input) => Process(roblox, input, true);
+    internal void Validate(string roblox, Dictionary<string, string> input, bool? maxQuality = null) => Process(roblox, input, true, maxQuality);
 
-    private void Process(string roblox, Dictionary<string, string> input, bool validateOnly)
+    private void Process(string roblox, Dictionary<string, string> input, bool validateOnly, bool? maxQuality)
     {
         var journal = Path.Combine(dataDirectory, "overrides", "global.json");
         var values = PlayerOptions.Validate(PlayerOptions.Globals, input);
-        if (values.Count == 0 && !File.Exists(journal)) return;
         var target = Path.Combine(roblox, Filename);
+        // Some builds omit the field or have not yet created their XML on first launch.
+        if (values.Count == 0 && !File.Exists(journal) && (maxQuality == null || !File.Exists(target))) return;
         if (!File.Exists(target)) throw new InvalidDataException("Run Roblox once to create its global settings file.");
         var source = File.ReadAllText(target);
         var document = Parse(source);
@@ -181,8 +182,10 @@ public sealed class GlobalSettings(string dataDirectory)
         {
             var requested = values.GetValueOrDefault(spec.Name);
             var old = prior.GetValueOrDefault(spec.Name);
-            if (requested == null && old == null) continue;
+            bool profileQuality = spec.Name == "MaxQualityEnabled" && maxQuality.HasValue;
+            if (requested == null && old == null && !profileQuality) continue;
             var field = Field(document, spec);
+            if (profileQuality && field is { HasElements: false }) requested = maxQuality.ToString();
             if (field == null || field.HasElements)
             {
                 if (requested == null) continue;
