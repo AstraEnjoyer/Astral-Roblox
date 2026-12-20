@@ -25,6 +25,66 @@ public static class TestApp
 
 public class WindowTests : Fixture
 {
+    [AvaloniaFact]
+    public void StatisticsUsesMainRailAndActivityUsesAdvancedRail()
+    {
+        var prefs = Store.Load();
+        var today = DateOnly.FromDateTime(DateTime.Now);
+        var days = Enumerable.Range(0, 360).Where(i => i % 3 != 1)
+            .ToDictionary(i => today.AddDays(-i), i => 480L + (i * 2657 + 3400) % 9600);
+        Store.Save(prefs with { Tools = prefs.Tools with { DailySeconds = days, Seconds = days.Values.Sum(), TrackTime = true } });
+        var model = new MainViewModel(Store, PlayerService) { ReducedMotion = true };
+        var window = new MainWindow(model);
+        window.Show();
+        try
+        {
+            ClickControl(window, "Statistics");
+            Assert.False(model.IsAdvanced);
+            Assert.Equal(7, model.WeekDays.Length);
+            var status = window.GetVisualDescendants().OfType<Button>().Single(b => b.Classes.Contains("status"));
+            window.MouseMove(status.TranslatePoint(new Point(10, 10), window)!.Value);
+            Dispatcher.UIThread.RunJobs();
+            var pill = status.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "HoverLayer");
+            Assert.Equal(1, pill.Opacity);
+            Assert.True(pill.CornerRadius.TopLeft >= pill.Bounds.Height / 2);
+            Capture(window, "statistics");
+            var calendar = window.GetVisualDescendants().OfType<PlayCalendar>().Single();
+            ClickAt(window, calendar);
+            Assert.True(model.CanAdvanceWeek);
+            Assert.NotNull(ToolTip.GetTip(calendar));
+            Click(window, "This week");
+            Assert.False(model.CanAdvanceWeek);
+            ClickControl(window, "Previous week");
+            Assert.True(model.CanAdvanceWeek);
+            window.Width = 720;
+            model.ThemeIndex = 1;
+            Capture(window, "compact-statistics");
+            ClickControl(window, "Next week");
+            Assert.False(model.CanAdvanceWeek);
+            window.Width = 1180;
+            ClickControl(window, "Advanced");
+            ClickControl(window, "Activity");
+            Assert.True(model.Activity && model.IsAdvanced);
+            ClickControl(window, "Back to main menu");
+            Assert.Equal(Section.Statistics, model.Page);
+            var scroll = window.FindControl<ScrollViewer>("Scroll")!;
+            scroll.ScrollToEnd();
+            window.UpdateLayout();
+            var reset = window.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "ResetPlaytime");
+            ClickAt(window, reset);
+            var dialog = Assert.IsType<Flyout>(reset.Flyout);
+            Assert.True(dialog.IsOpen);
+            Assert.NotEmpty(Store.Load().Tools.DailySeconds);
+            var content = Assert.IsAssignableFrom<Control>(dialog.Content);
+            var popup = TopLevel.GetTopLevel(content)!;
+            popup.UpdateLayout();
+            ClickAt(popup, content.GetVisualDescendants().OfType<Button>().Single());
+            Assert.False(dialog.IsOpen);
+            Assert.Empty(Store.Load().Tools.DailySeconds);
+        }
+        finally { window.Close(); }
+    }
+
     private sealed class PreviewResponses(byte[] image) : HttpMessageHandler
     {
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
@@ -824,12 +884,15 @@ public class WindowTests : Fixture
             Click(window, "Edit graphics");
             Assert.True(model.GraphicsPage);
             Capture(window, "graphics");
-            Click(window, "Activity");
+            Click(window, "Statistics");
+            Click(window, "Advanced");
+            ClickControl(window, "Activity");
             Capture(window, "activity");
+            ClickControl(window, "Back to main menu");
             Click(window, "Settings");
             Capture(window, "settings");
             ClickControl(window, "Back to main menu");
-            Assert.True(model.Activity);
+            Assert.Equal(Section.Statistics, model.Page);
             Click(window, "Home");
             model.ThemeIndex = 1;
             Assert.True(model.Dark);

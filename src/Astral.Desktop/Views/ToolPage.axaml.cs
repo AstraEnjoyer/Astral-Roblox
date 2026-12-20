@@ -34,6 +34,12 @@ public partial class ToolPage : UserControl
         if (IsVisible) Host.Content = ((IDataTemplate)value!).Build(DataContext);
     }
 
+    private void ConfirmReset(object? sender, RoutedEventArgs e)
+    {
+        Model.ResetTimeCommand.Execute(null);
+        this.GetVisualDescendants().OfType<Button>().FirstOrDefault(b => b.Name == "ResetPlaytime")?.Flyout?.Hide();
+    }
+
     private void ClearPreview()
     {
         if (_pointer != null && DataContext is MainViewModel model) model.PropertyChanged -= OnEdited;

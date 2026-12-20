@@ -163,7 +163,7 @@ public sealed class PreferenceStore(string directory)
     public static void Export(string path, Preferences preferences) =>
         JsonFile.Write(path, preferences with
         {
-            History = [], Interests = [], Tools = preferences.Tools with { Packs = [], Seconds = 0, UseWallpaper = false }
+            History = [], Interests = [], Tools = preferences.Tools with { Packs = [], Seconds = 0, DailySeconds = [], UseWallpaper = false }
         });
 
     public static Preferences Import(string path, Preferences current)
@@ -180,7 +180,8 @@ public sealed class PreferenceStore(string directory)
             History = current.History, Interests = current.Interests,
             Tools = backup.Tools with
             {
-                Seconds = current.Tools.Seconds, Packs = current.Tools.Packs, UseWallpaper = current.Tools.UseWallpaper,
+                Seconds = current.Tools.Seconds, DailySeconds = current.Tools.DailySeconds,
+                Packs = current.Tools.Packs, UseWallpaper = current.Tools.UseWallpaper,
                 PlayerBuild = current.Tools.PlayerBuild, StudioBuild = current.Tools.StudioBuild
             }
         };

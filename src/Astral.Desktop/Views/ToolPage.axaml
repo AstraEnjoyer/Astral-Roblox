@@ -25,6 +25,96 @@
     <Style Selector="Button.primary"><Setter Property="MinHeight" Value="36"/></Style>
   </UserControl.Styles>
   <UserControl.Resources>
+    <DataTemplate x:Key="Statistics" x:DataType="vm:MainViewModel">
+      <StackPanel Spacing="16">
+        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
+          <Border Classes="group block">
+            <StackPanel Spacing="6"><TextBlock Classes="sub" Text="Today"/><TextBlock FontSize="19" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" Text="{Binding TodayTime}"/></StackPanel>
+          </Border>
+          <Border Grid.Column="1" Classes="group block">
+            <StackPanel Spacing="6"><TextBlock Classes="sub" Text="Current session"/><TextBlock FontSize="19" FontWeight="SemiBold" Text="{Binding SessionTime}"/></StackPanel>
+          </Border>
+          <Border Grid.Column="2" Classes="group block">
+            <StackPanel Spacing="6"><TextBlock Classes="sub" Text="Total recorded"/><TextBlock FontSize="19" FontWeight="SemiBold" Text="{Binding TotalTime}"/></StackPanel>
+          </Border>
+        </Grid>
+        <Border Classes="group block">
+          <StackPanel Spacing="16">
+            <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="6">
+              <StackPanel Spacing="4">
+                <TextBlock Classes="title" Text="Daily playtime"/>
+                <TextBlock Classes="sub" Text="{Binding WeekRange}"/>
+              </StackPanel>
+              <Button Grid.Column="1" Classes="link" Content="This week" IsVisible="{Binding CanAdvanceWeek}" Command="{Binding CurrentWeekCommand}"/>
+              <Button Grid.Column="2" Classes="icon" AutomationProperties.Name="Previous week" ToolTip.Tip="Previous week" Command="{Binding PreviousWeekCommand}"><v:Glyph Kind="Chevron" RenderTransform="rotate(180deg)"/></Button>
+              <Button Grid.Column="3" Classes="icon" AutomationProperties.Name="Next week" ToolTip.Tip="Next week" IsEnabled="{Binding CanAdvanceWeek}" Command="{Binding NextWeekCommand}"><v:Glyph Kind="Chevron"/></Button>
+            </Grid>
+            <ItemsControl ItemsSource="{Binding WeekDays}">
+              <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="7"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:PlayDay">
+                  <StackPanel Spacing="8" Background="Transparent" ToolTip.Tip="{Binding Detail}" AutomationProperties.Name="{Binding Detail}">
+                    <TextBlock Classes="caption" HorizontalAlignment="Center" Text="{Binding Value}"/>
+                    <Grid Height="96" MaxWidth="48" Margin="5,0">
+                      <Border Background="{DynamicResource Hover}" CornerRadius="6"/>
+                      <Border Background="{DynamicResource SolidAccent}" VerticalAlignment="Bottom" CornerRadius="6" Height="{Binding BarHeight}"/>
+                    </Grid>
+                    <Grid HorizontalAlignment="Center">
+                      <TextBlock Classes="caption" Text="{Binding Label}" IsVisible="{Binding !Today}"/>
+                      <TextBlock Text="{Binding Label}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" IsVisible="{Binding Today}"/>
+                    </Grid>
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Classes="sub" Text="Week total"/>
+              <TextBlock Grid.Column="1" Text="{Binding WeekTotal}" FontWeight="SemiBold"/>
+            </Grid>
+          </StackPanel>
+        </Border>
+        <Border Classes="group block">
+          <StackPanel Spacing="14">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Classes="title" Text="Play calendar"/>
+              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                <TextBlock Classes="caption" Text="Less" Margin="0,0,4,0"/>
+                <Border Width="12" Height="12" CornerRadius="3" Background="{DynamicResource Hover}"/>
+                <Border Width="12" Height="12" CornerRadius="3" Background="{DynamicResource SolidAccent}" Opacity="0.3"/>
+                <Border Width="12" Height="12" CornerRadius="3" Background="{DynamicResource SolidAccent}" Opacity="0.52"/>
+                <Border Width="12" Height="12" CornerRadius="3" Background="{DynamicResource SolidAccent}" Opacity="0.76"/>
+                <Border Width="12" Height="12" CornerRadius="3" Background="{DynamicResource SolidAccent}"/>
+                <TextBlock Classes="caption" Text="More" Margin="4,0,0,0"/>
+              </StackPanel>
+            </Grid>
+            <v:PlayCalendar SelectWeek="{Binding SelectWeekCommand}" Cursor="Hand" Days="{Binding Calendar}" Today="{Binding CalendarEnd}" Height="134"
+                            Accent="{DynamicResource SolidAccent}" Labels="{DynamicResource Secondary}" Empty="{DynamicResource Line}"/>
+          </StackPanel>
+        </Border>
+        <Border Classes="group block">
+          <StackPanel Spacing="12">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+              <StackPanel Spacing="4">
+                <TextBlock Text="Track playtime" FontWeight="SemiBold"/>
+                <TextBlock Classes="sub" Text="Record time locally while Roblox Player and Astral are open."/>
+              </StackPanel>
+              <ToggleSwitch Grid.Column="1" AutomationProperties.Name="Track playtime" IsChecked="{Binding TrackTime, Mode=TwoWay}"/>
+            </Grid>
+            <Border Classes="rule"/>
+            <Button Name="ResetPlaytime" Content="Reset playtime" HorizontalAlignment="Left">
+              <Button.Flyout>
+                <Flyout Placement="Top">
+                  <StackPanel Spacing="12">
+                    <TextBlock Text="Clear the total and all recorded days?"/>
+                    <Button Content="Clear playtime" Click="ConfirmReset"/>
+                  </StackPanel>
+                </Flyout>
+              </Button.Flyout>
+            </Button>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </DataTemplate>
     <DataTemplate x:Key="Editor" x:DataType="vm:MainViewModel">
       <StackPanel Spacing="14">
         <Grid ColumnDefinitions="*,Auto">
@@ -158,21 +248,9 @@
     </DataTemplate>
     <DataTemplate x:Key="Integrations" x:DataType="vm:MainViewModel">
       <StackPanel Spacing="16">
-        <TextBlock Classes="title" Text="Playtime"/>
-        <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
-          <Border Classes="group block">
-            <StackPanel Spacing="6"><TextBlock Classes="sub" Text="Current session"/><TextBlock FontSize="24" FontWeight="SemiBold" Text="{Binding SessionTime}"/></StackPanel>
-          </Border>
-          <Border Grid.Column="1" Classes="group block">
-            <StackPanel Spacing="6"><TextBlock Classes="sub" Text="Total recorded"/><TextBlock FontSize="24" FontWeight="SemiBold" Text="{Binding TotalTime}"/></StackPanel>
-          </Border>
-        </Grid>
+        <TextBlock Classes="title" Text="Roblox Player"/>
         <Border Classes="group" Padding="20,4">
           <StackPanel>
-            <Grid Classes="item" ColumnDefinitions="*,Auto">
-              <TextBlock Text="Count Player time while Astral is open"/>
-              <ToggleSwitch Grid.Column="1" AutomationProperties.Name="Count Player time while Astral is open" IsChecked="{Binding TrackTime, Mode=TwoWay}"/>
-            </Grid>
             <Grid Classes="item" ColumnDefinitions="*,Auto">
               <TextBlock Text="Read recent places from local Roblox logs"/>
               <ToggleSwitch Grid.Column="1" AutomationProperties.Name="Read recent places from local Roblox logs" IsChecked="{Binding ShowRecent, Mode=TwoWay}"/>
@@ -190,7 +268,6 @@
         <TextBlock Classes="sub" Text="Recent game names and thumbnails use place IDs sent to Roblox. Logs stay on this device. Play on an experience page always requests the installed app."/>
         <WrapPanel>
           <Button Content="Reopen last game" Command="{Binding RejoinCommand}"/>
-          <Button Content="Reset playtime" Command="{Binding ResetTimeCommand}"/>
           <Button Content="Clear history" Command="{Binding ClearHistoryCommand}" IsEnabled="{Binding CanClearHistory}"/>
         </WrapPanel>
         <StackPanel Spacing="12" IsVisible="{Binding Supported}">

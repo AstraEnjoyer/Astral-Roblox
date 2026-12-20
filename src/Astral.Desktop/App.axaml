@@ -168,22 +168,22 @@
     </Style>
     <!-- Keep the hover colour constant. Interpolating Transparent (white RGB)
          toward a dark brush produces a bright intermediate frame. -->
-    <Style Selector="Button.nav">
+    <Style Selector="Button.nav, Button.status">
       <Setter Property="Template">
         <ControlTemplate>
           <Grid Background="Transparent">
-            <Border Name="HoverLayer" Background="{DynamicResource Hover}" CornerRadius="22" Height="40"/>
+            <Border Name="HoverLayer" Background="{DynamicResource Hover}" CornerRadius="22" MaxHeight="40"/>
             <ContentPresenter Content="{TemplateBinding Content}" Padding="{TemplateBinding Padding}"
                               HorizontalContentAlignment="Stretch" VerticalContentAlignment="Center"/>
           </Grid>
         </ControlTemplate>
       </Setter>
     </Style>
-    <Style Selector="Button.icon /template/ Ellipse#HoverLayer, Button.nav /template/ Border#HoverLayer"><Setter Property="Opacity" Value="0"/></Style>
-    <Style Selector="Window.motion Button.icon /template/ Ellipse#HoverLayer, Window.motion Button.nav /template/ Border#HoverLayer">
-      <Setter Property="Transitions"><Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.12"/></Transitions></Setter>
+    <Style Selector="Button.icon /template/ Ellipse#HoverLayer, Button.nav /template/ Border#HoverLayer, Button.status /template/ Border#HoverLayer"><Setter Property="Opacity" Value="0"/></Style>
+    <Style Selector="Window.motion Button.icon /template/ Ellipse#HoverLayer, Window.motion Button.nav /template/ Border#HoverLayer, Window.motion Button.status /template/ Border#HoverLayer">
+      <Setter Property="Transitions"><Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.12" Easing="CubicEaseOut"/></Transitions></Setter>
     </Style>
-    <Style Selector="Button.icon:pointerover /template/ Ellipse#HoverLayer, Button.nav:pointerover /template/ Border#HoverLayer"><Setter Property="Opacity" Value="1"/></Style>
+    <Style Selector="Button.icon:pointerover /template/ Ellipse#HoverLayer, Button.nav:pointerover /template/ Border#HoverLayer, Button.status:pointerover /template/ Border#HoverLayer"><Setter Property="Opacity" Value="1"/></Style>
     <Style Selector="Button.nav.current /template/ Border#HoverLayer"><Setter Property="Opacity" Value="0"/></Style>
     <Style Selector="Button.nav TextBlock"><Setter Property="VerticalAlignment" Value="Center"/></Style>
     <Style Selector="Button.link">

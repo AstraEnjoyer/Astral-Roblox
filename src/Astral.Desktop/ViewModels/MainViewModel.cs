@@ -12,8 +12,9 @@ public sealed partial class MainViewModel : ObservableObject
     private Player? _player;
     private string? _updateStatus;
 
-    public MainViewModel(PreferenceStore store, IBootstrapper bootstrapper, IDiscovery? discovery = null)
+    public MainViewModel(PreferenceStore store, IBootstrapper bootstrapper, IDiscovery? discovery = null, TimeProvider? clock = null)
     {
+        _clock = clock ?? TimeProvider.System;
         _store = store;
         _bootstrapper = bootstrapper;
         try { _preferences = store.Load(); }

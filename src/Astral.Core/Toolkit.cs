@@ -26,6 +26,7 @@ public sealed record Toolkit
     public bool ShowRecent { get; init; } = true;
     public bool Personalize { get; init; } = true;
     public bool DirectPlay { get; init; }
+    public Dictionary<DateOnly, long> DailySeconds { get; init; } = [];
     public long Seconds { get; init; }
     public string Font { get; init; } = "";
     public string WindowTitle { get; init; } = "Astral";
@@ -36,7 +37,8 @@ public sealed record Toolkit
     public static bool Identifier(string? value) => value is { Length: > 0 and <= 80 }
         && value.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_');
 
-    public bool Valid() => Globals != null && PlayerOptions.Valid(PlayerOptions.Globals, Globals)
+    public bool Valid() => DailySeconds != null && DailySeconds.Values.All(seconds => seconds >= 0 && seconds <= Seconds)
+        && Globals != null && PlayerOptions.Valid(PlayerOptions.Globals, Globals)
         && Packs is { Length: <= 100 } && Packs.All(p => p is { Name.Length: > 0 and <= 100 } && Enum.IsDefined(p.Target))
         && Packs.DistinctBy(p => p.Id).Count() == Packs.Length
         && Shortcuts != null && Shortcuts.All(s => s is { Place: > 0, Name.Length: > 0 and <= 120 })
