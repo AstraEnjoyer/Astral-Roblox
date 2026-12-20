@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
@@ -227,16 +226,10 @@ public partial class MainWindow
         }, DispatcherPriority.Loaded);
     }
 
-    private enum Caption : uint { Minimize = 0xF020, Maximize = 0xF030, Close = 0xF060, Restore = 0xF120 }
-
-    [DllImport("user32.dll", EntryPoint = "PostMessageW")]
-    private static extern bool PostMessage(nint hwnd, uint message, nuint wParam, nint lParam);
+    private enum Caption { Minimize, Maximize, Close, Restore }
 
     private void SystemCommand(Caption command)
     {
-        const uint WmSysCommand = 0x112;
-        if (OperatingSystem.IsWindows() && TryGetPlatformHandle() is { HandleDescriptor: "HWND" } handle
-            && PostMessage(handle.Handle, WmSysCommand, (uint)command, 0)) return;
         if (command == Caption.Close) Close();
         else WindowState = command switch
         {
