@@ -1,9 +1,0 @@
-<Solution>
-  <Folder Name="/src/">
-    <Project Path="src/Astral.Core/Astral.Core.csproj" />
-    <Project Path="src/Astral.Desktop/Astral.Desktop.csproj" />
-  </Folder>
-  <Folder Name="/tests/">
-    <Project Path="tests/Astral.Tests/Astral.Tests.csproj" />
-  </Folder>
-</Solution>

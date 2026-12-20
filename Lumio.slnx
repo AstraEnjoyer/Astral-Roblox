@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Lumio.Core/Lumio.Core.csproj" />
+    <Project Path="src/Lumio.Desktop/Lumio.Desktop.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Lumio.Tests/Lumio.Tests.csproj" />
+  </Folder>
+</Solution>

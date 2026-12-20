@@ -1,0 +1,35 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:v="using:Lumio.Desktop.Views" xmlns:vm="using:Lumio.Desktop.ViewModels"
+             x:Class="Lumio.Desktop.Views.ServerTile" x:DataType="vm:ServerRow">
+  <Border Classes="group roomy" Margin="5">
+    <StackPanel Spacing="10">
+      <TextBlock Text="{Binding Population}" FontWeight="SemiBold" FontSize="16"/>
+      <TextBlock Classes="sub" Text="{Binding Performance}" Margin="0,-7,0,0"/>
+      <StackPanel Height="36" Spacing="5" IsVisible="{Binding !HasPortraits}"
+                  ToolTip.Tip="Roblox did not provide player previews for this server.">
+        <ProgressBar Value="{Binding Server.Playing}" Maximum="{Binding Server.MaxPlayers}" Height="4"
+                     Foreground="{DynamicResource Accent}" Background="{DynamicResource Active}"/>
+        <TextBlock Classes="sub" Text="{Binding Spots}"/>
+      </StackPanel>
+      <StackPanel Orientation="Horizontal" Height="36" Spacing="8" IsVisible="{Binding HasPortraits}">
+        <ItemsControl ItemsSource="{Binding Tokens}" VerticalAlignment="Center">
+        <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="-5"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="x:String">
+            <Border Background="{DynamicResource Active}" CornerRadius="17" Width="34" Height="34" ClipToBounds="True">
+              <Grid>
+                <v:Skeleton IsVisible="{Binding #Portrait.Source, Converter={x:Static ObjectConverters.IsNull}}"/>
+                <v:PreviewImage Name="Portrait" PlayerToken="{Binding}" Stretch="UniformToFill"/>
+              </Grid>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBlock Classes="sub" Text="{Binding Remaining}" VerticalAlignment="Center"/>
+      </StackPanel>
+      <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" CornerRadius="{x:Static v:SurfaceGeometry.ControlRadius}" Height="36"
+              Background="{DynamicResource Active}" Foreground="{DynamicResource Accent}"
+              Command="{Binding Join}" IsEnabled="{Binding Available}" Content="{Binding Action}"/>
+    </StackPanel>
+  </Border>
+</UserControl>
