@@ -44,7 +44,7 @@ public sealed partial class GameSearch(DiscoveryViewModel feed, IDiscovery? serv
         _owned.Clear();
         var place = OnlineTools.TryPlace(text, out var id);
         var local = feed.Recent.Concat(feed.Catalog)
-            .Concat(shortcuts().Select(s => feed.Card(new Game(s.Place, 0, s.Name, "Pinned", -1))))
+            .Concat(shortcuts().Select(s => feed.Card(new Game(s.Place, 0, s.Name, "Pinned"))))
             .DistinctBy(c => c.Game.PlaceId);
         var terms = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         var localLimit = Active ? 24 : thumbnails ? 0 : 8;
@@ -55,7 +55,7 @@ public sealed partial class GameSearch(DiscoveryViewModel feed, IDiscovery? serv
         if (!Active) return;
         if (place)
         {
-            if (Cards.Length == 0) Cards = [feed.Card(new Game(id, 0, $"Place {id}", "Roblox", -1))];
+            if (Cards.Length == 0) Cards = [feed.Card(new Game(id, 0, $"Place {id}", "Roblox"))];
             return;
         }
         if (text.Contains("://") || text.Contains("privateServerLinkCode", StringComparison.OrdinalIgnoreCase))

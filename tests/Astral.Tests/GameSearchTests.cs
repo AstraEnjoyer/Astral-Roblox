@@ -14,10 +14,10 @@ public class GameSearchTests
             Calls.Add((topic, cursor));
             if (topic == "slow") return Slow.Task;
             if (topic == "offline") throw new HttpRequestException();
-            Game first = new(123, 456, "Pizza Galaxy", topic, -1);
+            Game first = new(123, 456, "Pizza Galaxy", topic);
             return Task.FromResult(new GamePage(cursor == null
                 ? [Game.Catalog.Last(), first, first]
-                : [first, new(124, 457, "Pizza Express", topic, -1)], "page2"));
+                : [first, new(124, 457, "Pizza Express", topic)], "page2"));
         }
 
         public Task<GameDetails[]> FetchAsync(Game[] games, CancellationToken token) =>

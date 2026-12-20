@@ -200,14 +200,15 @@ public class WindowTests : Fixture
         using var browse = model.Browse;
         browse.SetRecent([Game.Catalog[0].PlaceId]);
         await browse.RecentLoad;
+        await browse.MoreCommand.ExecuteAsync(null);
         var before = browse.VisibleGames.ToArray();
         var recent = browse.Recent.Single();
         Assert.True(await browse.RefreshVisibleAsync(before.Take(2)));
         Assert.Equal(before, browse.VisibleGames);
         Assert.Same(recent, browse.Recent.Single());
-        Assert.Equal(2, recent.Details?.Playing);
-        Assert.Equal(2, before[1].Details?.Playing);
-        Assert.Null(before[2].Details);
+        Assert.Equal(3, recent.Details?.Playing);
+        Assert.Equal(3, before[1].Details?.Playing);
+        Assert.Equal(2, before[2].Details?.Playing);
     }
 
     private sealed class LiveGames : IDiscovery
@@ -218,7 +219,7 @@ public class WindowTests : Fixture
             _round++;
             return Task.FromResult(games.Select(g => new GameDetails(g.PlaceId, g.Name, _round, null)).ToArray());
         }
-        public Task<GamePage> SearchAsync(string topic, string? cursor, CancellationToken token) => throw new NotSupportedException();
+        public Task<GamePage> SearchAsync(string topic, string? cursor, CancellationToken token) => Task.FromResult(new GamePage(Game.Catalog, null));
         public Task<byte[]> DownloadAsync(Uri uri, CancellationToken token) => throw new NotSupportedException();
     }
 
@@ -571,7 +572,7 @@ public class WindowTests : Fixture
     [AvaloniaFact]
     public void HomeWheelMovesImmediatelyAndStopsWhenLeavingHome()
     {
-        var model = new MainViewModel(Store, PlayerService);
+        var model = new MainViewModel(Store, PlayerService, new LiveGames());
         var window = new MainWindow(model);
         window.Show();
         try
@@ -682,16 +683,17 @@ public class WindowTests : Fixture
     }
 
     [AvaloniaFact]
-    public void GameCoverSwitchesBetweenLiveAndOfflineArt()
+    public void GameCoverOnlyShowsLiveArt()
     {
         var card = new GameCard(Game.Catalog[0], _ => { });
-        var offline = Assert.IsType<CroppedBitmap>(card.Cover);
+        Assert.Null(card.Cover);
+        Assert.True(card.ShowPlaceholder);
         var live = new RenderTargetBitmap(new PixelSize(10, 10));
         card.ReplaceThumbnail(live);
         Assert.Same(live, card.Cover);
         card.ReplaceThumbnail(null);
-        Assert.Same(offline, card.Cover);
-        var remote = new GameCard(new Game(123, 321, "Test", "Adventure", -1), _ => { });
+        Assert.Null(card.Cover);
+        var remote = new GameCard(new Game(123, 321, "Test", "Adventure"), _ => { });
         Assert.True(remote.ShowPlaceholder);
         remote.ReplaceThumbnail(new RenderTargetBitmap(new PixelSize(10, 10)));
         Assert.False(remote.ShowPlaceholder);
@@ -922,7 +924,7 @@ public class WindowTests : Fixture
         PlayerService.SupportsPlayer = true;
         PlayerService.Installation = new Player("version-ready");
         PlayerService.Recents = [2753915549, 123456];
-        var model = new MainViewModel(Store, PlayerService) { ReducedMotion = true };
+        var model = new MainViewModel(Store, PlayerService, new LiveGames()) { ReducedMotion = true };
         await model.PollAsync(true, default);
         var window = new MainWindow(model);
         window.Show();
@@ -1141,7 +1143,7 @@ public class WindowTests : Fixture
     [InlineData(false)]
     public async Task FeedReturnAnimatesAndHonoursReducedMotion(bool reduced)
     {
-        var model = new MainViewModel(Store, PlayerService) { ReducedMotion = reduced };
+        var model = new MainViewModel(Store, PlayerService, new LiveGames()) { ReducedMotion = reduced };
         var window = new MainWindow(model) { Height = 610 };
         window.Show();
         try

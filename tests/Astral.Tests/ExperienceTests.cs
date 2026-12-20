@@ -72,7 +72,8 @@ public sealed class ExperienceTests : Fixture
         await browse.RecentLoad;
         var recent = Assert.Single(browse.Recent);
         Assert.True(recent.HasThumbnail);
-        var feed = browse.VisibleGames.First();
+        var feed = new GameCard(Game.Catalog[0], _ => { });
+        browse.VisibleGames.Add(feed);
         feed.Apply(recent.Details!);
         await browse.SetThumbnailWindow([feed]);
         Assert.False(recent.HasThumbnail);
@@ -93,6 +94,7 @@ public sealed class ExperienceTests : Fixture
             _ => """{"data":[]}"""
         }));
         using var browse = new DiscoveryViewModel(new Discovery(http), _ => { });
+        foreach (var game in Game.Catalog) browse.VisibleGames.Add(new GameCard(game, _ => { }));
         browse.SetRecent([123]);
         await browse.RecentLoad;
         Assert.Equal("For you", browse.Heading);
@@ -101,7 +103,7 @@ public sealed class ExperienceTests : Fixture
         Assert.Equal("Driving Empire", browse.VisibleGames[2].Name);
         browse.Personalize = false;
         Assert.Equal("Discover", browse.Heading);
-        Assert.Equal(Game.Catalog[0], browse.VisibleGames[0].Game);
+        Assert.Equal(Game.Catalog.Length, browse.VisibleGames.Count);
     }
 
     [Fact]
@@ -152,7 +154,7 @@ public sealed class ExperienceTests : Fixture
     [AvaloniaFact]
     public async Task RecentSubplaceGetsPublicNameAndCoverAndKeepsOriginalJoinTarget()
     {
-        using var asset = AssetLoader.Open(new Uri("avares://Astral/Assets/Discovery.png"));
+        using var asset = AssetLoader.Open(new Uri("avares://Astral/Assets/Planet.png"));
         using var image = new MemoryStream();
         asset.CopyTo(image);
         var instance = Guid.NewGuid();

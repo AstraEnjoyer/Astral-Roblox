@@ -27,7 +27,7 @@ public sealed partial class Discovery
             .Where(group => group?.ContentGroupType is "Game" or "Games")
             .SelectMany(group => group.Contents ?? [])
             .Where(hit => hit is { RootPlaceId: > 0, UniverseId: > 0 } && !string.IsNullOrWhiteSpace(hit.Name))
-            .Select(hit => new Game(hit.RootPlaceId!.Value, hit.UniverseId!.Value, hit.Name!, topic, -1))
+            .Select(hit => new Game(hit.RootPlaceId!.Value, hit.UniverseId!.Value, hit.Name!, topic))
             .DistinctBy(game => game.UniverseId).ToArray();
         return new(games, string.IsNullOrWhiteSpace(page.NextPageToken) ? null : page.NextPageToken);
     }
@@ -48,7 +48,7 @@ public sealed class GameFeed(IDiscovery service)
             "Shooter", "RPG", "Party & Casual", "Roleplay & Avatar Sim", "Social", "Platformer",
             "Survival", "Sports & Racing", "Puzzle", "Fighting", "Tower Defense", "Sandbox", "Music & Rhythm"])
         .Distinct().OrderBy(_ => Random.Shared.Next()).Select(n => new Topic(n)));
-    private readonly HashSet<long> _seen = new(Game.Catalog.Select(g => g.UniverseId));
+    private readonly HashSet<long> _seen = [];
     private readonly List<Game> _pool = [];
 
     public bool HasMore => _topics.Count != 0 || _pool.Count != 0;

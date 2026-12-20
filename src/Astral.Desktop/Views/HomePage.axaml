@@ -209,8 +209,6 @@
         </Grid>
       </Border>
       <StackPanel Orientation="Horizontal" Spacing="7" Grid.Column="2" IsVisible="{Binding !Browse.Search.Active}" VerticalAlignment="Center">
-        <TextBlock Classes="sub" VerticalAlignment="Center" FontSize="12" IsVisible="{Binding Browse.Offline}" Text="Offline picks"
-                   ToolTip.Tip="Live data is unavailable. Showing the built-in collection."/>
         <TextBlock Classes="sub" VerticalAlignment="Center" FontSize="12" IsVisible="{Binding Browse.Loading}" Text="Updating…"/>
         <Button Classes="icon" Command="{Binding Browse.RefreshCommand}" IsEnabled="{Binding !Browse.Loading}"
                 ToolTip.Tip="Refresh game details" AutomationProperties.Name="Refresh games">
@@ -232,13 +230,17 @@
       <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Classes="covers"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
     </ItemsControl>
     <Button HorizontalAlignment="Center" IsVisible="{Binding Browse.Search.CanLoad}" Content="More results" Command="{Binding Browse.Search.MoreCommand}"/>
-    <StackPanel IsVisible="{Binding !Browse.Search.Active}">
-      <TextBlock Classes="sub" HorizontalAlignment="Center" IsVisible="{Binding Browse.Paused}" Margin="0,0,0,10"
-                 Text="No new games loaded. Try again in a moment."/>
-      <TextBlock Classes="sub" HorizontalAlignment="Center" IsVisible="{Binding Browse.Loading}" Text="Finding games…"/>
-      <TextBlock Classes="sub" HorizontalAlignment="Center" IsVisible="{Binding !Browse.HasMore}" Text="You’ve seen all available games."/>
-      <Button HorizontalAlignment="Center" Content="Show more games" Command="{Binding Browse.MoreCommand}"
-              IsEnabled="{Binding !Browse.Loading}" IsVisible="{Binding Browse.HasMore}"/>
-    </StackPanel>
+    <Grid IsVisible="{Binding !Browse.Search.Active}">
+      <TextBlock Classes="sub" Text="You are offline" FontSize="15" HorizontalAlignment="Center"
+                 Margin="0,48" IsVisible="{Binding Browse.Offline}"/>
+      <StackPanel IsVisible="{Binding !Browse.Offline}">
+        <TextBlock Classes="sub" HorizontalAlignment="Center" IsVisible="{Binding Browse.Paused}" Margin="0,0,0,10"
+                   Text="No new games loaded. Try again in a moment."/>
+        <TextBlock Classes="sub" HorizontalAlignment="Center" IsVisible="{Binding Browse.Loading}" Text="Finding games…"/>
+        <TextBlock Classes="sub" HorizontalAlignment="Center" IsVisible="{Binding !Browse.HasMore}" Text="You’ve seen all available games."/>
+        <Button HorizontalAlignment="Center" Content="Show more games" Command="{Binding Browse.MoreCommand}"
+                IsEnabled="{Binding !Browse.Loading}" IsVisible="{Binding Browse.HasMore}"/>
+      </StackPanel>
+    </Grid>
   </StackPanel>
 </UserControl>
