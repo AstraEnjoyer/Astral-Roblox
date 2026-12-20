@@ -5,8 +5,8 @@
     <Setter Property="Background" Value="{DynamicResource MenuSurface}"/>
     <Setter Property="BorderBrush" Value="{DynamicResource Line}"/>
     <Setter Property="BorderThickness" Value="1"/>
-    <Setter Property="CornerRadius" Value="16"/>
-    <Setter Property="Padding" Value="6"/>
+    <Setter Property="CornerRadius" Value="{x:Static v:SurfaceGeometry.CardRadius}"/>
+    <Setter Property="Padding" Value="{x:Static v:SurfaceGeometry.CardPadding}"/>
     <Setter Property="Margin" Value="9,5,9,13"/>
     <Setter Property="BoxShadow" Value="0 4 10 0 #26000000"/>
   </Style>
@@ -40,7 +40,7 @@
     <Setter Property="Template">
       <ControlTemplate>
         <Grid>
-          <Border CornerRadius="12" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+          <Border CornerRadius="{x:Static v:SurfaceGeometry.ControlRadius}" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
                   BorderThickness="1" Padding="13,0,11,0">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
               <TextBlock Text="{TemplateBinding SelectionBoxItem}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
@@ -70,12 +70,12 @@
     <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
     <Setter Property="Background" Value="Transparent"/>
     <Setter Property="Padding" Value="12,8"/>
-    <Setter Property="Margin" Value="0,1"/>
+    <Setter Property="Margin" Value="0"/>
     <Setter Property="MinHeight" Value="36"/>
     <Setter Property="Cursor" Value="Hand"/>
     <Setter Property="Template">
       <ControlTemplate>
-        <Border Background="{TemplateBinding Background}" CornerRadius="10" Padding="{TemplateBinding Padding}">
+        <Border Background="{TemplateBinding Background}" CornerRadius="{x:Static v:SurfaceGeometry.ControlRadius}" Padding="{TemplateBinding Padding}">
           <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
             <TextBlock Text="{TemplateBinding Content}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
             <v:Glyph Grid.Column="1" Name="Tick" Kind="Check" Width="15" Height="15" Opacity="0"/>
@@ -93,7 +93,7 @@
   </Style>
   <Style Selector="ComboBoxItem:selected /template/ v|Glyph#Tick"><Setter Property="Opacity" Value="1"/></Style>
   <Style Selector="Button.menuChoice">
-    <Setter Property="CornerRadius" Value="10"/>
+    <Setter Property="CornerRadius" Value="{x:Static v:SurfaceGeometry.ControlRadius}"/>
     <Setter Property="Height" Value="38"/>
     <Setter Property="Padding" Value="12,0"/>
     <Setter Property="HorizontalAlignment" Value="Stretch"/>
@@ -103,10 +103,10 @@
     <Setter Property="Template">
       <ControlTemplate>
         <Grid>
-          <TextBox Name="PART_TextBox" CornerRadius="12" Background="{DynamicResource MenuButton}" BorderBrush="{DynamicResource Line}"/>
+          <TextBox Name="PART_TextBox" CornerRadius="{x:Static v:SurfaceGeometry.ControlRadius}" Background="{DynamicResource MenuButton}" BorderBrush="{DynamicResource Line}"/>
           <Popup Name="PART_Popup" IsLightDismissEnabled="True" Placement="BottomEdgeAlignedLeft" HorizontalOffset="-9">
             <Border Classes="menuSurface" MinWidth="{Binding Bounds.Width, RelativeSource={RelativeSource TemplatedParent}}">
-              <ListBox Name="PART_SelectingItemsControl" Background="Transparent" MaxHeight="248"/>
+              <ListBox Name="PART_SelectingItemsControl" Padding="0" BorderThickness="0" Background="Transparent" MaxHeight="248"/>
             </Border>
           </Popup>
         </Grid>

@@ -25,6 +25,79 @@ public static class TestApp
 
 public class WindowTests : Fixture
 {
+    private static void CheckInset(Border frame, Control child, CornerRadius radius, bool top, bool bottom)
+    {
+        var origin = child.TranslatePoint(default, frame)!.Value;
+        var inset = frame.CornerRadius.TopLeft - radius.TopLeft;
+        Assert.True(inset > 0);
+        Assert.Equal(inset, origin.X, 3);
+        Assert.Equal(inset, frame.Bounds.Width - child.Bounds.Width - origin.X, 3);
+        if (top) Assert.Equal(inset, origin.Y, 3);
+        if (bottom) Assert.Equal(inset, frame.Bounds.Height - child.Bounds.Height - origin.Y, 3);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(720, 1.25)]
+    [InlineData(1180, 1.5)]
+    public void ProfileHeaderAndFinalGroupShareTheOuterCornerCentres(int width, double scale)
+    {
+        var model = new MainViewModel(Store, PlayerService) { ReducedMotion = true, ThemeIndex = 1, Page = Section.Profiles };
+        var window = new MainWindow(model) { Width = width };
+        window.Show();
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            var card = window.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "FlagsCard");
+            var toggle = card.GetVisualDescendants().OfType<Button>().First();
+            var scroll = window.FindControl<ScrollViewer>("Scroll")!;
+            scroll.ScrollToEnd();
+            window.UpdateLayout();
+            window.MouseMove(toggle.TranslatePoint(new Point(15, 15), window)!.Value);
+            Dispatcher.UIThread.RunJobs();
+            CheckInset(card, toggle, toggle.CornerRadius, true, true);
+            SaveScaled("header");
+            foreach (var profile in window.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("profile") && b.IsEffectivelyVisible))
+            {
+                var title = profile.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Classes.Contains("profileName"));
+                Assert.DoesNotContain(title.TextLayout.TextLines, line => line.HasCollapsed);
+                var tile = profile.GetVisualDescendants().OfType<Border>().Single(b => b.Classes.Contains("tile"));
+                var gap = profile.CornerRadius.TopLeft - tile.CornerRadius.TopLeft;
+                var position = tile.TranslatePoint(default, profile)!.Value;
+                Assert.Equal(gap, position.X, 3);
+                Assert.Equal(gap, position.Y, 3);
+                Assert.Equal(gap, profile.Bounds.Height - position.Y - tile.Bounds.Height, 3);
+            }
+            var point = toggle.TranslatePoint(new Point(15, 15), window)!.Value;
+            window.MouseDown(point, MouseButton.Left);
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick(2);
+            Dispatcher.UIThread.RunJobs();
+            CheckInset(card, toggle, toggle.CornerRadius, true, true);
+            window.MouseUp(point, MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            scroll.ScrollToEnd();
+            window.UpdateLayout();
+            Dispatcher.UIThread.RunJobs();
+            var groups = card.GetVisualDescendants().OfType<Border>().Where(b => b.Classes.Contains("optionCard")).ToArray();
+            Assert.NotEmpty(groups);
+            CheckInset(card, toggle, toggle.CornerRadius, true, false);
+            foreach (var group in groups)
+                CheckInset(card, group, group.CornerRadius, false, group == groups.Last());
+            SaveScaled("geometry");
+
+            void SaveScaled(string name)
+            {
+                if (Environment.GetEnvironmentVariable("ASTRAL_CAPTURE_DIR") is not { } dir) return;
+                var root = (Control)window.Content!;
+                using var frame = new RenderTargetBitmap(PixelSize.FromSize(root.Bounds.Size, scale), new Vector(96 * scale, 96 * scale));
+                frame.Render(root);
+                frame.Save(Path.Combine(dir, $"{name}-{width}.png"));
+            }
+        }
+        finally { window.Close(); }
+    }
+
     [AvaloniaFact]
     public void StatisticsUsesMainRailAndActivityUsesAdvancedRail()
     {
@@ -131,6 +204,13 @@ public class WindowTests : Fixture
             var off = Assert.IsType<ComboBoxItem>(combo.ContainerFromIndex(2));
             var popup = TopLevel.GetTopLevel(off)!;
             popup.UpdateLayout();
+            var surface = off.GetVisualAncestors().OfType<Border>().First(b => b.Classes.Contains("menuSurface"));
+            foreach (int index in new[] { 0, 2 })
+            {
+                var item = Assert.IsType<ComboBoxItem>(combo.ContainerFromIndex(index));
+                var highlight = item.GetVisualChildren().OfType<Border>().Single();
+                CheckInset(surface, highlight, highlight.CornerRadius, index == 0, index == 2);
+            }
             using (var image = popup.CaptureRenderedFrame())
                 if (Environment.GetEnvironmentVariable("ASTRAL_CAPTURE_DIR") is { } dir) image?.Save(Path.Combine(dir, "menu.png"));
             ClickAt(popup, off);
@@ -342,6 +422,10 @@ public class WindowTests : Fixture
             var browser = window.FindControl<ExperiencePage>("ExperienceView")!.GetVisualDescendants().OfType<ServerBrowser>().Single();
             var list = browser.FindControl<ScrollViewer>("List")!;
             Assert.Equal(2 * game.Browser.Columns, game.Browser.Visible.Count);
+            var server = list.GetVisualDescendants().OfType<ServerTile>().First();
+            var frame = Assert.IsType<Border>(server.Content);
+            var join = frame.GetVisualDescendants().OfType<Button>().Single();
+            CheckInset(frame, join, join.CornerRadius, false, true);
             Assert.Equal(0, list.ScrollBarMaximum.Y);
             Assert.Single(service.Pages);
             await game.Browser.ToggleCommand.ExecuteAsync(null);
@@ -891,6 +975,13 @@ public class WindowTests : Fixture
             ClickControl(window, "Back to main menu");
             Click(window, "Settings");
             Capture(window, "settings");
+            var previews = window.GetVisualDescendants().OfType<ThemePreview>().ToArray();
+            Assert.Equal(3, previews.Length);
+            foreach (var preview in previews)
+            {
+                var borders = preview.GetVisualAncestors().OfType<Border>().Take(2).ToArray();
+                CheckInset(borders[1], borders[0], borders[0].CornerRadius, true, false);
+            }
             ClickControl(window, "Back to main menu");
             Assert.Equal(Section.Statistics, model.Page);
             Click(window, "Home");

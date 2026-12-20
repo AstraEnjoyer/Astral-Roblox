@@ -133,6 +133,10 @@ All pages apply the first wheel movement immediately, then use Avalonia frame ca
 
 Register each internal sidebar page in `Section` and wire its view into `MainWindow`. The sidebar, search, page transitions and theme preview rotation use the same order defined by `NavigationItem.Pages`. Give the new entry an icon in `NavigationItem` with both outlined and filled paths in `Glyph` and a text-free layout in `ThemePreview.DrawPage`. The preview uses a generic layout until the custom one is ready. External Roblox links open in a browser and stay outside the rotation.
 
+### Nested corners
+
+Use `Views/SurfaceGeometry.cs` for rounded cards containing another rounded surface. The outer radius equals the inner radius plus the distance between the outer edges, including the border stroke. The `group inset`, `group roomy` and `group panel` styles provide 8, 12 and 16 units of inset around a 10-unit inner radius. Put gaps between siblings on their panel so the first and last items keep the same edge spacing. Check the hover and expanded states at compact and full widths.
+
 ### Windows verification checklist
 
 Use a standard Windows account with the desktop Player. Confirm setup passes signature verification, refresh detects the installation, and Launch opens Player with the selected profile. Check the Windows tray, title, backdrops, custom artwork, Studio detection and Discord status if available. Test reversible global settings and media packs against a backup. Check that another launch while Player is open leaves the client settings untouched. After closing Player, restore the settings and compare with the original JSON. Also check the native window controls, scaling and minimize-on-launch behavior. Switch between a preset and a custom profile from Home, reopen the picker, then restart Astral and check the saved selection. On a high-refresh display, try rapid scroll reversals and sidebar navigation with artwork enabled and disabled.

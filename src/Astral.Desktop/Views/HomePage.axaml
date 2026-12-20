@@ -30,7 +30,7 @@
     <Style Selector="Button.profilePicker">
       <Setter Property="Foreground" Value="White"/><Setter Property="Background" Value="#28FFFFFF"/>
       <Setter Property="BorderBrush" Value="#55FFFFFF"/><Setter Property="Height" Value="42"/>
-      <Setter Property="CornerRadius" Value="11"/><Setter Property="Padding" Value="14,0"/>
+      <Setter Property="CornerRadius" Value="{x:Static v:SurfaceGeometry.ControlRadius}"/><Setter Property="Padding" Value="14,0"/>
     </Style>
     <Style Selector="Button.profilePicker:pointerover"><Setter Property="Background" Value="#4CFFFFFF"/></Style>
     <Style Selector="Button.game">
@@ -58,7 +58,7 @@
       <Setter Property="Background" Value="{DynamicResource Sidebar}"/>
       <Setter Property="BorderBrush" Value="{DynamicResource Line}"/>
       <Setter Property="BorderThickness" Value="1"/>
-      <Setter Property="CornerRadius" Value="20"/>
+      <Setter Property="CornerRadius" Value="19"/>
       <Setter Property="Height" Value="38"/>
       <Setter Property="Width" Value="248"/>
       <Setter Property="Padding" Value="13,0,4,0"/>
@@ -78,7 +78,7 @@
     </Style>
   </UserControl.Styles>
   <StackPanel>
-    <Border Name="Banner" CornerRadius="18" ClipToBounds="True" Height="188">
+    <Border Name="Banner" CornerRadius="{x:Static v:SurfaceGeometry.CardRadius}" ClipToBounds="True" Height="188">
       <Grid>
         <!-- The ambient layer feathers the horizon behind the controls. Keep the stars
              on the far side crisp and let the window material show through the edges. -->
@@ -142,7 +142,7 @@
                         <ItemsControl ItemsSource="{Binding Choices}">
                           <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:ProfileChoice">
-                              <Button Classes="flat menuChoice" Classes.current="{Binding Selected}" Command="{Binding Select}" Click="HidePicker" HorizontalAlignment="Stretch"
+                              <Button Classes="flat menuChoice" RenderTransform="scale(1)" Classes.current="{Binding Selected}" Command="{Binding Select}" Click="HidePicker" HorizontalAlignment="Stretch"
                                       HorizontalContentAlignment="Stretch" MinWidth="170">
                                 <Grid ColumnDefinitions="*,Auto">
                                   <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
@@ -156,7 +156,7 @@
                       <v:ScrollEdges/>
                     </Grid>
                     <Border Classes="rule"/>
-                    <Button Classes="flat menuChoice" Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:Section.Profiles}"
+                    <Button Classes="flat menuChoice" RenderTransform="scale(1)" Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:Section.Profiles}"
                             Click="HidePicker">
                       <StackPanel Orientation="Horizontal" Spacing="10"><v:Glyph Kind="Layers" Classes="small"/><TextBlock Text="Manage profiles" VerticalAlignment="Center"/></StackPanel>
                     </Button>

@@ -10,7 +10,7 @@
     </Grid>
     <TextBlock Classes="sub" Text="Select a profile to use on your next launch. New profiles copy the selected graphics settings."/>
     <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10" IsVisible="{Binding Creating}">
-      <TextBox Text="{Binding NewName}" MaxLength="24" Watermark="Profile name" CornerRadius="8"/>
+      <TextBox Text="{Binding NewName}" MaxLength="24" Watermark="Profile name" CornerRadius="{x:Static v:SurfaceGeometry.ControlRadius}"/>
       <Button Grid.Column="1" Content="Cancel" Command="{Binding CancelCreateCommand}"/>
       <Button Grid.Column="2" Classes="primary" Content="Create" Command="{Binding CreateProfileCommand}"/>
     </Grid>
@@ -47,10 +47,10 @@
         </Grid>
       </StackPanel>
     </Border>
-    <Border Classes="group" Padding="12,6">
+    <Border Name="FlagsCard" Classes="group inset">
       <StackPanel>
-        <Button Classes="flat" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
-                Padding="8,12" Command="{Binding ToggleProfileFlagsCommand}" AutomationProperties.Name="Profile FFlags">
+        <Button Classes="flat flagsHeader" RenderTransform="scale(1)" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                Padding="13,11" Command="{Binding ToggleProfileFlagsCommand}" AutomationProperties.Name="Profile FFlags">
           <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
             <v:Glyph Kind="Sliders"/>
             <TextBlock Grid.Column="1" Text="Profile FFlags" VerticalAlignment="Center" FontWeight="Medium"/>
@@ -61,20 +61,20 @@
             </v:Glyph>
           </Grid>
         </Button>
-        <StackPanel IsVisible="{Binding ProfileFlagsOpen}" Margin="8,6,8,4" Spacing="10" IsEnabled="{Binding !Busy}">
-          <Border Classes="rule"/>
-          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+        <StackPanel IsVisible="{Binding ProfileFlagsOpen}" Margin="0,7,0,0" Spacing="10" IsEnabled="{Binding !Busy}">
+          <Border Classes="rule" Margin="13,0"/>
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" Margin="13,0">
             <TextBlock Classes="sub" TextWrapping="Wrap" VerticalAlignment="Center"
                        Text="Checked flags override Graphics for this profile. Roblox may ignore unsupported values."/>
             <Button Grid.Column="1" Content="Reset to defaults" AutomationProperties.Name="Reset to defaults" Command="{Binding ResetProfileFlagsCommand}"
                     ToolTip.Tip="Restore this profile’s flags and Max Quality. Keep the graphics controls above."/>
           </Grid>
-          <Grid Classes="row" ColumnDefinitions="*,Auto">
+          <Grid Classes="row" ColumnDefinitions="*,Auto" Margin="13,0">
             <TextBlock Text="Max Quality" ToolTip.Tip="Overrides the global Maximum quality setting when supported by Roblox."/>
             <ComboBox Grid.Column="1" Width="190" ItemsSource="{Binding QualityModes}" SelectedIndex="{Binding MaxQualityMode, Mode=TwoWay}"
                       AutomationProperties.Name="Max Quality"/>
           </Grid>
-          <v:OptionGroups DataContext="{Binding ProfileGroups}"/>
+          <v:OptionGroups Classes="nested" DataContext="{Binding ProfileGroups}"/>
         </StackPanel>
       </StackPanel>
     </Border>

@@ -18,7 +18,7 @@
       <Button Grid.Column="3" Classes="flat" Content="{Binding PinLabel}" Command="{Binding Pin}" ToolTip.Tip="Pin or unpin in Quick Play"/>
     </Grid>
     <Grid ColumnDefinitions="1.22*,*" ColumnSpacing="24">
-      <Border Name="Artwork" CornerRadius="18" Background="{DynamicResource Active}" ClipToBounds="True" MinHeight="200" MaxHeight="305">
+      <Border Name="Artwork" CornerRadius="{x:Static v:SurfaceGeometry.CardRadius}" Background="{DynamicResource Active}" ClipToBounds="True" MinHeight="200" MaxHeight="305">
         <Grid>
           <v:Skeleton IsVisible="{Binding MissingArt}"/>
           <v:Gallery Name="Slides" Source="{Binding Cover}"/>
@@ -60,7 +60,7 @@
     <v:ServerPanel Expanded="{Binding ShowServers}">
       <v:ServerBrowser DataContext="{Binding Browser}" Margin="0,0,0,18"/>
     </v:ServerPanel>
-    <Border Name="Stats" Classes="group" Padding="18,16">
+    <Border Name="Stats" Classes="group" Padding="18">
       <UniformGrid Columns="4">
         <StackPanel><TextBlock Classes="sub" Text="Playing"/><TextBlock Classes="metric" Text="{Binding Playing}"/></StackPanel>
         <StackPanel><TextBlock Classes="sub" Text="Visits"/><TextBlock Classes="metric" Text="{Binding Visits}" ToolTip.Tip="{Binding Visits}"/></StackPanel>
