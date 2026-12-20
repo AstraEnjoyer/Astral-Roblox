@@ -63,8 +63,11 @@ public sealed partial class MainViewModel
 
     private void RecordInterest(long id)
     {
-        var genre = Browse.Catalog.FirstOrDefault(c => c.Game.PlaceId == id)?.Game.Genre;
-        if (Personalize && genre != null)
+        if (!Personalize) return;
+        var card = Browse.Recent.Concat(Browse.Catalog).FirstOrDefault(c => c.Game.PlaceId == id);
+        if (card == null || card.Flagged) return;
+        var genre = Recommendations.Genre(card);
+        if (genre.Length > 0)
             Commit(_preferences with { Interests = new[] { genre }.Concat(_preferences.Interests ?? []).Take(16).ToArray() });
     }
 

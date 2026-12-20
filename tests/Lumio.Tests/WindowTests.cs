@@ -412,6 +412,23 @@ public class WindowTests : Fixture
         Assert.Equal(2, before[2].Details?.Playing);
     }
 
+    [AvaloniaFact]
+    public async Task HomePreloadsAnotherBatchWithoutScrolling()
+    {
+        var model = new MainViewModel(Store, PlayerService, new LiveGames()) { ReducedMotion = true };
+        var window = new MainWindow(model);
+        window.Show();
+        try
+        {
+            window.UpdateLayout();
+            await Task.Delay(150);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(0, window.FindControl<ScrollViewer>("Scroll")!.Offset.Y);
+            Assert.True(model.Browse.VisibleGames.Count > 12);
+        }
+        finally { window.Close(); }
+    }
+
     private sealed class LiveGames : IDiscovery
     {
         private int _round;
@@ -448,6 +465,75 @@ public class WindowTests : Fixture
             model.ReducedMotion = true;
             window.MouseWheel(point, new Vector(0, 1), RawInputModifiers.Shift);
             Assert.InRange(history.Offset.X, 129, 131);
+        }
+        finally { window.Close(); }
+    }
+
+    [AvaloniaFact]
+    public async Task HomeKeepsVisibleCoversAndRestoresScrollAcrossNavigation()
+    {
+        var model = new MainViewModel(Store, PlayerService) { ReducedMotion = true };
+        var cards = Enumerable.Range(1, 40).Select(i => new GameCard(new Game(i, i, $"Test {i}", "Adventure"), _ => { })).ToArray();
+        foreach (var card in cards) model.Browse.VisibleGames.Add(card);
+        var window = new MainWindow(model);
+        window.Show();
+        try
+        {
+            var scroll = window.FindControl<ScrollViewer>("Scroll")!;
+            window.UpdateLayout();
+            scroll.Offset = new Vector(0, 510);
+            window.UpdateLayout();
+            await Task.Delay(160);
+            var tiles = window.FindControl<HomePage>("HomeView")!.FindControl<ItemsControl>("DiscoverCards")!;
+            var visible = Enumerable.Range(0, tiles.ItemCount).Select(i => tiles.ContainerFromIndex(i)!)
+                .Where(tile => tile.TranslatePoint(default, scroll)!.Value.Y is > 10 and < 440)
+                .Select(tile => (GameCard)tile.DataContext!).ToArray();
+            Assert.True(visible.Length >= 2);
+            foreach (var card in visible)
+            {
+                using var asset = Avalonia.Platform.AssetLoader.Open(new Uri("avares://Lumio/Assets/Lumio.png"));
+                card.ReplaceThumbnail(new Bitmap(asset));
+            }
+            var cover = visible[1].Cover;
+            model.Browse.Catalog.Last().Open.Execute(null);
+            Assert.True(model.ViewingGame);
+            await Task.Delay(170);
+            Assert.Same(cover, visible[1].Cover);
+            model.NavigateCommand.Execute(Section.Profiles);
+            await Task.Delay(170);
+            Assert.Same(cover, visible[1].Cover);
+            model.Page = Section.Home;
+            await Task.Delay(170);
+            Assert.Equal(510, scroll.Offset.Y);
+            Assert.Same(cover, visible[1].Cover);
+        }
+        finally { window.Close(); }
+    }
+
+    [AvaloniaFact]
+    public void SearchFilterMenuBlursOnlyFlaggedResults()
+    {
+        Store.Save(new Preferences { Tools = new Toolkit { Shortcuts = [new(10, "Grow a Garden"), new(11, "Garden Tales")] } });
+        var model = new MainViewModel(Store, PlayerService) { ReducedMotion = true };
+        var window = new MainWindow(model);
+        window.Show();
+        try
+        {
+            model.Browse.Search.Query = "garden";
+            window.UpdateLayout();
+            var picker = window.GetVisualDescendants().OfType<ComboBox>()
+                .Single(c => AutomationProperties.GetName(c) == "Game search filter");
+            Assert.True(picker.IsEffectivelyVisible);
+            var labels = window.GetVisualDescendants().OfType<TextBlock>().Where(t => t.Classes.Contains("gameTitle"));
+            Assert.IsType<BlurEffect>(labels.Single(t => t.Text == "Grow a Garden").Effect);
+            Assert.Null(labels.Single(t => t.Text == "Garden Tales").Effect);
+            Capture(window, "search-filter");
+            picker.SelectedIndex = 1;
+            Assert.Equal("Garden Tales", Assert.Single(model.Browse.Displayed).Name);
+            picker.SelectedIndex = 2;
+            window.UpdateLayout();
+            Assert.Equal(2, model.Browse.Displayed.Count());
+            Assert.Null(labels.Single(t => t.Text == "Grow a Garden").Effect);
         }
         finally { window.Close(); }
     }
@@ -495,6 +581,22 @@ public class WindowTests : Fixture
             Assert.Equal(50, service.Pages.Last().Limit);
             window.FindControl<ScrollViewer>("Scroll")!.Offset = new Vector(0, 280);
             Capture(window, "server-all");
+            model.ReducedMotion = false;
+            Assert.Contains("motion", window.Classes);
+            Assert.Equal(0, list.Offset.Y);
+            var point = list.TranslatePoint(new Point(120, 64), window)!.Value;
+            var offsets = new List<double>();
+            list.PropertyChanged += (_, e) =>
+            {
+                if (e.Property == ScrollViewer.OffsetProperty) offsets.Add(list.Offset.Y);
+            };
+            window.MouseWheel(point, new Vector(0, -1), RawInputModifiers.None);
+            Assert.Contains(offsets, y => y > 0 && y < 96);
+            await Task.Delay(260);
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick(3);
+            Dispatcher.UIThread.RunJobs();
+            Assert.InRange(list.Offset.Y, 95, 97);
+            model.ReducedMotion = true;
             list.ScrollToEnd();
             window.UpdateLayout();
             Dispatcher.UIThread.RunJobs();

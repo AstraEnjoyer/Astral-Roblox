@@ -3,7 +3,7 @@
              x:Class="Lumio.Desktop.Views.HomePage" x:DataType="vm:MainViewModel">
   <UserControl.Resources>
         <DataTemplate x:Key="GameTile" x:DataType="vm:GameCard">
-          <Button Classes="game" Command="{Binding Open}" ToolTip.Tip="{Binding Name, StringFormat='View {0}'}">
+          <Button Classes="game" Classes.flagged="{Binding Flagged}" Command="{Binding Open}" ToolTip.Tip="{Binding Name, StringFormat='View {0}'}">
             <StackPanel>
               <Border Classes="cover" CornerRadius="14" ClipToBounds="True" Background="{DynamicResource Sidebar}">
                 <Grid>
@@ -179,12 +179,14 @@
         </StackPanel>
       </Button>
     </Grid>
-    <Grid IsVisible="{Binding Browse.Search.Active}" ColumnDefinitions="*,Auto">
+    <Grid IsVisible="{Binding Browse.Search.Active}" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+      <ComboBox Grid.Column="2" Margin="0,0,0,10" ItemsSource="{Binding Browse.SlopModes}" SelectedIndex="{Binding Browse.SlopMode, Mode=TwoWay}"
+                AutomationProperties.Name="Game search filter" IsVisible="{Binding Browse.Search.HasFlagged}"/>
       <TextBlock Classes="sub" Text="{Binding Browse.Search.Status}" Margin="0,0,0,14" VerticalAlignment="Center"
                  IsVisible="{Binding Browse.Search.Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
       <Button Classes="link" Grid.Column="1" Margin="8,0,0,10" Content="Retry" IsVisible="{Binding Browse.Search.Failed}" Command="{Binding Browse.Search.SubmitCommand}"/>
     </Grid>
-    <ItemsControl Name="DiscoverCards" ItemsSource="{Binding Browse.Displayed}" Margin="-8,0" ItemTemplate="{StaticResource GameTile}">
+    <ItemsControl Name="DiscoverCards" Classes.blurSlop="{Binding Browse.BlurSlop}" ItemsSource="{Binding Browse.Displayed}" Margin="-8,0" ItemTemplate="{StaticResource GameTile}">
       <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Classes="covers"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
     </ItemsControl>
     <Button HorizontalAlignment="Center" IsVisible="{Binding Browse.Search.CanLoad}" Content="More results" Command="{Binding Browse.Search.MoreCommand}"/>
