@@ -99,6 +99,35 @@ public class WindowTests : Fixture
     }
 
     [AvaloniaFact]
+    public void CustomTitleBarKeepsOnlyTheResizeFrame()
+    {
+        var model = new MainViewModel(Store, PlayerService) { ReducedMotion = true };
+        var window = new MainWindow(model);
+        window.Show();
+        try
+        {
+            foreach (var backdrop in new[] { 0, 1, 2, 3 })
+            {
+                model.Backdrop = backdrop;
+                Assert.Equal(SystemDecorations.BorderOnly, window.SystemDecorations);
+                Assert.True(window.CanResize);
+                Assert.Equal(3, window.GetVisualDescendants().OfType<Button>()
+                    .Count(b => b.IsEffectivelyVisible && b.Classes.Contains("caption")));
+            }
+            ClickControl(window, "Maximize or restore");
+            Assert.Equal(WindowState.Maximized, window.WindowState);
+            ClickControl(window, "Maximize or restore");
+            Assert.Equal(WindowState.Normal, window.WindowState);
+            ClickControl(window, "Minimize");
+            Assert.Equal(WindowState.Minimized, window.WindowState);
+            window.WindowState = WindowState.Normal;
+            ClickControl(window, "Close");
+            Assert.False(window.IsVisible);
+        }
+        finally { if (window.IsVisible) window.Close(); }
+    }
+
+    [AvaloniaFact]
     public async Task StatisticsUpdatesBetweenPlayerChecks()
     {
         // The fake service has no polling loop. Only the visible window timer can update the label.

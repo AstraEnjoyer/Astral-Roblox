@@ -56,8 +56,7 @@ public partial class MainWindow : Window
         };
         if (OperatingSystem.IsWindows())
         {
-            // Keep WS_CAPTION and WS_SYSMENU for DWM while extending our own title bar.
-            SystemDecorations = SystemDecorations.Full;
+            // Keep the BorderOnly resize frame. Full adds native caption buttons over our own.
             ExtendClientAreaToDecorationsHint = true;
             ExtendClientAreaChromeHints = ExtendClientAreaChromeHints.NoChrome;
             ExtendClientAreaTitleBarHeightHint = 0;
