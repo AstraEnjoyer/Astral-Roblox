@@ -1,7 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:v="using:Astral.Desktop.Views" xmlns:vm="using:Astral.Desktop.ViewModels"
              x:Class="Astral.Desktop.Views.ServerTile" x:DataType="vm:ServerRow">
-  <Border Classes="group" CornerRadius="18" Padding="16,14" Margin="5">
+  <Border Classes="group roomy" Margin="5">
     <StackPanel Spacing="10">
       <TextBlock Text="{Binding Population}" FontWeight="SemiBold" FontSize="16"/>
       <TextBlock Classes="sub" Text="{Binding Performance}" Margin="0,-7,0,0"/>
@@ -27,7 +27,7 @@
         </ItemsControl>
         <TextBlock Classes="sub" Text="{Binding Remaining}" VerticalAlignment="Center"/>
       </StackPanel>
-      <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" CornerRadius="12" Height="36"
+      <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" CornerRadius="{x:Static v:SurfaceGeometry.ControlRadius}" Height="36"
               Background="{DynamicResource Active}" Foreground="{DynamicResource Accent}"
               Command="{Binding Join}" IsEnabled="{Binding Available}" Content="{Binding Action}"/>
     </StackPanel>

@@ -7,8 +7,8 @@
       <Button Grid.Column="1" Classes="link" Content="Refresh" Command="{Binding RefreshCommand}"/>
       <Button Grid.Column="2" Content="{Binding ToggleLabel}" Command="{Binding ToggleCommand}"/>
     </Grid>
-    <WrapPanel>
-      <ComboBox ItemsSource="{Binding Orders}" SelectedIndex="{Binding Order}" MinWidth="165" Margin="0,0,16,0"
+    <WrapPanel ItemSpacing="16" LineSpacing="8">
+      <ComboBox ItemsSource="{Binding Orders}" SelectedIndex="{Binding Order}" MinWidth="165"
                 AutomationProperties.Name="Sort servers" ToolTip.Tip="Best ping compares reported latency across loaded servers."/>
       <CheckBox Content="Exclude full servers" IsChecked="{Binding ExcludeFull}"/>
     </WrapPanel>

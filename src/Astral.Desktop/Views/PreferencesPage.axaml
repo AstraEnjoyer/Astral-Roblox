@@ -16,7 +16,7 @@
       <Setter Property="Margin" Value="4,0"/>
       <Setter Property="Height" Value="44"/>
       <Setter Property="FontSize" Value="13"/>
-      <Setter Property="CornerRadius" Value="12"/>
+      <Setter Property="CornerRadius" Value="{x:Static v:SurfaceGeometry.ControlRadius}"/>
       <Setter Property="Padding" Value="3,0"/>
       <Setter Property="BorderThickness" Value="1.5"/>
     </Style>
@@ -37,14 +37,14 @@
       <Setter Property="Background" Value="{DynamicResource Surface}"/>
       <Setter Property="Template">
         <ControlTemplate>
-          <Border CornerRadius="16" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="2"
-                  Background="{TemplateBinding Background}" Padding="7">
+          <Border CornerRadius="{x:Static v:SurfaceGeometry.CardRadius}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="2"
+                  Background="{TemplateBinding Background}" Padding="{x:Static v:SurfaceGeometry.PreviewPadding}">
             <StackPanel Spacing="9">
               <Grid>
-                <Border CornerRadius="9" ClipToBounds="True">
+                <Border CornerRadius="{x:Static v:SurfaceGeometry.ControlRadius}" ClipToBounds="True">
                   <ContentPresenter Content="{TemplateBinding Content}" HorizontalContentAlignment="Stretch"/>
                 </Border>
-                <Border CornerRadius="9" BorderBrush="{DynamicResource Ring}" BorderThickness="1" Opacity="0.42" IsHitTestVisible="False"/>
+                <Border CornerRadius="{x:Static v:SurfaceGeometry.ControlRadius}" BorderBrush="{DynamicResource Ring}" BorderThickness="1" Opacity="0.42" IsHitTestVisible="False"/>
               </Grid>
               <Grid ColumnDefinitions="*,Auto" Margin="6,1,6,5">
                 <TextBlock Text="{TemplateBinding Tag}" VerticalAlignment="Center"/>
@@ -113,7 +113,7 @@
         <v:ThemePreview Family="{Binding CurrentTheme}" Name="SystemPreview" Mode="System"/>
       </Button>
     </UniformGrid>
-    <Border Classes="group" Padding="20,2">
+    <Border Classes="group form">
       <StackPanel>
         <Grid Classes="row" ColumnDefinitions="*,Auto">
           <TextBlock Text="Highlight colour"/>
@@ -160,7 +160,7 @@
         </Grid>
       </StackPanel>
     </Border>
-    <Border Classes="group" Padding="20,2">
+    <Border Classes="group form">
       <StackPanel>
         <Grid Classes="row" ColumnDefinitions="*,Auto">
           <TextBlock Text="Artwork"/>
@@ -204,7 +204,7 @@
         </StackPanel>
       </StackPanel>
     </Border>
-    <Border Classes="group" Padding="20,2">
+    <Border Classes="group form">
       <StackPanel>
         <Grid Classes="row" ColumnDefinitions="*,Auto">
           <TextBlock Text="Interface font"/>
@@ -218,7 +218,7 @@
         <Border Classes="rule"/>
         <Grid Classes="row" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
           <TextBlock Text="Window title"/>
-          <TextBox Grid.Column="1" Width="192" MaxLength="32" CornerRadius="9"
+          <TextBox Grid.Column="1" Width="192" MaxLength="32" CornerRadius="{x:Static v:SurfaceGeometry.ControlRadius}"
                    Background="{DynamicResource Sidebar}" BorderBrush="{DynamicResource Line}" Text="{Binding TitleDraft}" Watermark="Astral" AutomationProperties.Name="Window title" VerticalAlignment="Center"/>
           <Button Grid.Column="2" Content="Set title" Command="{Binding SaveTitleCommand}"/>
         </Grid>
@@ -230,25 +230,25 @@
       </StackPanel>
     </Border>
     <TextBlock Name="PlayerHeading" Classes="title" Text="Roblox Player" AutomationProperties.Name="Roblox Player" Margin="0,10,0,0"/>
-    <Border IsVisible="{Binding Settings}" Classes="group" Padding="20,2">
+    <Border IsVisible="{Binding Settings}" Classes="group" CornerRadius="{x:Static v:SurfaceGeometry.PanelRadius}" Padding="15,0">
       <StackPanel>
         <Grid Classes="row" ColumnDefinitions="*,Auto">
           <TextBlock Text="Minimize Astral on launch"/>
           <ToggleSwitch Grid.Column="1" IsChecked="{Binding Minimize, Mode=TwoWay}" AutomationProperties.Name="Minimize on launch"/>
         </Grid>
         <Border Classes="rule"/>
-        <StackPanel Margin="0,16" Spacing="10">
+        <StackPanel Margin="0,15" Spacing="10">
           <TextBlock Text="{Binding PlayerStatus}" FontWeight="SemiBold"/>
           <TextBlock Classes="sub" Text="{Binding PlayerDetail}"/>
           <TextBlock Classes="sub" IsVisible="{Binding Supported}" Text="Run the official installer to install or update Player, or use Get Roblox to visit the download page."/>
-          <WrapPanel IsEnabled="{Binding !Busy}">
-            <Button Content="Refresh" Command="{Binding RefreshCommand}" Margin="0,4,8,0"/>
-            <Button Content="Check for updates" Command="{Binding CheckVersionCommand}" IsVisible="{Binding Installed}" Margin="0,4,8,0"/>
-            <Button Content="Run installer" Command="{Binding InstallCommand}" IsVisible="{Binding Supported}" Margin="0,4,8,0"/>
-            <Button Content="Get Roblox" Command="{Binding OpenCommand}" CommandParameter="{x:Static c:Destination.Download}" Margin="0,4,8,0"/>
+          <WrapPanel IsEnabled="{Binding !Busy}" LineSpacing="8" ItemSpacing="8" Margin="0,4,0,0">
+            <Button Content="Refresh" Command="{Binding RefreshCommand}"/>
+            <Button Content="Check for updates" Command="{Binding CheckVersionCommand}" IsVisible="{Binding Installed}"/>
+            <Button Content="Run installer" Command="{Binding InstallCommand}" IsVisible="{Binding Supported}"/>
+            <Button Content="Get Roblox" Command="{Binding OpenCommand}" CommandParameter="{x:Static c:Destination.Download}"/>
           </WrapPanel>
         </StackPanel>
-        <StackPanel IsVisible="{Binding Installed}" Spacing="12" Margin="0,0,0,16">
+        <StackPanel IsVisible="{Binding Installed}" Spacing="12" Margin="0,0,0,15">
           <Border Classes="rule"/>
           <TextBlock Classes="sub" Text="Restore Astral’s changes to global settings, graphics and this Player’s assets. Enabled settings apply again on launch."/>
           <Button Content="Restore Roblox settings" Command="{Binding RestoreCommand}" IsEnabled="{Binding !Busy}"/>

@@ -1,7 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:v="using:Astral.Desktop.Views" xmlns:vm="using:Astral.Desktop.ViewModels" xmlns:c="using:Astral.Core"
              x:Class="Astral.Desktop.Views.GraphicsOptions" x:DataType="vm:MainViewModel">
-  <Border Classes="group" Padding="20,2">
+  <Border Classes="group form">
     <StackPanel>
       <Grid Classes="row" ColumnDefinitions="*,Auto">
         <StackPanel><v:Glyph Kind="Monitor"/><TextBlock Text="Graphics renderer"/></StackPanel>
