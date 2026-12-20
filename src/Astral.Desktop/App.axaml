@@ -223,7 +223,7 @@
     </Style>
     <Style Selector="Button.primary:pointerover"><Setter Property="Opacity" Value="0.85"/></Style>
     <Style Selector="Window.motion Button:not(.flagsHeader):not(.menuChoice):pressed"><Setter Property="RenderTransform" Value="scale(0.96)"/></Style>
-    <!-- Wide rows keep their corner centres and insets while pressed. -->
+    <!-- Wide rows pin their transform locally to override Fluent’s pressed scale. -->
     <Style Selector="Window.motion Button.flagsHeader:pressed, Window.motion Button.menuChoice:pressed">
       <Setter Property="Background" Value="{DynamicResource Active}"/>
     </Style>

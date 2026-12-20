@@ -142,7 +142,7 @@
                         <ItemsControl ItemsSource="{Binding Choices}">
                           <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:ProfileChoice">
-                              <Button Classes="flat menuChoice" Classes.current="{Binding Selected}" Command="{Binding Select}" Click="HidePicker" HorizontalAlignment="Stretch"
+                              <Button Classes="flat menuChoice" RenderTransform="scale(1)" Classes.current="{Binding Selected}" Command="{Binding Select}" Click="HidePicker" HorizontalAlignment="Stretch"
                                       HorizontalContentAlignment="Stretch" MinWidth="170">
                                 <Grid ColumnDefinitions="*,Auto">
                                   <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
@@ -156,7 +156,7 @@
                       <v:ScrollEdges/>
                     </Grid>
                     <Border Classes="rule"/>
-                    <Button Classes="flat menuChoice" Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:Section.Profiles}"
+                    <Button Classes="flat menuChoice" RenderTransform="scale(1)" Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:Section.Profiles}"
                             Click="HidePicker">
                       <StackPanel Orientation="Horizontal" Spacing="10"><v:Glyph Kind="Layers" Classes="small"/><TextBlock Text="Manage profiles" VerticalAlignment="Center"/></StackPanel>
                     </Button>

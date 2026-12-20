@@ -68,7 +68,14 @@ public class WindowTests : Fixture
                 Assert.Equal(gap, position.Y, 3);
                 Assert.Equal(gap, profile.Bounds.Height - position.Y - tile.Bounds.Height, 3);
             }
-            ClickAt(window, toggle);
+            var point = toggle.TranslatePoint(new Point(15, 15), window)!.Value;
+            window.MouseDown(point, MouseButton.Left);
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick(2);
+            Dispatcher.UIThread.RunJobs();
+            CheckInset(card, toggle, toggle.CornerRadius, true, true);
+            window.MouseUp(point, MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
             scroll.ScrollToEnd();
             window.UpdateLayout();
             Dispatcher.UIThread.RunJobs();

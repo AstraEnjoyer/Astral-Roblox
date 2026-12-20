@@ -49,7 +49,7 @@
     </Border>
     <Border Name="FlagsCard" Classes="group inset">
       <StackPanel>
-        <Button Classes="flat flagsHeader" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+        <Button Classes="flat flagsHeader" RenderTransform="scale(1)" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
                 Padding="13,11" Command="{Binding ToggleProfileFlagsCommand}" AutomationProperties.Name="Profile FFlags">
           <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
             <v:Glyph Kind="Sliders"/>
