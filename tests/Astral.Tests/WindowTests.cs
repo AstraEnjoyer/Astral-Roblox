@@ -545,7 +545,10 @@ public class WindowTests : Fixture
                         Capture(window, $"{family.Name}-{mode}");
                 }
             }
-            ClickControl(window, "Switch theme");
+            ClickControl(window, "Open Astral on GitHub");
+            Assert.Equal(Destination.Repository, PlayerService.Opened);
+            Assert.False(model.Dark);
+            ClickControl(window, "Dark theme");
             Assert.True(model.Dark);
             Assert.Equal(ColourScheme.Bloom, model.CurrentTheme.Name);
             ClickControl(window, "System theme");

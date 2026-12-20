@@ -168,7 +168,6 @@ public sealed partial class MainViewModel : ObservableObject
     public bool HasHistory => History.Length > 0;
     public bool CanClearHistory => HasHistory || _preferences.Interests is { Length: > 0 };
     public bool Installed => _player != null;
-    public string HistoryHint => Supported ? "No local games yet · View on Roblox" : "See your history on Roblox";
     public bool Supported => _bootstrapper.SupportsPlayer;
     public string PlayerStatus => Running ? "Roblox running" : _updateStatus ?? (_player != null ? "Ready to launch" :
         Supported ? "Installation required" : "Website mode");
