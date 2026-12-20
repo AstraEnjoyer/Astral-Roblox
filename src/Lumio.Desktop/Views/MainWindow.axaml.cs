@@ -36,6 +36,13 @@ public partial class MainWindow : Window
     private double _returnFrom, _returnTarget;
     private int _railVersion;
 
+    private static (uint, uint) WithoutNativeCaption(uint style, uint exStyle)
+    {
+        const uint wsCaption = 0x00C00000, wsSysMenu = 0x00080000;
+        const uint wsMinimizeBox = 0x00020000, wsMaximizeBox = 0x00010000;
+        return (style & ~(wsCaption | wsSysMenu | wsMinimizeBox | wsMaximizeBox), exStyle);
+    }
+
     public MainWindow() : this(App.CreateMainViewModel()) { }
 
     internal HttpClient Previews { get; }
@@ -46,6 +53,10 @@ public partial class MainWindow : Window
         _model = model;
         _gameGestures = model.GameShortcuts.Select(KeyGesture.Parse).ToArray();
         _previousPage = model.Page;
+        // Register before XAML applies BorderOnly, so the first frame and subsequent
+        // style changes use the same native flags. Keep WS_THICKFRAME for edge resizing.
+        if (OperatingSystem.IsWindows())
+            Win32Properties.AddWindowStylesCallback(this, WithoutNativeCaption);
         InitializeComponent();
         Pages.RenderTransform = _pageOffset;
         PageMarker.RenderTransform = _markerOffset;
@@ -54,13 +65,6 @@ public partial class MainWindow : Window
         {
             if (e.NewSize.Height != e.PreviousSize.Height) PositionPage();
         };
-        if (OperatingSystem.IsWindows())
-        {
-            // Keep the BorderOnly resize frame. Full adds native caption buttons over our own.
-            ExtendClientAreaToDecorationsHint = true;
-            ExtendClientAreaChromeHints = ExtendClientAreaChromeHints.NoChrome;
-            ExtendClientAreaTitleBarHeightHint = 0;
-        }
         TrackCaret();
         DataContext = model;
         SubRail.IsVisible = model.InSubmenu;

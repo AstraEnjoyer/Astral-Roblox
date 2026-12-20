@@ -110,6 +110,9 @@ public class WindowTests : Fixture
             {
                 model.Backdrop = backdrop;
                 Assert.Equal(SystemDecorations.BorderOnly, window.SystemDecorations);
+                Assert.False(window.ExtendClientAreaToDecorationsHint);
+                Assert.DoesNotContain(window.GetVisualDescendants().OfType<Avalonia.Controls.Chrome.TitleBar>(),
+                    bar => bar.IsEffectivelyVisible);
                 Assert.True(window.CanResize);
                 Assert.Equal(3, window.GetVisualDescendants().OfType<Button>()
                     .Count(b => b.IsEffectivelyVisible && b.Classes.Contains("caption")));

@@ -1,0 +1,24 @@
+name: Windows title bar
+on:
+  pull_request:
+    paths:
+      - 'src/Lumio.Desktop/**'
+      - 'scripts/check-caption.ps1'
+      - '.github/workflows/caption.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  caption:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet build src/Lumio.Desktop -c Release
+      - run: ./scripts/check-caption.ps1
