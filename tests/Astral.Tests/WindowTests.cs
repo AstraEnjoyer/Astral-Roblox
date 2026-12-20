@@ -46,6 +46,50 @@ public class WindowTests : Fixture
     }
 
     [AvaloniaFact]
+    public void MenuSelectsQualityAndResetsOnlyThisProfile()
+    {
+        var model = new MainViewModel(Store, PlayerService) { ReducedMotion = true, ThemeIndex = 1 };
+        var window = new MainWindow(model);
+        window.Show();
+        try
+        {
+            Capture(window, "banner-dark");
+            Click(window, "Profiles");
+            Click(window, "Quality");
+            Capture(window, "quality-summary");
+            ClickControl(window, "Profile FFlags");
+            var scroll = window.FindControl<ScrollViewer>("Scroll")!;
+            window.UpdateLayout();
+            scroll.Offset = new Vector(0, 260);
+            Capture(window, "quality-open");
+            Assert.Equal(1, model.MaxQualityMode);
+            ClickControl(window, "Max Quality");
+            var combo = window.GetVisualDescendants().OfType<ComboBox>()
+                .Single(c => AutomationProperties.GetName(c) == "Max Quality");
+            Assert.True(combo.IsDropDownOpen);
+            Dispatcher.UIThread.RunJobs();
+            var off = Assert.IsType<ComboBoxItem>(combo.ContainerFromIndex(2));
+            var popup = TopLevel.GetTopLevel(off)!;
+            popup.UpdateLayout();
+            using (var image = popup.CaptureRenderedFrame())
+                if (Environment.GetEnvironmentVariable("ASTRAL_CAPTURE_DIR") is { } dir) image?.Save(Path.Combine(dir, "menu.png"));
+            ClickAt(popup, off);
+            Assert.False(combo.IsDropDownOpen);
+            Assert.False(Store.Load().Current.Graphics.MaxQuality);
+            model.TextureIndex = 2;
+            ClickControl(window, "Reset to defaults");
+            Assert.True(Store.Load().Current.Graphics.MaxQuality);
+            Assert.Equal(2, model.TextureIndex);
+            Assert.False(Store.Load().Profiles[1].Graphics.MaxQuality);
+            ClickControl(window, "Max Quality");
+            Assert.True(combo.IsDropDownOpen);
+            Press(window, PhysicalKey.Escape);
+            Assert.False(combo.IsDropDownOpen);
+        }
+        finally { window.Close(); }
+    }
+
+    [AvaloniaFact]
     public async Task GallerySlidesBothWaysAndSceneClearsAfterExit()
     {
         var model = new MainViewModel(Store, PlayerService, new GalleryGames()) { ReducedMotion = false };
@@ -115,9 +159,8 @@ public class WindowTests : Fixture
             Click(window, "Profiles");
             Click(window, "Performance");
             window.UpdateLayout();
-            var panel = window.GetVisualDescendants().OfType<Expander>()
-                .Single(c => AutomationProperties.GetName(c) == "Profile FFlags");
-            panel.IsExpanded = true;
+            ClickControl(window, "Profile FFlags");
+            var panel = window.GetVisualDescendants().OfType<ProfilePage>().Single();
             window.UpdateLayout();
             var scroll = window.FindControl<ScrollViewer>("Scroll")!;
             scroll.Offset = new Vector(0, 470);
@@ -447,7 +490,7 @@ public class WindowTests : Fixture
             window.UpdateLayout();
             var pages = window.FindControl<Grid>("Pages")!;
             var offset = Assert.IsType<TranslateTransform>(pages.RenderTransform);
-            var marker = window.FindControl<Avalonia.Controls.Shapes.Ellipse>("PageMarker")!;
+            var marker = window.FindControl<Border>("PageMarker")!;
             var position = Assert.IsType<TranslateTransform>(marker.RenderTransform);
             var home = position.Y;
             Assert.True(home > 0);
@@ -672,6 +715,9 @@ public class WindowTests : Fixture
                 var content = Assert.IsAssignableFrom<Control>(flyout.Content);
                 var popup = TopLevel.GetTopLevel(content)!;
                 popup.UpdateLayout();
+                using (var frame = popup.CaptureRenderedFrame())
+                    if (Environment.GetEnvironmentVariable("ASTRAL_CAPTURE_DIR") is { } directory)
+                        frame?.Save(Path.Combine(directory, "picker.png"));
                 var label = content.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == name);
                 ClickAt(popup, label.FindAncestorOfType<Button>()!);
                 Assert.False(flyout.IsOpen);

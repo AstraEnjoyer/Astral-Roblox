@@ -14,6 +14,29 @@ public class ToolkitTests : Fixture
     private string XmlPath => Path.Combine(Root, GlobalSettings.Filename);
 
     [Fact]
+    public void ProfileQualityOverridesAndRestoresGlobalWithoutTouchingTheFpsCap()
+    {
+        var service = new GlobalSettings(Root);
+        service.Apply(Root, [], true);
+        File.WriteAllText(XmlPath, """
+        <roblox><Item class="UserGameSettings"><Properties>
+          <int name="FramerateCap">60</int><bool name="MaxQualityEnabled">false</bool>
+        </Properties></Item></roblox>
+        """);
+        Dictionary<string, string> globals = new() { ["FramerateCap"] = "144", ["MaxQualityEnabled"] = "True" };
+        service.Apply(Root, globals, Profile.Create(Preset.Performance).Graphics.MaxQuality);
+        Assert.Equal("False", GlobalSettings.Read(XmlPath)["MaxQualityEnabled"]);
+        service.Apply(Root, globals, Profile.Create(Preset.Balanced).Graphics.MaxQuality);
+        Assert.Equal("True", GlobalSettings.Read(XmlPath)["MaxQualityEnabled"]);
+        service.Apply(Root, new() { ["FramerateCap"] = "144" }, Profile.Create(Preset.Quality).Graphics.MaxQuality);
+        Assert.Equal("144", GlobalSettings.Read(XmlPath)["FramerateCap"]);
+        Assert.Equal("True", GlobalSettings.Read(XmlPath)["MaxQualityEnabled"]);
+        service.Apply(Root, []);
+        Assert.Equal("False", GlobalSettings.Read(XmlPath)["MaxQualityEnabled"]);
+        Assert.Equal("60", GlobalSettings.Read(XmlPath)["FramerateCap"]);
+    }
+
+    [Fact]
     public void OnlyPinnedFlagsReachProfilesOrFiles()
     {
         Assert.Equal(18, PlayerOptions.Flags.Select(s => s.Name).Distinct().Count());

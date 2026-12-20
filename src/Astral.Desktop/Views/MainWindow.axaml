@@ -26,6 +26,11 @@
     </Style>
     <Style Selector="Window.compact Border#Sidebar"><Setter Property="Width" Value="74"/></Style>
     <Style Selector="Window.compact TextBlock.wide, Window.compact StackPanel.wide, Window.compact v|Glyph.wide"><Setter Property="IsVisible" Value="False"/></Style>
+    <Style Selector="Border#PageMarker"><Setter Property="Width" Value="205"/></Style>
+    <Style Selector="Window.compact Border#PageMarker"><Setter Property="Width" Value="47"/></Style>
+    <Style Selector="Window.motion Border#PageMarker">
+      <Setter Property="Transitions"><Transitions><DoubleTransition Property="Width" Duration="0:0:0.22" Easing="CubicEaseOut"/></Transitions></Setter>
+    </Style>
     <Style Selector="Window.compact Button.nav">
       <Setter Property="Width" Value="47"/><Setter Property="HorizontalAlignment" Value="Left"/>
     </Style>
@@ -111,8 +116,7 @@
     <!-- The rail stays at its final width. Only its viewport changes while folding. -->
     <Grid Width="205" HorizontalAlignment="Left" Margin="13,0,0,0" RowDefinitions="78,*,Auto" Name="Navigation" ClipToBounds="True">
       <Canvas Grid.RowSpan="3" ZIndex="3" IsHitTestVisible="False">
-        <Ellipse Name="PageMarker" Width="38" Height="38" Canvas.Left="4" Opacity="0"
-                 Fill="{DynamicResource Active}"/>
+        <Border Name="PageMarker" Height="40" CornerRadius="22" Opacity="0" Background="{DynamicResource Active}"/>
       </Canvas>
       <Grid Name="Brand" Background="Transparent" PointerPressed="DragWindow">
         <StackPanel Name="Signature" Orientation="Horizontal" Spacing="9" VerticalAlignment="Center" Margin="53,0,0,0">

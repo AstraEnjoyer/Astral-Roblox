@@ -39,6 +39,26 @@ public sealed partial class MainViewModel
         if (value) BuildGroups();
         else Groups = [];
     }
+    public string[] QualityModes { get; } = ["Use global setting", "On", "Off"];
+    public int MaxQualityMode
+    {
+        get => Graphics.MaxQuality switch { true => 1, false => 2, null => 0 };
+        set
+        {
+            if (value is >= 0 and <= 2 && value != MaxQualityMode)
+                ChangeGraphics(Graphics with { MaxQuality = value switch { 1 => true, 2 => false, _ => null } });
+        }
+    }
+
+    [RelayCommand]
+    private void ResetProfileFlags()
+    {
+        var defaults = Profile.Create(_preferences.Current.Preset).Graphics;
+        ChangeGraphics(Graphics with { Flags = defaults.Flags, MaxQuality = defaults.MaxQuality });
+        BuildGroups();
+    }
+
+    [RelayCommand] private void ToggleProfileFlags() => ProfileFlagsOpen = !ProfileFlagsOpen;
     public string[] GameShortcuts { get; } = ["Ctrl+G", "Ctrl+Shift+G", "Alt+G", "Ctrl+J"];
     public int GameShortcut
     {

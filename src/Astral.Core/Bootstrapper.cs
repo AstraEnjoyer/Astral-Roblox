@@ -101,15 +101,15 @@ public sealed class Bootstrapper(ClientSettings settings) : IBootstrapper
     public void Configure(Player player, Graphics graphics, Toolkit tools, string directory)
     {
         EnsureClosed(player);
-        if (Running("RobloxStudioBeta") && (tools.Globals.Count != 0 || File.Exists(Path.Combine(directory, "overrides", "global.json"))))
-            throw new InvalidOperationException("Close Studio before changing global settings.");
         var profile = tools.ApplyProfile ? graphics : new Graphics();
+        if (Running("RobloxStudioBeta") && (profile.MaxQuality != null || tools.Globals.Count != 0 || File.Exists(Path.Combine(directory, "overrides", "global.json"))))
+            throw new InvalidOperationException("Close Studio before changing global settings.");
         var globals = new GlobalSettings(directory);
         settings.Validate(player.Directory, profile);
-        globals.Validate(Root, tools.Globals);
+        globals.Validate(Root, tools.Globals, profile.MaxQuality);
         new AssetLibrary(directory).Apply(player.Directory, tools.ApplyMods ? tools.Packs : [], ModTarget.Player);
         EnsureClosed(player);
-        globals.Apply(Root, tools.Globals);
+        globals.Apply(Root, tools.Globals, profile.MaxQuality);
         Apply(player, profile);
     }
 

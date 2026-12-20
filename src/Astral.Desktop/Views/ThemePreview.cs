@@ -87,7 +87,7 @@ public sealed class ThemePreview : Control
             if (active)
             {
                 using var tint = c.PushOpacity(.22);
-                Dot(c, Accent, 11, y, 5.2);
+                Box(c, Accent, 4, y - 5, 45, 10, 5);
             }
             Dot(c, active ? Accent : p.Ring, 11, y, 2.5);
             Box(c, active ? Accent : p.Ring, 19, y - 1.5, 18 + i * 7 % 11, 3);

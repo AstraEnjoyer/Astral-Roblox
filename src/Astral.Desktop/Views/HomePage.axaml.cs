@@ -26,6 +26,22 @@ public partial class HomePage : UserControl
         }
     }
 
+    internal IEnumerable<GameCard> ThumbnailWindow(ScrollViewer viewport)
+    {
+        foreach (var (list, region) in new[]
+        {
+            (DiscoverCards, new Rect(viewport.Bounds.Size).Inflate(210)),
+            (RecentCards, new Rect(viewport.Bounds.Size).Inflate(new Thickness(150, 120)))
+        })
+        {
+            if (!list.IsEffectivelyVisible) continue;
+            for (int i = 0; i < list.ItemCount; i++)
+                if (list.ContainerFromIndex(i) is { DataContext: GameCard card } tile &&
+                    tile.TranslatePoint(default, viewport) is { } origin &&
+                    region.Intersects(new Rect(origin, tile.Bounds.Size))) yield return card;
+        }
+    }
+
     private double _goal;
     private bool _sliding;
     private void HistoryWheel(object? sender, PointerWheelEventArgs e)
@@ -39,6 +55,7 @@ public partial class HomePage : UserControl
     private int _slide;
     private void HistoryChanged(object? sender, ScrollChangedEventArgs e)
     {
+        (TopLevel.GetTopLevel(this) as MainWindow)?.ScheduleThumbnails();
         HistoryLeft.IsVisible = HistoryScroll.Offset.X > 1;
         HistoryRight.IsVisible = HistoryScroll.ScrollBarMaximum.X - HistoryScroll.Offset.X > 1;
     }

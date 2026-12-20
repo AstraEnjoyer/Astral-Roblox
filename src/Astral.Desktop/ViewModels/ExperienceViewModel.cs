@@ -75,6 +75,7 @@ public sealed partial class ExperienceViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(Counter));
     }
     private bool _firstLoad = true;
+    internal GameCard SourceCard => _source;
     public long Place => _source.Game.PlaceId;
     public IImage? Cover => _gallery.ElementAtOrDefault(_index) ?? _source.Cover;
     public bool MissingArt => Cover == null;

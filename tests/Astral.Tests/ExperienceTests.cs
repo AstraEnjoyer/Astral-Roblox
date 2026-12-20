@@ -24,6 +24,66 @@ public sealed class ExperienceTests : Fixture
     }
 
     [Fact]
+    public async Task ReplayingSubplacesMovesTheUniverseAndKeepsTheLatestDestination()
+    {
+        using var http = new HttpClient(new Responses(uri =>
+        {
+            if (uri.Host == "apis.roblox.com")
+            {
+                long place = long.Parse(uri.Segments[^2].TrimEnd('/'));
+                return $$"""{"universeId":{{(place == 101 ? 100 : place)}}}""";
+            }
+            if (uri.Host == "thumbnails.roblox.com") return """{"data":[]}""";
+            return """{"data":[{"id":100,"rootPlaceId":100,"name":"Lobby"},{"id":200,"rootPlaceId":200,"name":"Other"},{"id":300,"rootPlaceId":300,"name":"Lobby"}]}""";
+        }));
+        long opened = 0;
+        using var browse = new DiscoveryViewModel(new Discovery(http), place => opened = place);
+        browse.SetRecent([200, 100, 100]);
+        await browse.RecentLoad;
+        var other = browse.Recent[0];
+        browse.SetRecent([101, 200, 100]);
+        await browse.RecentLoad;
+        Assert.Equal([101L, 200L], browse.Recent.Select(c => c.Game.PlaceId));
+        Assert.Same(other, browse.Recent[1]);
+        browse.Recent[0].Open.Execute(null);
+        Assert.Equal(101, opened);
+        browse.SetRecent([300, 100, 101, 200]);
+        await browse.RecentLoad;
+        Assert.Equal([300L, 100L, 200L], browse.Recent.Select(c => c.Game.PlaceId));
+        Assert.Equal(2, browse.Recent.Count(c => c.Name == "Lobby"));
+    }
+
+    [AvaloniaFact]
+    public async Task DecodedCoversAreEvictedAndLoadedAgainWithoutRefetchingMetadata()
+    {
+        using var asset = AssetLoader.Open(new Uri("avares://Astral/Assets/Planet.png"));
+        using var image = new MemoryStream();
+        asset.CopyTo(image);
+        int metadata = 0;
+        using var http = new HttpClient(new Responses(uri =>
+        {
+            if (uri.Host == "apis.roblox.com") return """{"universeId":101}""";
+            if (uri.Host == "thumbnails.roblox.com") return """{"data":[{"universeId":101,"thumbnails":[{"state":"Completed","imageUrl":"https://t0.rbxcdn.com/one"}]}]}""";
+            metadata++;
+            return """{"data":[{"id":101,"rootPlaceId":100,"name":"First"}]}""";
+        }, image.ToArray()));
+        using var browse = new DiscoveryViewModel(new Discovery(http), _ => { });
+        browse.SetRecent([100]);
+        await browse.RecentLoad;
+        var recent = Assert.Single(browse.Recent);
+        Assert.True(recent.HasThumbnail);
+        var feed = browse.VisibleGames.First();
+        feed.Apply(recent.Details!);
+        await browse.SetThumbnailWindow([feed]);
+        Assert.False(recent.HasThumbnail);
+        Assert.True(feed.HasThumbnail);
+        await browse.SetThumbnailWindow([recent]);
+        Assert.False(feed.HasThumbnail);
+        Assert.True(recent.HasThumbnail);
+        Assert.Equal(1, metadata);
+    }
+
+    [Fact]
     public async Task ResolvedRecentGenreOutweighsTitleAndDescription()
     {
         using var http = new HttpClient(new Responses(uri => uri.AbsolutePath switch

@@ -107,12 +107,6 @@
     <Style Selector="Grid.row > StackPanel > v|Glyph">
       <Setter Property="Foreground" Value="{DynamicResource Secondary}"/>
     </Style>
-    <Style Selector="ComboBox">
-      <Setter Property="Width" Value="146"/><Setter Property="CornerRadius" Value="8"/>
-      <Setter Property="BorderBrush" Value="{DynamicResource Line}"/>
-      <Setter Property="VerticalAlignment" Value="Center"/><Setter Property="FontSize" Value="13"/>
-      <Setter Property="Background" Value="{DynamicResource Sidebar}"/>
-    </Style>
     <Style Selector="ToggleSwitch">
       <Setter Property="OnContent" Value="{x:Null}"/><Setter Property="OffContent" Value="{x:Null}"/>
       <Setter Property="VerticalAlignment" Value="Center"/><Setter Property="MinWidth" Value="0"/>
@@ -178,21 +172,19 @@
       <Setter Property="Template">
         <ControlTemplate>
           <Grid Background="Transparent">
-            <Grid Width="38" Height="38" HorizontalAlignment="Left" Margin="4,0,0,0">
-              <Ellipse Name="HoverLayer" Fill="{DynamicResource Hover}"/>
-            </Grid>
+            <Border Name="HoverLayer" Background="{DynamicResource Hover}" CornerRadius="22" Height="40"/>
             <ContentPresenter Content="{TemplateBinding Content}" Padding="{TemplateBinding Padding}"
                               HorizontalContentAlignment="Stretch" VerticalContentAlignment="Center"/>
           </Grid>
         </ControlTemplate>
       </Setter>
     </Style>
-    <Style Selector="Button.icon /template/ Ellipse#HoverLayer, Button.nav /template/ Ellipse#HoverLayer"><Setter Property="Opacity" Value="0"/></Style>
-    <Style Selector="Window.motion Button.icon /template/ Ellipse#HoverLayer, Window.motion Button.nav /template/ Ellipse#HoverLayer">
+    <Style Selector="Button.icon /template/ Ellipse#HoverLayer, Button.nav /template/ Border#HoverLayer"><Setter Property="Opacity" Value="0"/></Style>
+    <Style Selector="Window.motion Button.icon /template/ Ellipse#HoverLayer, Window.motion Button.nav /template/ Border#HoverLayer">
       <Setter Property="Transitions"><Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.12"/></Transitions></Setter>
     </Style>
-    <Style Selector="Button.icon:pointerover /template/ Ellipse#HoverLayer, Button.nav:pointerover /template/ Ellipse#HoverLayer"><Setter Property="Opacity" Value="1"/></Style>
-    <Style Selector="Button.nav.current /template/ Ellipse#HoverLayer"><Setter Property="Opacity" Value="0"/></Style>
+    <Style Selector="Button.icon:pointerover /template/ Ellipse#HoverLayer, Button.nav:pointerover /template/ Border#HoverLayer"><Setter Property="Opacity" Value="1"/></Style>
+    <Style Selector="Button.nav.current /template/ Border#HoverLayer"><Setter Property="Opacity" Value="0"/></Style>
     <Style Selector="Button.nav TextBlock"><Setter Property="VerticalAlignment" Value="Center"/></Style>
     <Style Selector="Button.link">
       <Setter Property="FontSize" Value="13"/><Setter Property="Foreground" Value="{DynamicResource Secondary}"/>
@@ -214,5 +206,6 @@
     <Style Selector="Button.primary:pointerover"><Setter Property="Opacity" Value="0.85"/></Style>
     <Style Selector="Window.motion Button:pressed"><Setter Property="RenderTransform" Value="scale(0.96)"/></Style>
     <Style Selector="Button:disabled"><Setter Property="Opacity" Value="0.5"/></Style>
+    <StyleInclude Source="/Views/Menus.axaml"/>
   </Application.Styles>
 </Application>

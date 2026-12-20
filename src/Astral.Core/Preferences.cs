@@ -14,12 +14,13 @@ public enum Highlight { Violet, Blue, Teal, Green, Amber, Rose }
 public sealed record Graphics(Texture Texture = Texture.Automatic, Renderer Renderer = Renderer.Automatic,
     Antialiasing Antialiasing = Antialiasing.Automatic, bool GraySky = false, bool HideGrass = false)
 {
+    public bool? MaxQuality { get; init; }
     public Dictionary<string, string>? Flags { get; init; }
 
     // Presets and deserialized profiles own independent dictionaries with the same values.
     public bool Equals(Graphics? other) => other != null && Texture == other.Texture &&
         Renderer == other.Renderer && Antialiasing == other.Antialiasing && GraySky == other.GraySky &&
-        HideGrass == other.HideGrass && (Flags?.Count ?? 0) == (other.Flags?.Count ?? 0) &&
+        HideGrass == other.HideGrass && MaxQuality == other.MaxQuality && (Flags?.Count ?? 0) == (other.Flags?.Count ?? 0) &&
         (Flags == null || Flags.All(pair => other.Flags?.GetValueOrDefault(pair.Key) == pair.Value));
 
     public override int GetHashCode()
@@ -30,6 +31,7 @@ public sealed record Graphics(Texture Texture = Texture.Automatic, Renderer Rend
         hash.Add(Antialiasing);
         hash.Add(GraySky);
         hash.Add(HideGrass);
+        hash.Add(MaxQuality);
         if (Flags != null)
             foreach (var pair in Flags.OrderBy(pair => pair.Key, StringComparer.Ordinal)) hash.Add(pair);
         return hash.ToHashCode();
@@ -70,10 +72,12 @@ public sealed record Profile(string Name, Preset Preset, Graphics Graphics)
     {
         Preset.Performance => new(Texture.Low, Antialiasing: Antialiasing.Off, HideGrass: true)
         {
+            MaxQuality = false,
             Flags = new() { ["DFIntDebugFRMQualityLevelOverride"] = "1", ["FIntGrassMovementReducedMotionFactor"] = "100" }
         },
         Preset.Quality => new(Texture.Maximum, Antialiasing: Antialiasing.X4)
         {
+            MaxQuality = true,
             Flags = new() { ["DFIntDebugFRMQualityLevelOverride"] = "21", ["DFFlagDisableDPIScale"] = "True" }
         },
         _ => new()
@@ -89,7 +93,7 @@ public sealed record Preferences
     public Toolkit Tools { get; init; } = new();
     public int Active { get; init; }
     public int GameShortcut { get; init; }
-    public int ProfileDefaultsVersion { get; init; } = 1;
+    public int ProfileDefaultsVersion { get; init; } = 2;
     public bool Minimize { get; init; } = true;
     public bool ReducedMotion { get; init; }
     public Appearance Theme { get; init; }
@@ -127,15 +131,26 @@ public sealed class PreferenceStore(string directory)
             var settings = document.RootElement.Deserialize<Preferences>(JsonFile.Options);
             if (settings?.IsValid() == true)
             {
-                if (!document.RootElement.TryGetProperty(nameof(Preferences.ProfileDefaultsVersion), out _))
+                if (!document.RootElement.TryGetProperty(nameof(Preferences.ProfileDefaultsVersion), out var version))
                 {
                     // Only update untouched legacy presets. An explicitly cleared flag stays cleared after saving.
                     foreach (var preset in new[] { Preset.Performance, Preset.Quality })
                     {
                         var current = Profile.Create(preset);
-                        var legacy = current with { Graphics = current.Graphics with { Flags = null } };
+                        var legacy = current with { Graphics = current.Graphics with { Flags = null, MaxQuality = null } };
                         if (settings.Profiles[(int)preset] == legacy) settings.Profiles[(int)preset] = current;
                     }
+                }
+                if (version.ValueKind == JsonValueKind.Undefined || settings.ProfileDefaultsVersion < 2)
+                {
+                    foreach (var preset in new[] { Preset.Performance, Preset.Quality })
+                    {
+                        var previous = settings.Profiles[(int)preset];
+                        // Preserve an explicit global preference from an older installation.
+                        bool? max = settings.Tools.Globals.ContainsKey("MaxQualityEnabled") ? null : preset == Preset.Quality;
+                        settings.Profiles[(int)preset] = previous with { Graphics = previous.Graphics with { MaxQuality = max } };
+                    }
+                    settings = settings with { ProfileDefaultsVersion = 2 };
                 }
                 return settings;
             }
