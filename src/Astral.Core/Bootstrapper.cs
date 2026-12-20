@@ -3,7 +3,7 @@ using System.Net.Http.Json;
 
 namespace Astral.Core;
 
-public enum Destination { Website, Download, Status, Friends, Charts, Account, Studio, Releases }
+public enum Destination { Website, Download, Status, Friends, Charts, Account, Studio, Releases, Repository }
 public record Player(string Directory)
 {
     public string Version => Path.GetFileName(Directory);
@@ -86,6 +86,7 @@ public sealed class Bootstrapper(ClientSettings settings) : IBootstrapper
     {
         var url = destination switch
         {
+            Destination.Repository => "https://github.com/AstraEnjoyer/Astral-Roblox",
             Destination.Releases => "https://github.com/AstraEnjoyer/Astral-Roblox/releases/latest",
             Destination.Account => "https://www.roblox.com/my/account",
             Destination.Studio => "https://create.roblox.com/landing",

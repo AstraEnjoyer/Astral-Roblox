@@ -144,17 +144,13 @@ public sealed class ThemePreview : Control
         {
             case Section.Home:
                 Banner();
-                for (int i = 0; i < 2; i++)
-                {
-                    Box(c, p.Line, i * 94, 62, 89, 17, 4);
-                    Dot(c, Tiles[i + 1], i * 94 + 10, 70.5, 4);
-                    Box(c, p.Ring, i * 94 + 19, 69, 35, 3);
-                }
-                Box(c, p.Secondary, 0, 87, 36, 4);
+                Box(c, p.Secondary, 0, 65, 36, 4);
+                Box(c, p.Line, 114, 62, 69, 10, 5);
                 for (int i = 0; i < 4; i++)
                 {
-                    Box(c, Tiles[i], i * 47, 97, 42, 21, 4);
-                    Box(c, p.Ring, i * 47, 122, 27, 3);
+                    Box(c, Tiles[i], i * 47, 78, 42, 24, 4);
+                    Box(c, p.Ring, i * 47, 106, 27, 3);
+                    Box(c, Tiles[(i + 1) % 4], i * 47, 115, 42, 10, 4);
                 }
                 break;
 

@@ -232,9 +232,10 @@
               <TextBlock Text="{Binding TopStatus}" FontSize="13" Foreground="{DynamicResource Secondary}"/>
             </StackPanel>
           </Button>
-          <Button Grid.Column="3" Classes="icon" IsVisible="{Binding !Artwork}" Command="{Binding ToggleThemeCommand}"
-                  ToolTip.Tip="Switch theme" AutomationProperties.Name="Switch theme" Margin="7,0,0,0">
-            <Grid><v:Glyph Kind="Moon" IsVisible="{Binding !Dark}"/><v:Glyph Kind="Sun" IsVisible="{Binding Dark}"/></Grid>
+          <Button Grid.Column="3" Classes="icon" Command="{Binding OpenCommand}" CommandParameter="{x:Static c:Destination.Repository}"
+                  ToolTip.Tip="Open Astral on GitHub" AutomationProperties.Name="Open Astral on GitHub" Margin="7,0,0,0">
+            <PathIcon Width="19" Height="19"
+                      Data="M12 0C5.37 0 0 5.37 0 12C0 17.3 3.44 21.8 8.21 23.39C8.81 23.5 9.03 23.13 9.03 22.81L9.01 20.58C5.67 21.31 4.97 19.16 4.97 19.16C4.42 17.77 3.64 17.4 3.64 17.4C2.55 16.66 3.72 16.67 3.72 16.67C4.93 16.75 5.56 17.91 5.56 17.91C6.63 19.75 8.37 19.22 9.05 18.91C9.16 18.13 9.47 17.6 9.81 17.3C7.14 17 4.34 15.97 4.34 11.37C4.34 10.06 4.81 8.99 5.58 8.15C5.45 7.85 5.04 6.63 5.69 4.98C5.69 4.98 6.7 4.66 8.99 6.21C10.96 5.67 13.04 5.67 15.01 6.21C17.3 4.66 18.31 4.98 18.31 4.98C18.96 6.63 18.55 7.85 18.42 8.15C19.19 8.99 19.66 10.06 19.66 11.37C19.66 15.98 16.85 17 14.18 17.3C14.61 17.67 14.99 18.4 14.99 19.52L14.97 22.81C14.97 23.13 15.19 23.51 15.79 23.39C20.56 21.8 24 17.3 24 12C24 5.37 18.63 0 12 0Z"/>
           </Button>
           <Border Grid.Column="4" Width="1" Height="20" Margin="14,0" Background="{DynamicResource Line}"/>
           <StackPanel Grid.Column="5" Margin="0,0,-9,0" Orientation="Horizontal" Spacing="3">

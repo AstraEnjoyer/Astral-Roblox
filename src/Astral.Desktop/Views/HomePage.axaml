@@ -54,14 +54,6 @@
     <Style Selector="UniformGrid.covers"><Setter Property="Columns" Value="4"/></Style>
     <Style Selector="Window.narrow UniformGrid.covers"><Setter Property="Columns" Value="3"/></Style>
     <Style Selector="Window.narrow v|RecentStrip"><Setter Property="Columns" Value="3"/></Style>
-    <Style Selector="Button.shortcut">
-      <Setter Property="HorizontalAlignment" Value="Stretch"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-      <Setter Property="Background" Value="Transparent"/><Setter Property="Padding" Value="14,12"/>
-      <Setter Property="CornerRadius" Value="14"/><Setter Property="MinHeight" Value="76"/>
-    </Style>
-    <Style Selector="Button.shortcut:pointerover"><Setter Property="Background" Value="{DynamicResource Hover}"/></Style>
-    <Style Selector="Window.art Button.shortcut"><Setter Property="Background" Value="#5B0C1022"/></Style>
-    <Style Selector="Window.art Button.shortcut:pointerover"><Setter Property="Background" Value="#8B19213E"/></Style>
     <Style Selector="Border.lookup">
       <Setter Property="Background" Value="{DynamicResource Sidebar}"/>
       <Setter Property="BorderBrush" Value="{DynamicResource Line}"/>
@@ -177,35 +169,6 @@
       </Grid>
     </Border>
 
-    <Grid Margin="0,20,0,0" ColumnDefinitions="*,*" ColumnSpacing="16">
-      <Button Classes="shortcut" Command="{Binding OpenCommand}" CommandParameter="{x:Static c:Destination.Website}"
-              ToolTip.Tip="View Continue on Roblox">
-        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="13">
-          <Border Width="39" Height="39" CornerRadius="20" Background="{DynamicResource Active}">
-            <v:Glyph Kind="History" Foreground="{DynamicResource Accent}"/>
-          </Border>
-          <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
-            <TextBlock Text="Recently played" FontWeight="SemiBold" FontSize="15"/>
-            <TextBlock Classes="sub" FontWeight="Normal" Text="{Binding HistoryHint}" IsVisible="{Binding !Browse.HasRecent}"/>
-            <TextBlock Classes="sub" FontWeight="Normal" Text="View full history on Roblox" IsVisible="{Binding Browse.HasRecent}"/>
-          </StackPanel>
-          <v:Glyph Grid.Column="2" Kind="External" Classes="small" Foreground="{DynamicResource Muted}"/>
-        </Grid>
-      </Button>
-      <Button Grid.Column="1" Classes="shortcut" Command="{Binding OpenCommand}" CommandParameter="{x:Static c:Destination.Friends}"
-              ToolTip.Tip="Friends and activity require a signed-in Roblox session">
-        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="13">
-          <Border Width="39" Height="39" CornerRadius="20" Background="{DynamicResource Mint}">
-            <v:Glyph Kind="Friends" Foreground="{DynamicResource Teal}"/>
-          </Border>
-          <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
-            <TextBlock Text="Friends" FontWeight="SemiBold" FontSize="15"/>
-            <TextBlock Classes="sub" FontWeight="Normal" Text="Sign in on Roblox for activity"/>
-          </StackPanel>
-          <v:Glyph Grid.Column="2" Kind="External" Classes="small" Foreground="{DynamicResource Muted}"/>
-        </Grid>
-      </Button>
-    </Grid>
     <StackPanel IsVisible="{Binding Browse.HasRecent}" Spacing="12" Margin="0,22,0,0">
       <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16">
         <TextBlock Classes="title" Text="Continue on this device"/>
