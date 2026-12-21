@@ -628,10 +628,42 @@ public class WindowTests : Fixture
             Capture(window, "partial-preview");
             Assert.Same(recent[1].Cover, art.Source);
             Assert.Null(window.LeavingArt.Source);
+            async Task SettleBackdrop(double target)
+            {
+                for (int i = 0; i < 50 && window.ArtLayers.Opacity != target; i++)
+                {
+                    await Task.Delay(20);
+                    AvaloniaHeadlessPlatform.ForceRenderTimerTick(1);
+                }
+            }
+            await SettleBackdrop(1);
+            Assert.Equal(1, window.ArtLayers.Opacity);
+            var previewBlur = Assert.IsType<BlurEffect>(art.Effect).Radius;
+            // A headless capture can drain the entire animation. Inspect the layers
+            // during the fade itself, including the first frame after pointer exit.
+            var frames = new List<(double Opacity, IImage? Cover, double? Blur, IImage? Leaving)>();
+            void ObserveFade(object? sender, AvaloniaPropertyChangedEventArgs e)
+            {
+                if (e.Property == Visual.OpacityProperty && window.ArtLayers.Opacity is > 0 and < 1)
+                    frames.Add((window.ArtLayers.Opacity, art.Source, (art.Effect as BlurEffect)?.Radius, window.LeavingArt.Source));
+            }
+            window.ArtLayers.PropertyChanged += ObserveFade;
             window.MouseMove(new Point(4, 5));
             Capture(window, "partial-exit");
+            await SettleBackdrop(0);
+            window.ArtLayers.PropertyChanged -= ObserveFade;
+            Assert.True(RenderOptions.GetRequiresFullOpacityHandling(window.ArtLayers));
+            Assert.NotEmpty(frames);
+            Assert.All(frames, frame =>
+            {
+                Assert.Same(recent[1].Cover, frame.Cover);
+                Assert.Equal(previewBlur, frame.Blur);
+                Assert.Null(frame.Leaving);
+            });
+            Assert.True(frames.Select(f => f.Opacity).SequenceEqual(frames.Select(f => f.Opacity).OrderDescending()));
+            Assert.Equal(0, window.ArtLayers.Opacity);
             Assert.Null(art.Source);
-            Assert.NotSame(recent[0].Cover, window.LeavingArt.Source);
+            Assert.Null(art.Effect);
             scroll.Offset = default;
             window.UpdateLayout();
             ClickControl(window, "Pause slideshow");

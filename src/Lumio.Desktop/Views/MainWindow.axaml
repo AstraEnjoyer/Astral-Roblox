@@ -19,9 +19,6 @@
     <ItemsPanelTemplate x:Key="SidebarStack"><StackPanel Spacing="4"/></ItemsPanelTemplate>
   </Window.Resources>
   <Window.Styles>
-    <Style Selector="Window.motion Grid#ArtLayers">
-      <Setter Property="Transitions"><Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.26" Easing="CubicEaseOut"/></Transitions></Setter>
-    </Style>
     <Style Selector="Border#Sidebar">
       <Setter Property="Width" Value="231"/>
     </Style>
@@ -86,8 +83,8 @@
   <Border Name="Shell" CornerRadius="14" ClipToBounds="True" Background="{DynamicResource Surface}">
   <Grid ColumnDefinitions="74,*">
     <Grid Name="HomeStage" Grid.ColumnSpan="2" ClipToBounds="True" IsHitTestVisible="False" IsVisible="False">
-      <Grid Name="ArtLayers">
-        <Image Name="LeavingArt" x:DataType="vm:GameCard" Source="{Binding Cover}" Stretch="UniformToFill" Margin="-28"/>
+      <Grid Name="ArtLayers" RenderOptions.RequiresFullOpacityHandling="True">
+        <Image Name="LeavingArt" RenderOptions.BitmapInterpolationMode="HighQuality" x:DataType="vm:GameCard" Source="{Binding Cover}" Stretch="UniformToFill" Margin="-28"/>
         <Image Name="StageArt" x:DataType="vm:GameCard" Source="{Binding Cover}" Stretch="UniformToFill" Margin="-28"
                RenderOptions.BitmapInterpolationMode="HighQuality"/>
         <Border Background="{DynamicResource Surface}">
