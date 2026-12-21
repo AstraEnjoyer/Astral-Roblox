@@ -763,8 +763,6 @@ public partial class MainWindow : Window
         Classes.Set("short", Bounds.Height < 740);
         Classes.Set("folded", _collapsed);
         Classes.Set("small", Bounds.Width < 970);
-        if (Classes.Contains("compact") != _collapsed)
-            MotionPulse(Navigation, 220, 1.3);
         Classes.Set("compact", _collapsed);
         Classes.Set("narrow", Bounds.Width < 880);
     }

@@ -14,11 +14,16 @@ public sealed class RailGlass : Control
 {
     public static readonly StyledProperty<IBrush?> BackgroundProperty = Border.BackgroundProperty.AddOwner<RailGlass>();
     public IBrush? Background { get => GetValue(BackgroundProperty); set => SetValue(BackgroundProperty, value); }
-    static RailGlass() => AffectsRender<RailGlass>(BackgroundProperty);
+    public static readonly StyledProperty<bool> BlurContentProperty =
+        AvaloniaProperty.Register<RailGlass, bool>(nameof(BlurContent));
+    public bool BlurContent { get => GetValue(BlurContentProperty); set => SetValue(BlurContentProperty, value); }
+    static RailGlass() => AffectsRender<RailGlass>(BackgroundProperty, BlurContentProperty);
 
     public override void Render(DrawingContext context)
     {
-        if (Bounds.Width > 0 && Bounds.Height > 0)
+        // The folded rail sits entirely in the window gutter. The native backdrop
+        // already supplies the glass there. Only the expanded rail covers page controls.
+        if (BlurContent && Bounds.Width > 0 && Bounds.Height > 0)
             context.Custom(new Frost(new Rect(Bounds.Size), 26));
         context.DrawRectangle(Background, null, new Rect(Bounds.Size), 26, 26);
     }
@@ -37,7 +42,9 @@ public sealed class RailGlass : Control
             var canvas = lease.SkCanvas;
             var transform = canvas.TotalMatrix;
             var rect = transform.MapRect(new SKRect(0, 0, (float)bounds.Width, (float)bounds.Height));
-            var area = SKRectI.Ceiling(rect);
+            // Partial redraws leave the previous frame outside the dirty region.
+            // Never pull those old glyphs or highlights into a fresh hover/press frame.
+            var area = SKRectI.Intersect(SKRectI.Ceiling(rect), canvas.DeviceClipBounds);
             if (area.Left < 0 || area.Top < 0 || area.IsEmpty) return;
             using var image = surface.Snapshot(area);
             if (image == null || image.Width != area.Width || image.Height != area.Height) return;
