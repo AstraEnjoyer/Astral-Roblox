@@ -2,7 +2,7 @@
 
 Lumio is an independent desktop launcher for Roblox Player, built with C#, .NET 10, Avalonia and CommunityToolkit.Mvvm. It keeps named graphics profiles, game shortcuts and reversible customizations on your computer.
 
-![Lumio Statistics with sample playtime data](docs/statistics.png)
+![Lumio Home with a sample game cover](docs/home.png)
 
 ## Use Lumio
 
@@ -11,8 +11,8 @@ Lumio is an independent desktop launcher for Roblox Player, built with C#, .NET 
 To update Lumio, use **About Lumio → Latest release**. Close the old app and extract the new version into a fresh folder. The first launch moves the previous data folder to `%LOCALAPPDATA%\Lumio` if no Lumio folder exists. If the move fails, Lumio keeps using the previous folder. Profiles, custom titles, playtime and recovery files carry over. The update check in Settings is for Roblox Player.
 
 1. If Player is missing, choose **Install Roblox**. Lumio downloads the official installer over HTTPS, checks its Windows signature and Roblox Corporation publisher, then starts setup. If setup fails, **Settings → Get Roblox** opens Roblox’s download page.
-2. Pick Balanced, Performance or Quality. **Profiles → New profile** copies the currently selected settings. The profile picker beside **Launch Roblox** saves the selected profile immediately. Reopen the picker to see the checkmark, or choose **Manage profiles** to edit it. Changes in **Graphics** save to the selected profile immediately.
-3. Close any running Player and choose **Launch Roblox**. Lumio applies your profile before starting the desktop app. Sign in through Roblox. Lumio never needs account credentials or cookies.
+2. Pick Balanced, Performance or Quality. **Profiles → New profile** copies the currently selected settings. The profile picker beside **Play** or **Launch Roblox** saves the selected profile immediately. Reopen the picker to see the checkmark, or choose **Manage profiles** to edit it. Changes in **Graphics** save to the selected profile immediately.
+3. Close any running Player and choose **Launch Roblox**. On a featured game, open the profile picker to find this action. Lumio applies your profile before starting the desktop app. Sign in through Roblox. Lumio never needs account credentials or cookies.
 4. **Settings → Check for updates** compares the installed folder with the public Windows release. Different channels may report a different build. **Run installer** invokes the official setup flow.
 
 Lumio looks for the newest Player executable under `%LOCALAPPDATA%\Roblox\Versions\version-*`. Microsoft Store installs and custom installation paths are outside this detection scope. On other operating systems, you can edit profiles and open Roblox in a browser. Website mode does not apply graphics overrides or run the native client.
@@ -33,6 +33,10 @@ See the [feature guide and Froststrap comparison](docs/froststrap-coverage.md) f
 
 ## Home and search
 
+Home fills the window with a game cover when artwork is available. The slideshow alternates between **Recently played** and the discovery feed, skipping repeated games. Use the up and down arrows to change the featured game or pause the eight-second rotation. **Play** joins through the installed Windows Player with your selected profile. The info button opens the game page and servers.
+
+Scroll down or select **Browse games** to reveal both grids. Hover a card to preview its cover in the background. Scroll back up to return to the slideshow. With **Reduce motion** enabled, use the arrows to change slides manually. Without game artwork, Home opens with the standalone launcher controls and game lists.
+
 - **Search games** on Home or press **Ctrl+F**. Local matches appear immediately. Enter two or more characters to search Roblox by name, or paste a place ID or public game link. **More results** fetches another page when available. **Esc** or the clear button restores the current feed.
 - In **Ctrl+K**, choose **Games** to search Roblox, or use **Ctrl+G** from any page. The shortcut always focuses game search. Select **Games** again to return to Lumio search. Under **Settings → Appearance → Spotlight game search**, choose Ctrl+G, Ctrl+Shift+G, Alt+G or Ctrl+J. Ordinary Spotlight queries stay local. Home and Spotlight have independent queries. Live game searches send the search text to Roblox after a short typing pause.
 - **Discover** starts with a live page of up to 12 games. Lumio preloads more results near the bottom and decodes thumbnails roughly one screen ahead. Opening a game or another tab keeps visible Home covers and your scroll position. Use the floating up arrow to animate back to the top. Scroll again to interrupt the animation. Lumio rotates through public Roblox searches and follows page tokens, skipping duplicate games. It keeps up to 96 cards on screen and in scrollback. The feed pauses if the network fails or no new games are available. Use **Show more games** to retry.
@@ -41,7 +45,7 @@ See the [feature guide and Froststrap comparison](docs/froststrap-coverage.md) f
 - When a search matches those rules, choose **Blur slop** (default), **Filter slop** or **Show slop**. The choice carries across Home search, Spotlight’s Games mode and Quick Play, and survives restarts. Opening a blurred result shows its full details. The preference only affects search.
 - While Home is visible, Lumio refreshes recent games and up to 16 visible feed cards about every six seconds. Background refreshes update details in place and reuse unchanged images. They pause during search, on other pages and while minimized, and slow down after network failures.
 - The app requests current game names, player counts and thumbnails from Roblox’s public games and thumbnail APIs. Requests use public search topics, an ephemeral session ID, page tokens and game universe IDs. Lumio does not send its saved genre history or Player logs. The app verifies root place IDs for catalog entries. If the first search fails, Home shows **You are offline** and retries while visible. Use the refresh icon to retry immediately. Local name matches remain available in search.
-- On Windows, **Continue on this device** can show up to eight games from the latest 12 Player logs. Lumio checks up to 16 distinct place IDs, newest first. After Roblox resolves their universe IDs, multiple places in the same game share one entry. Replaying the game moves it to the front and retains the latest place as the join destination. Use the side arrows, a horizontal trackpad gesture or **Shift + mouse wheel** to slide through recent games. Cards match the size of Discover games. Both rows release decoded thumbnails outside a small buffer around the viewport. Returning to a card can download its image again. Lumio reads the last 512 KiB per log under `%LOCALAPPDATA%\Roblox\logs`. Lumio sends place IDs to Roblox to resolve the experience, name and thumbnail. The log files stay on your PC. Unavailable places retain their ID. Disable this lookup in **Advanced → Integrations**. Logs may be incomplete and may cover multiple Roblox accounts on the same Windows user profile.
+- On Windows, **Recently played** can show up to eight games from the latest 12 Player logs. Lumio checks up to 16 distinct place IDs, newest first. After Roblox resolves their universe IDs, multiple places in the same game share one entry. Replaying the game moves it to the front and retains the latest place as the join destination. Both grids release decoded thumbnails outside a small buffer around the viewport. The slideshow keeps its current cover and preloads neighbouring covers near the top of Home. Returning to a card can download its image again. Lumio reads the last 512 KiB per log under `%LOCALAPPDATA%\Roblox\logs`. Lumio sends place IDs to Roblox to resolve the experience, name and thumbnail. The log files stay on your PC. Unavailable places retain their ID. Disable this lookup in **Advanced → Integrations**. Logs may be incomplete and may cover multiple Roblox accounts on the same Windows user profile.
 - Use **Ctrl+K** to find **Recently played** or **Friends on Roblox**. The latter opens Roblox’s own connections page. Sign in on Roblox to see private activity. Lumio has no authenticated access to your social graph.
 - Press **Ctrl+K** or the search icon to find pages, profiles, settings, commands or games, including games not yet scrolled into view. Use **↑** and **↓** to select, **Enter** to open and **Esc** to dismiss.
 - The title bar checks the standard Windows installation and running Player processes about every three seconds. Click its status to refresh immediately. The GitHub icon opens the Lumio repository. Drag a blank area to move the window or double-click to maximize and restore.
@@ -58,13 +62,21 @@ Lumio requests up to five portraits per server using public player tokens or IDs
 
 **Play** and public server **Join** on this page use the registered Windows Roblox app directly. Lumio applies enabled settings first when Player is closed. It keeps the original place ID for subplaces. Roblox controls authentication, access, updates, server availability and joining. The separate Quick Play shortcut buttons follow the direct link preference in Integrations.
 
+## Statistics
+
+Open **Statistics** to review your current session, daily playtime and activity calendar.
+
+![Lumio Statistics with sample playtime data](docs/statistics.png)
+
 ## Appearance
 
 Open **Settings** to reveal a second sidebar. Choose **Appearance** or **Roblox Player** to scroll to that section. The back arrow or Esc returns to your previous page. **Reduce motion** makes section changes immediate.
 
-When you collapse the sidebar, hover over the Lumio logo or focus it with the keyboard to reveal the sidebar button.
+The navigation icons float in frosted groups. Select the Lumio logo in the top left to expand the labels. Select it again or use **Esc** to collapse them. The page stays in place.
 
-In **Settings → Appearance**, choose **Classic**, **Ocean**, **Forest**, **Dune**, **Iris** or **Bloom**. Each colour theme has Light and Dark variants. Choose **System** to follow your operating system. You can also press **Ctrl+K** and enter a theme name to apply it.
+![Expanded floating navigation with a sample game](docs/navigation.png)
+
+In **Settings → Appearance**, choose **Classic**, **Ocean**, **Forest**, **Dune**, **Iris**, **Bloom** or **Mono**. Mono automatically uses dark highlights on light backgrounds and light highlights on dark backgrounds. Other themes remember your highlight colour. The Play button adapts to both preferences. Each colour theme has Light and Dark variants. Choose **System** to follow your operating system. You can also press **Ctrl+K** and enter a theme name to apply it.
 
 The three previews use your chosen colours and cycle through the sidebar pages together. Use the arrows to step through them manually. Lumio saves changes immediately. New preferences use Blue. Existing installations keep their saved mode and highlight.
 

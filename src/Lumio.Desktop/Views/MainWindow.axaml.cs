@@ -22,7 +22,7 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer _sessionTimer = new();
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(5) };
     private readonly CancellationTokenSource _lifetime = new();
-    private bool _collapsed;
+    private bool _collapsed = true;
     private readonly TranslateTransform _markerOffset = new();
     private readonly TranslateTransform _pageOffset = new();
     private int _transition;
@@ -70,12 +70,29 @@ public partial class MainWindow : Window
         Pages.RenderTransform = _pageOffset;
         PageMarker.RenderTransform = _markerOffset;
         Loaded += (_, _) => PositionPage();
+        UpdateLayoutSize();
+        AddHandler(PointerPressedEvent, (_, e) =>
+        {
+            if (!_collapsed && e.Source is Visual target && !Sidebar.IsVisualAncestorOf(target))
+                SetCollapsed(true);
+        }, RoutingStrategies.Tunnel);
+        Sidebar.AddHandler(Button.ClickEvent, (_, e) =>
+        {
+            if (e.Source is Button b && b != Collapse && b.DataContext is not NavigationItem { OpensMenu: true }
+                && b.CommandParameter is not Section.Bootstrapper) SetCollapsed(true);
+        });
         Navigation.SizeChanged += (_, e) =>
         {
-            if (e.NewSize.Height != e.PreviousSize.Height) PositionPage();
+            PageMarker.Width = Math.Max(0, e.NewSize.Width - 26);
+            // Keep the hero's actions exposed while the floating menu opens over the page.
+            SizeHero();
+            if (e.NewSize.Height != e.PreviousSize.Height && _previousPage == model.Page) PositionPage();
         };
+        MainRail.SizeChanged += RealignMarker;
+        SubRail.SizeChanged += RealignMarker;
         TrackCaret();
         DataContext = model;
+        InitializeHome();
         SubRail.IsVisible = model.InSubmenu;
         MainRail.IsVisible = !model.InSubmenu;
         ToolHost.Show(model.Page);
@@ -390,6 +407,7 @@ public partial class MainWindow : Window
                 default: return;
             }
         }
+        else if (e.Key == Key.Escape && !_collapsed) SetCollapsed(true);
         else if (e.Key == Key.Escape && _model.ViewingGame) _model.CloseExperience();
         else if (e.Key == Key.Escape && _model.InSubmenu) _model.BackCommand.Execute(null);
         else return;
@@ -437,16 +455,31 @@ public partial class MainWindow : Window
         var ink = Color.Parse(dark ? colour.Dark : colour.Light);
         var family = _model.CurrentTheme;
         var palette = dark ? family.Dark : family.Light;
+        if (_model.Mono) ink = solid = ((ISolidColorBrush)palette.Ink).Color;
         Dictionary<string, IBrush> targets = new();
+        // Pair both light and dark accents with a legible foreground.
+        static double Linear(byte channel) => channel <= 10 ? channel / 3294.6 : Math.Pow((channel / 255d + .055) / 1.055, 2.4);
+        static IBrush Contrast(Color fill) =>
+            .2126 * Linear(fill.R) + .7152 * Linear(fill.G) + .0722 * Linear(fill.B) > .179 ? Brushes.Black : Brushes.White;
+        targets["OnAccent"] = Contrast(solid);
+        // Give Play a touch of the selected theme's ink, preserving the hue of the user's highlight.
+        var tone = ((ISolidColorBrush)palette.Ink).Color;
+        static byte Mix(byte value, byte tint) => (byte)Math.Round(.84 * value + .16 * tint);
+        var play = Color.FromRgb(Mix(solid.R, tone.R), Mix(solid.G, tone.G), Mix(solid.B, tone.B));
+        targets["PlayFill"] = new SolidColorBrush(play);
+        targets["OnPlay"] = Contrast(play);
+        foreach (var state in new[] { "", "PointerOver", "Pressed" })
+        {
+            targets["ToggleSwitchKnobFillOn" + state] = targets["CheckBoxCheckGlyphForegroundChecked" + state] = targets["OnAccent"];
+            targets["ToggleSwitchFillOn" + state] = new SolidColorBrush(solid);
+        }
         targets["Surface"] = palette.Surface;
         bool glass = _model.Backdrop > 0 || _model.ViewingGame;
         targets["MenuButton"] = glass ? new SolidColorBrush(dark ? Colors.White : Colors.Black, .075) : palette.Sidebar;
         targets["MenuSurface"] = glass && palette.Surface is ISolidColorBrush menu
             ? new SolidColorBrush(menu.Color, .96) : palette.Surface;
         SceneTint.Opacity = dark ? .63 : .79;
-        targets["Rail"] = _model.ViewingGame || (_model.Backdrop > 0 && OperatingSystem.IsWindows())
-            ? new SolidColorBrush(Colors.Black, dark ? .23 : .065)
-            : palette.Sidebar;
+        targets["Rail"] = new SolidColorBrush(((ISolidColorBrush)palette.Sidebar).Color, dark ? .72 : .81);
         targets["Sidebar"] = palette.Sidebar;
         targets["Ink"] = palette.Ink;
         targets["Hover"] = palette.Hover;
@@ -459,6 +492,7 @@ public partial class MainWindow : Window
         targets["Accent"] = new SolidColorBrush(ink);
         var accentBrush = new SolidColorBrush(solid);
         targets["SolidAccent"] = accentBrush;
+        targets["SliderThumbBackground"] = accentBrush;
         targets["SliderThumbBackgroundPointerOver"] = accentBrush;
         targets["SliderThumbBackgroundPressed"] = accentBrush;
         targets["SliderTrackValueFillPointerOver"] = accentBrush;
@@ -468,7 +502,6 @@ public partial class MainWindow : Window
         targets["Active"] = new SolidColorBrush(ink, dark ? 0.18 : 0.105);
         targets["Selected"] = new SolidColorBrush(ink, dark ? 0.1 : 0.05);
         Resources["SystemAccentColor"] = solid;
-        targets["ToggleSwitchFillOn"] = new SolidColorBrush(solid);
         targets["CheckBoxCheckBackgroundFillChecked"] = new SolidColorBrush(solid);
         targets["CheckBoxCheckBackgroundFillCheckedPointerOver"] = new SolidColorBrush(solid, .9);
         targets["CheckBoxCheckBackgroundFillCheckedPressed"] = new SolidColorBrush(solid, .8);
@@ -476,6 +509,14 @@ public partial class MainWindow : Window
         targets["CheckBoxCheckBackgroundStrokeUncheckedPointerOver"] = new SolidColorBrush(ink);
         targets["AccentButtonBackground"] = new SolidColorBrush(solid);
         FadePalette(targets);
+    }
+
+    private void RealignMarker(object? sender, SizeChangedEventArgs e)
+    {
+        // A centred group moves when short windows hide the two external links.
+        // Do not consume the previous page before its directional transition starts.
+        if (e.HeightChanged && _model.Page == _previousPage && (_model.InSubmenu ? sender == SubRail : sender == MainRail))
+            PositionPage();
     }
 
     // Read the actual row centre so footer spacing and compact mode need no
@@ -713,17 +754,23 @@ public partial class MainWindow : Window
     private void UpdateLayoutSize()
     {
         Classes.Set("short", Bounds.Height < 740);
-        Classes.Set("folded", _collapsed && Bounds.Width >= 970);
+        Classes.Set("folded", _collapsed);
         Classes.Set("small", Bounds.Width < 970);
-        if (Classes.Contains("compact") != (_collapsed || Bounds.Width < 970))
+        if (Classes.Contains("compact") != _collapsed)
             MotionPulse(Navigation, 220, 1.3);
-        Classes.Set("compact", _collapsed || Bounds.Width < 970);
-        Classes.Set("narrow", Bounds.Width < 880 || (Bounds.Width >= 970 && Bounds.Width < 1050));
+        Classes.Set("compact", _collapsed);
+        Classes.Set("narrow", Bounds.Width < 880);
     }
 
     private void ToggleSidebar(object? sender, RoutedEventArgs args)
     {
-        _collapsed = !_collapsed;
+        SetCollapsed(!_collapsed);
+    }
+
+    private void SetCollapsed(bool collapsed)
+    {
+        if (_collapsed == collapsed) return;
+        _collapsed = collapsed;
         UpdateLayoutSize();
     }
 

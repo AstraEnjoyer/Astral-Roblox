@@ -36,6 +36,10 @@ public sealed partial class MainViewModel
         Experience = null;
     }
 
+    [RelayCommand]
+    private Task PlayFeatured(GameCard? card) => card == null
+        ? Task.CompletedTask : StartExperience(card.Game.PlaceId, null);
+
     private Task StartExperience(long place, Guid? instance) => ToolAction(async () =>
     {
         Detect();

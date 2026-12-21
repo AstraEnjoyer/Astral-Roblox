@@ -145,7 +145,7 @@
               <TextBlock Classes="title" Text="{Binding PlayerStatus}"/>
               <TextBlock Classes="sub" Text="{Binding PlayerDetail}"/>
             </StackPanel>
-            <Button Grid.Column="1" Classes="primary" Content="{Binding LaunchLabel}" IsEnabled="{Binding CanLaunch}" Command="{Binding LaunchCommand}"/>
+            <Button Grid.Column="1" Classes="primary play" Content="{Binding LaunchLabel}" IsEnabled="{Binding CanLaunch}" Command="{Binding LaunchCommand}"/>
           </Grid>
         </Border>
         <TextBlock Classes="title section" Text="On launch"/>
@@ -457,7 +457,7 @@
           <Button Grid.Column="2" VerticalAlignment="Stretch" Content="Shortcut" Click="SaveShortcut"/>
           <Button Grid.Column="3" VerticalAlignment="Stretch" Content="Servers" Command="{Binding Inspect}"/>
           <Button Grid.Column="4" VerticalAlignment="Stretch" Content="Places" Command="{Binding Places}" ToolTip.Tip="Other publicly listed places"/>
-          <Button Grid.Column="5" Content="Play" Command="{Binding Play}" VerticalAlignment="Stretch" Classes="primary"/>
+          <Button Grid.Column="5" Content="Play" Command="{Binding Play}" VerticalAlignment="Stretch" Classes="primary play"/>
         </Grid>
       </Border>
     </DataTemplate>

@@ -184,7 +184,7 @@
     <Style Selector="Button.nav">
       <Setter Property="HorizontalAlignment" Value="Stretch"/>
       <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-      <Setter Property="Height" Value="43"/><Setter Property="Padding" Value="13,0"/>
+      <Setter Property="Height" Value="40"/><Setter Property="Padding" Value="10,0"/>
       <Setter Property="FontSize" Value="14"/>
     </Style>
     <!-- Keep the hover colour constant. Interpolating Transparent (white RGB)
@@ -215,13 +215,17 @@
     </Style>
     <Style Selector="Button.nav:pointerover"><Setter Property="Background" Value="Transparent"/></Style>
     <Style Selector="Button.nav.current">
-      <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
+      <Setter Property="Foreground" Value="{DynamicResource OnAccent}"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
     </Style>
     <Style Selector="Button.primary">
       <Setter Property="Background" Value="{DynamicResource Ink}"/>
       <Setter Property="Foreground" Value="{DynamicResource Surface}"/>
       <Setter Property="BorderThickness" Value="0"/>
+    </Style>
+    <Style Selector="Button.primary.play">
+      <Setter Property="Background" Value="{DynamicResource PlayFill}"/>
+      <Setter Property="Foreground" Value="{DynamicResource OnPlay}"/>
     </Style>
     <Style Selector="Button.primary:pointerover"><Setter Property="Opacity" Value="0.85"/></Style>
     <Style Selector="Window.motion Button:not(.flagsHeader):not(.menuChoice):pressed"><Setter Property="RenderTransform" Value="scale(0.96)"/></Style>

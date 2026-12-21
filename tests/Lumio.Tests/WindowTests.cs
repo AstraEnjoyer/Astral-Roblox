@@ -441,30 +441,157 @@ public class WindowTests : Fixture
         public Task<byte[]> DownloadAsync(Uri uri, CancellationToken token) => throw new NotSupportedException();
     }
 
-    [AvaloniaFact]
-    public async Task ShiftWheelCombinesTicksAndLeavesPageInPlace()
+    private sealed class FeatureService : IDiscovery
     {
-        var model = new MainViewModel(Store, PlayerService) { ReducedMotion = false };
+        public Dictionary<Uri, byte[]> Images { get; } = [];
+        public Task<GameDetails[]> FetchAsync(Game[] games, CancellationToken token) => Task.FromResult<GameDetails[]>([]);
+        public Task<GamePage> SearchAsync(string topic, string? cursor, CancellationToken token) => Task.FromResult(new GamePage([], null));
+        public Task<byte[]> DownloadAsync(Uri uri, CancellationToken token) => Task.FromResult(Images[uri]);
+    }
+
+    [AvaloniaFact]
+    public async Task FeaturedGameFollowsTheArtAndTheViewport()
+    {
+        PlayerService.SupportsPlayer = true;
+        PlayerService.Installation = new Player("version-ready");
+        PlayerService.Recents = [91, 92];
+        var service = new FeatureService();
+        var model = new MainViewModel(Store, PlayerService, service) { Minimize = false, ReducedMotion = true, ThemeIndex = 1 };
+        await model.PollAsync(true, default);
+        // Deterministic covers, including the same universe in both lists.
+        void Paint(GameCard card, long id, string name, string colour)
+        {
+            card.Apply(new GameDetails(card.Game.PlaceId, name, 4250, new Uri($"https://t0.rbxcdn.com/{id}"))
+                { UniverseId = id, Genre = "Adventure" });
+            var cover = new RenderTargetBitmap(new PixelSize(768, 432));
+            using (var dc = cover.CreateDrawingContext())
+            {
+                dc.FillRectangle(new LinearGradientBrush
+                {
+                    StartPoint = RelativePoint.TopLeft, EndPoint = RelativePoint.BottomRight,
+                    GradientStops = { new(Colors.MidnightBlue, 0), new(Color.Parse(colour), 1) }
+                }, new Rect(0, 0, 768, 432));
+                dc.DrawEllipse(Brushes.LemonChiffon, null, new Point(540, 187), 82, 82);
+                dc.DrawGeometry(Brushes.MidnightBlue, null, Geometry.Parse("M0 230L300 100L515 321L670 196L768 258V432H0Z"));
+            }
+            using var bytes = new MemoryStream();
+            cover.Save(bytes);
+            service.Images[card.Details!.Thumbnail!] = bytes.ToArray();
+            card.ReplaceThumbnail(cover, card.Details.Thumbnail);
+        }
+        var recent = model.Browse.Recent;
+        Paint(recent[0], 100, "Sunset Valley", "#FF8061");
+        Paint(recent[1], 200, "Night Shift", "#82AEFF");
+        foreach (var (i, name) in new[] { "Sunset Valley", "Summit", "Daybreak", "Northbound" }.Index())
+        {
+            var card = new GameCard(new Game(300 + i, 100 + i, name, "Adventure"), _ => { });
+            Paint(card, 100 + i, name, i % 2 == 0 ? "#FF8061" : "#41DEBB");
+            model.Browse.VisibleGames.Add(card);
+        }
+        var window = new MainWindow(model);
+        window.Show();
+        try
+        {
+            var home = window.FindControl<HomePage>("HomeView")!;
+            var art = window.FindControl<Image>("StageArt")!;
+            var scroll = window.FindControl<ScrollViewer>("Scroll")!;
+            var front = home.FindControl<Grid>("Front")!;
+            var play = home.FindControl<Button>("PlayFeatured")!;
+            Capture(window, "feature");
+            Assert.Same(recent[0].Cover, art.Source);
+            Assert.Equal(scroll.Bounds.Height, front.Bounds.Height);
+            Assert.Same(window.Resources["PlayFill"], play.Background);
+            Assert.Same(window.Resources["OnPlay"], play.Foreground);
+            ClickControl(window, "Toggle sidebar");
+            Capture(window, "feature-expanded");
+            Assert.Equal(205, window.FindControl<Border>("PageMarker")!.Width);
+            ClickControl(window, "Toggle sidebar");
+            ClickControl(window, "Next featured game");
+            Assert.Same(model.Browse.VisibleGames[1].Cover, art.Source);
+            ClickControl(window, "Play featured game");
+            if (model.PlayFeaturedCommand.ExecutionTask is { } launch) await launch;
+            Assert.Equal(301L, PlayerService.Joined?.Place);
+            ClickControl(window, "Previous featured game");
+            ClickControl(window, "View featured game");
+            Assert.Equal(91L, model.Experience?.Place);
+            Press(window, PhysicalKey.Escape);
+            Capture(window, "feature-back");
+            Assert.Same(recent[0].Cover, art.Source);
+            ClickControl(window, "Browse games");
+            Assert.True(scroll.Offset.Y > 0);
+            for (int i = 0; i < 30 && !recent[1].HasThumbnail; i++) await Task.Delay(20);
+            Assert.True(recent[1].HasThumbnail);
+            var tile = home.FindControl<ItemsControl>("RecentCards")!.ContainerFromIndex(1)!;
+            window.MouseMove(tile.TranslatePoint(new Rect(tile.Bounds.Size).Center, window)!.Value);
+            Capture(window, "feature-grid");
+            Assert.Same(recent[1].Cover, art.Source);
+            Assert.True(Assert.IsType<BlurEffect>(art.Effect).Radius > 1);
+            window.Width = 720;
+            window.Height = 590;
+            window.MouseMove(new Point(4, 5));
+            scroll.Offset = default;
+            Capture(window, "feature-small");
+            var marker = window.FindControl<Border>("PageMarker")!;
+            var selected = window.GetVisualDescendants().OfType<Button>()
+                .Single(b => b.IsEffectivelyVisible && b.Classes.Contains("nav") && b.Classes.Contains("current"));
+            Assert.Equal(selected.TranslatePoint(default, window), marker.TranslatePoint(default, window));
+            Assert.Same(recent[0].Cover, art.Source);
+            Assert.Null(art.Effect);
+            model.ReducedMotion = false;
+            scroll.Offset = new Vector(0, scroll.Viewport.Height / 2);
+            Capture(window, "feature-half");
+            Assert.InRange(Assert.IsType<BlurEffect>(art.Effect).Radius, 9, 13);
+            scroll.Offset = default;
+            window.UpdateLayout();
+            ClickControl(window, "Pause slideshow");
+            Assert.Equal("Resume slideshow", AutomationProperties.GetName(home.FindControl<Button>("Pause")!));
+            // Trigger directly so we can observe the first frame before the headless dispatcher drains it.
+            var next = home.GetVisualDescendants().OfType<Button>()
+                .Single(b => AutomationProperties.GetName(b) == "Next featured game");
+            var motion = Assert.IsType<TranslateTransform>(art.RenderTransform);
+            next.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Assert.True(motion.Y > 0);
+            Capture(window, "feature-motion");
+            for (var i = 0; i < 50 && motion.Y > 0; i++)
+            {
+                await Task.Delay(20);
+                AvaloniaHeadlessPlatform.ForceRenderTimerTick(1);
+            }
+            Assert.Equal(0, motion.Y);
+            Assert.Null(art.Effect);
+            Assert.Null(window.FindControl<Image>("LeavingArt")!.Source);
+            Assert.Same(model.Browse.VisibleGames[1].Cover, art.Source);
+            Assert.Equal("Summit", home.FindControl<TextBlock>("GameTitle")!.Text);
+            Press(window, PhysicalKey.F, RawInputModifiers.Control);
+            Capture(window, "feature-search");
+            var input = home.FindControl<TextBox>("GameInput")!;
+            Assert.True(input.IsFocused);
+            Assert.InRange(input.TranslatePoint(default, scroll)!.Value.Y, 0, scroll.Bounds.Height - input.Bounds.Height);
+        }
+        finally { window.Close(); }
+    }
+
+    [AvaloniaFact]
+    public void RecentGridUsesTheSameColumnsAsDiscovery()
+    {
+        var model = new MainViewModel(Store, PlayerService);
         model.Browse.SetRecent(Game.Catalog.Take(8).Select(g => g.PlaceId).ToArray());
         var window = new MainWindow(model);
         window.Show();
         try
         {
-            window.UpdateLayout();
-            var outer = window.FindControl<ScrollViewer>("Scroll")!;
-            var history = window.FindControl<HomePage>("HomeView")!.FindControl<ScrollViewer>("HistoryScroll")!;
-            var point = history.TranslatePoint(new Point(150, 35), window)!.Value;
-            window.MouseWheel(point, new Vector(0, -1), RawInputModifiers.Shift);
-            window.MouseWheel(point, new Vector(0, -1), RawInputModifiers.Shift);
-            Assert.True(history.Offset.X < 260);
-            await Task.Delay(320);
-            AvaloniaHeadlessPlatform.ForceRenderTimerTick(3);
-            Dispatcher.UIThread.RunJobs();
-            Assert.InRange(history.Offset.X, 259, 261);
-            Assert.Equal(0, outer.Offset.Y);
-            model.ReducedMotion = true;
-            window.MouseWheel(point, new Vector(0, 1), RawInputModifiers.Shift);
-            Assert.InRange(history.Offset.X, 129, 131);
+            var cards = window.FindControl<HomePage>("HomeView")!.FindControl<ItemsControl>("RecentCards")!;
+            foreach (var (width, columns) in new[] { (1180, 4), (720, 3) })
+            {
+                window.Width = width;
+                Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
+                var first = cards.ContainerFromIndex(0)!.Bounds;
+                var next = cards.ContainerFromIndex(columns)!.Bounds;
+                Assert.Equal(first.X, next.X);
+                Assert.True(next.Y >= first.Bottom);
+                Assert.Equal(first.Y, cards.ContainerFromIndex(columns - 1)!.Bounds.Y);
+            }
         }
         finally { window.Close(); }
     }
@@ -664,11 +791,8 @@ public class WindowTests : Fixture
         try
         {
             Capture(window, "history-row");
-            var history = window.FindControl<HomePage>("HomeView")!.FindControl<ScrollViewer>("HistoryScroll")!;
-            ClickControl(window, "Next recent games");
-            Assert.True(history.Offset.X > 0);
-            ClickControl(window, "Previous recent games");
-            Assert.Equal(0, history.Offset.X);
+            var recent = window.FindControl<HomePage>("HomeView")!.FindControl<ItemsControl>("RecentCards")!;
+            Assert.Equal(model.Browse.Recent.Length, recent.ItemCount);
             model.Browse.Recent.First().Open.Execute(null);
             Capture(window, "before-servers");
             var page = window.FindControl<ExperiencePage>("ExperienceView")!;
@@ -752,6 +876,9 @@ public class WindowTests : Fixture
         try
         {
             var toggle = window.FindControl<Button>("Collapse")!;
+            Assert.Contains("folded", window.Classes);
+            ClickAt(window, toggle);
+            Assert.DoesNotContain("folded", window.Classes);
             var origin = toggle.Bounds.Center;
             ClickAt(window, toggle);
             Assert.Contains("folded", window.Classes);
@@ -764,6 +891,7 @@ public class WindowTests : Fixture
             Assert.Equal(0, window.FindControl<Border>("RailLogo")!.Opacity);
             ClickAt(window, toggle);
             Assert.DoesNotContain("folded", window.Classes);
+            ClickAt(window, toggle);
             model.Browse.Catalog.First().Open.Execute(null);
             Capture(window, "experience");
             Assert.True(model.ViewingGame);
@@ -848,7 +976,16 @@ public class WindowTests : Fixture
                     ClickControl(window, $"{mode} theme");
                     var colours = mode == Appearance.Dark ? family.Dark : family.Light;
                     Assert.Same(colours.Surface, window.FindControl<Border>("Shell")!.Background);
-                    Assert.Same(colours.Sidebar, window.FindControl<Border>("Sidebar")!.Background);
+                    Assert.Null(window.FindControl<Border>("Sidebar")!.Background);
+                    var accent = ((ISolidColorBrush)window.Resources["SolidAccent"]!).Color;
+                    if (family.Name == ColourScheme.Mono)
+                    {
+                        Assert.Equal(((ISolidColorBrush)colours.Ink).Color, accent);
+                        Assert.Equal(accent, ((ISolidColorBrush)window.Resources["PlayFill"]!).Color);
+                        Assert.Equal(mode == Appearance.Dark ? Colors.Black : Colors.White,
+                            ((ISolidColorBrush)window.Resources["OnPlay"]!).Color);
+                    }
+                    else Assert.Equal(Color.Parse("#119A99"), accent);
                     if (Environment.GetEnvironmentVariable("LUMIO_CAPTURE_DIR") != null)
                         Capture(window, $"{family.Name}-{mode}");
                 }
@@ -858,7 +995,7 @@ public class WindowTests : Fixture
             Assert.False(model.Dark);
             ClickControl(window, "Dark theme");
             Assert.True(model.Dark);
-            Assert.Equal(ColourScheme.Bloom, model.CurrentTheme.Name);
+            Assert.Equal(ColourScheme.Mono, model.CurrentTheme.Name);
             ClickControl(window, "System theme");
             ClickControl(window, "Ocean colour theme");
             Assert.True(model.SystemSelected);
@@ -1492,7 +1629,14 @@ public class WindowTests : Fixture
         window.UpdateLayout();
         var label = window.GetVisualDescendants().OfType<TextBlock>()
             .FirstOrDefault(t => t.IsEffectivelyVisible && t.Text == text && t.FindAncestorOfType<Button>() != null);
-        Assert.True(label != null, $"Missing button {text}");
+        if (label == null)
+        {
+            var nav = window.GetVisualDescendants().OfType<Button>().FirstOrDefault(b =>
+                b.IsEffectivelyVisible && b.Classes.Contains("nav") && AutomationProperties.GetName(b) == text);
+            Assert.True(nav != null, $"Missing button {text}");
+            ClickAt(window, nav);
+            return;
+        }
         var point = label.TranslatePoint(new Point(3, 4), window)!.Value;
         window.MouseMove(point);
         window.MouseDown(point, MouseButton.Left);

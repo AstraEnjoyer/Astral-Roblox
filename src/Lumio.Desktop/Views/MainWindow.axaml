@@ -20,24 +20,23 @@
   </Window.Resources>
   <Window.Styles>
     <Style Selector="Border#Sidebar">
-      <Setter Property="Width" Value="232"/>
+      <Setter Property="Width" Value="231"/>
     </Style>
     <Style Selector="Window.motion Border#Sidebar">
       <Setter Property="Transitions">
-        <Transitions><DoubleTransition Property="Width" Duration="0:0:0.22" Easing="CubicEaseOut"/></Transitions>
+        <Transitions><DoubleTransition Property="Width" Duration="0:0:0.24" Easing="CubicEaseOut"/></Transitions>
       </Setter>
     </Style>
-    <Style Selector="Window.compact Border#Sidebar"><Setter Property="Width" Value="74"/></Style>
+    <Style Selector="Window.compact Border#Sidebar"><Setter Property="Width" Value="66"/></Style>
     <Style Selector="Window.compact TextBlock.wide, Window.compact StackPanel.wide, Window.compact v|Glyph.wide"><Setter Property="IsVisible" Value="False"/></Style>
-    <Style Selector="Border#PageMarker"><Setter Property="Width" Value="205"/></Style>
-    <Style Selector="Window.compact Border#PageMarker"><Setter Property="Width" Value="47"/></Style>
-    <Style Selector="Window.motion Border#PageMarker">
-      <Setter Property="Transitions"><Transitions><DoubleTransition Property="Width" Duration="0:0:0.22" Easing="CubicEaseOut"/></Transitions></Setter>
+    <Style Selector="v|RailGlass">
+      <Setter Property="Background" Value="{DynamicResource Rail}"/>
     </Style>
-    <Style Selector="Window.compact Button.nav">
-      <Setter Property="Width" Value="47"/><Setter Property="HorizontalAlignment" Value="Left"/>
+    <Style Selector="Button.nav">
+      <Setter Property="ClipToBounds" Value="True"/>
     </Style>
     <Style Selector="Window.compact StackPanel#Signature"><Setter Property="IsVisible" Value="False"/></Style>
+    <Style Selector="Window:not(.compact) TextBlock#Heading"><Setter Property="Opacity" Value="0"/></Style>
     <Style Selector="Button#Find"><Setter Property="HorizontalAlignment" Value="Right"/></Style>
     <Style Selector="Border#RailLogo"><Setter Property="Opacity" Value="0"/></Style>
     <Style Selector="Window.folded Button#Collapse Border#RailLogo"><Setter Property="Opacity" Value="1"/></Style>
@@ -47,10 +46,7 @@
     <Style Selector="Window.motion Border#RailLogo, Window.motion v|Glyph#RailIcon">
       <Setter Property="Transitions"><Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.16" Easing="CubicEaseOut"/></Transitions></Setter>
     </Style>
-    <Style Selector="Window.small Button#Collapse"><Setter Property="IsVisible" Value="False"/></Style>
     <Style Selector="Window.compact Button#Find"><Setter Property="IsVisible" Value="False"/></Style>
-    <Style Selector="Window.small Button#Find"><Setter Property="HorizontalAlignment" Value="Left"/></Style>
-    <Style Selector="Window.small Button#Find"><Setter Property="IsVisible" Value="True"/></Style>
     <Style Selector="Grid#SearchSlot"><Setter Property="Width" Value="0"/></Style>
     <Style Selector="Window.motion Grid#SearchSlot">
       <Setter Property="Transitions">
@@ -62,7 +58,6 @@
     <Style Selector="Button#FindCompact"><Setter Property="IsVisible" Value="False"/></Style>
     <Style Selector="Grid#ContentArea, Grid#TopBar"><Setter Property="Margin" Value="34,0"/></Style>
     <Style Selector="Window.small Grid#ContentArea, Window.small Grid#TopBar"><Setter Property="Margin" Value="24,0"/></Style>
-    <Style Selector="Window.compact TextBlock#WebTitle"><Setter Property="Opacity" Value="0"/></Style>
     <Style Selector="Window.short StackPanel#WebLinks"><Setter Property="IsVisible" Value="False"/></Style>
     <Style Selector="Button#ToTop:pointerover"><Setter Property="Background" Value="{DynamicResource Hover}"/></Style>
     <Style Selector="Button.launch">
@@ -83,7 +78,33 @@
     <Style Selector="Button.caption v|Glyph, v|Glyph.small"><Setter Property="Height" Value="16"/><Setter Property="Width" Value="16"/></Style>
   </Window.Styles>
   <Border Name="Shell" CornerRadius="14" ClipToBounds="True" Background="{DynamicResource Surface}">
-  <Grid ColumnDefinitions="Auto,*">
+  <Grid ColumnDefinitions="74,*">
+    <Grid Name="HomeStage" Grid.ColumnSpan="2" ClipToBounds="True" IsHitTestVisible="False" IsVisible="False">
+      <Image Name="LeavingArt" x:DataType="vm:GameCard" Source="{Binding Cover}" Stretch="UniformToFill" Margin="-28"/>
+      <Image Name="StageArt" x:DataType="vm:GameCard" Source="{Binding Cover}" Stretch="UniformToFill" Margin="-28"
+             RenderOptions.BitmapInterpolationMode="HighQuality"/>
+      <Border Background="{DynamicResource Surface}">
+        <Border.OpacityMask>
+          <LinearGradientBrush StartPoint="0%,50%" EndPoint="100%,50%">
+            <GradientStop Color="#F0000000" Offset="0"/>
+            <GradientStop Color="#BC000000" Offset="0.35"/>
+            <GradientStop Color="#17000000" Offset="0.85"/>
+            <GradientStop Color="#35000000" Offset="1"/>
+          </LinearGradientBrush>
+        </Border.OpacityMask>
+      </Border>
+      <Border Background="{DynamicResource Surface}">
+        <Border.OpacityMask>
+          <LinearGradientBrush StartPoint="50%,0%" EndPoint="50%,100%">
+            <GradientStop Color="#ED000000" Offset="0"/>
+            <GradientStop Color="#00000000" Offset="0.28"/>
+            <GradientStop Color="#00000000" Offset="0.68"/>
+            <GradientStop Color="#E6000000" Offset="1"/>
+          </LinearGradientBrush>
+        </Border.OpacityMask>
+      </Border>
+      <Border Name="GridShade" Background="{DynamicResource Surface}"/>
+    </Grid>
     <Grid Name="GameScene" Grid.ColumnSpan="2" IsHitTestVisible="False" ClipToBounds="True" Opacity="0">
       <Image Name="PreviousScene" Stretch="UniformToFill" Margin="-56">
         <Image.Effect><BlurEffect Radius="42"/></Image.Effect>
@@ -94,103 +115,6 @@
       <Border Background="#40040B1C"/>
       <Border Background="{DynamicResource Surface}" Name="SceneTint"/>
     </Grid>
-    <Border Name="Sidebar" Background="{DynamicResource Rail}" BorderThickness="0,0,1,0"
-            BorderBrush="{DynamicResource Line}" ClipToBounds="True">
-    <!-- The rail stays at its final width. Only its viewport changes while folding. -->
-    <Grid Width="205" HorizontalAlignment="Left" Margin="13,0,0,0" RowDefinitions="78,*,Auto" Name="Navigation" ClipToBounds="True">
-      <Canvas Grid.RowSpan="3" ZIndex="3" IsHitTestVisible="False">
-        <Border Name="PageMarker" Height="40" CornerRadius="20" Opacity="0" Background="{DynamicResource Active}"/>
-      </Canvas>
-      <Grid Name="Brand" Background="Transparent" PointerPressed="DragWindow">
-        <StackPanel Name="Signature" Orientation="Horizontal" Spacing="9" VerticalAlignment="Center" Margin="53,0,0,0">
-          <Image Width="31" Height="31" Source="/Assets/Lumio.png" RenderOptions.BitmapInterpolationMode="HighQuality"/>
-          <TextBlock Text="Lumio" FontSize="22" FontWeight="Bold" LetterSpacing="-0.8" VerticalAlignment="Center"/>
-        </StackPanel>
-        <Grid Margin="6,0,0,0">
-          <Button Name="Collapse" HorizontalAlignment="Left" Classes="icon" ToolTip.Tip="Toggle sidebar" Click="ToggleSidebar" AutomationProperties.Name="Toggle sidebar">
-            <Grid Width="24" Height="24" IsHitTestVisible="False">
-              <Border Name="RailLogo">
-                <Image Source="/Assets/Lumio.png" RenderOptions.BitmapInterpolationMode="HighQuality"/>
-              </Border>
-              <v:Glyph Name="RailIcon" Kind="Panel" Width="18" Height="18"/>
-            </Grid>
-          </Button>
-          <Button Name="Find" Classes="icon" ToolTip.Tip="Search Lumio  ·  Ctrl+K" Command="{Binding Search.ShowCommand}" AutomationProperties.Name="Search">
-            <v:Glyph Kind="Search"/>
-          </Button>
-        </Grid>
-      </Grid>
-      <StackPanel Name="MainRail" Grid.Row="1" Spacing="4" IsEnabled="{Binding !InSubmenu}">
-        <ItemsControl ItemsSource="{Binding PrimaryPages}" ItemTemplate="{StaticResource SidebarItem}"
-                      ItemsPanel="{StaticResource SidebarStack}"/>
-        <Button Classes="nav" ToolTip.Tip="Advanced" AutomationProperties.Name="Advanced"
-                Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:Section.Bootstrapper}">
-          <Grid ColumnDefinitions="Auto,*,Auto">
-            <v:Glyph Kind="Sliders"/>
-            <TextBlock Classes="wide" Text="Advanced" Margin="13,0,0,0" Grid.Column="1"/>
-            <v:Glyph Classes="wide small" Grid.Column="2" Kind="Chevron" Foreground="{DynamicResource Muted}"/>
-          </Grid>
-        </Button>
-        <StackPanel Name="WebLinks" Spacing="4">
-        <Border Classes="rule" Margin="10,14"/>
-        <TextBlock Name="WebTitle" Text="Roblox" Foreground="{DynamicResource Muted}" FontSize="12" FontWeight="SemiBold" Margin="13,0,0,6"/>
-        <Button Classes="nav" ToolTip.Tip="Roblox website"
-                Command="{Binding OpenCommand}" CommandParameter="{x:Static c:Destination.Website}">
-          <Grid ColumnDefinitions="Auto,*,Auto">
-            <v:Glyph Kind="Globe"/>
-            <TextBlock Classes="wide" Grid.Column="1" Margin="13,0,0,0" Text="Roblox website"/>
-            <v:Glyph Kind="External" Classes="wide small" Grid.Column="2" Foreground="{DynamicResource Muted}"/>
-          </Grid>
-        </Button>
-        <Button Classes="nav" ToolTip.Tip="Server status"
-                Command="{Binding OpenCommand}" CommandParameter="{x:Static c:Destination.Status}">
-          <Grid ColumnDefinitions="Auto,*,Auto">
-            <v:Glyph Kind="Pulse"/>
-            <TextBlock Classes="wide" Grid.Column="1" Margin="13,0,0,0" Text="Server status"/>
-            <v:Glyph Kind="External" Classes="wide small" Grid.Column="2" Foreground="{DynamicResource Muted}"/>
-          </Grid>
-        </Button>
-
-        </StackPanel>
-      </StackPanel>
-      <ItemsControl IsVisible="{Binding !InSubmenu}" Grid.Row="2" Margin="0,0,0,20" ItemsSource="{Binding FooterPages}"
-                    ItemTemplate="{StaticResource SidebarItem}" ItemsPanel="{StaticResource SidebarStack}"/>
-      <Grid Grid.Row="1" Grid.RowSpan="2" Name="SubRail" IsVisible="False" IsEnabled="{Binding InSubmenu}" RowDefinitions="Auto,*,Auto">
-        <StackPanel Spacing="4">
-          <Button Classes="nav" ToolTip.Tip="Back to main menu  ·  Esc" Command="{Binding BackCommand}" AutomationProperties.Name="Back to main menu">
-            <Grid ColumnDefinitions="Auto,*">
-              <v:Glyph Kind="Arrow" RenderTransform="rotate(180deg)"/>
-              <TextBlock Classes="wide" Grid.Column="1" Margin="13,0,0,0" Text="{Binding SubmenuTitle}" FontWeight="SemiBold"/>
-            </Grid>
-          </Button>
-          <Border Classes="rule" Margin="10,10,10,14"/>
-          <StackPanel IsVisible="{Binding SettingsMenu}" Spacing="4">
-            <Button Name="AppearanceLink" Classes="nav" Classes.current="{Binding !PlayerSection}" Click="GoToSetting"
-                    ToolTip.Tip="Appearance" AutomationProperties.Name="Go to Appearance">
-              <Grid ColumnDefinitions="Auto,*">
-                <v:Glyph Kind="Sun" Filled="{Binding !PlayerSection}"/>
-                <TextBlock Classes="wide" Grid.Column="1" Margin="13,0,0,0" Text="Appearance"/>
-              </Grid>
-            </Button>
-            <Button Name="PlayerLink" Classes="nav" Classes.current="{Binding PlayerSection}" Click="GoToSetting"
-                    ToolTip.Tip="Roblox Player" AutomationProperties.Name="Go to Roblox Player">
-              <Grid ColumnDefinitions="Auto,*">
-                <v:Glyph Kind="Monitor" Filled="{Binding PlayerSection}"/>
-                <TextBlock Classes="wide" Grid.Column="1" Margin="13,0,0,0" Text="Roblox Player"/>
-              </Grid>
-            </Button>
-          </StackPanel>
-          <ItemsControl IsVisible="{Binding !SettingsMenu}" ItemsSource="{Binding AdvancedPages}" ItemTemplate="{StaticResource SidebarItem}" ItemsPanel="{StaticResource SidebarStack}"/>
-        </StackPanel>
-        <StackPanel Grid.Row="2" Classes="wide" IsVisible="{Binding !SettingsMenu}" Margin="12,0,8,26" Spacing="5">
-          <TextBlock Classes="sub" Text="Active profile"/>
-          <TextBlock Text="{Binding ActiveName}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"/>
-        </StackPanel>
-      </Grid>
-    </Grid>
-
-    </Border>
-
     <Grid Grid.Column="1" RowDefinitions="78,*">
       <Border Background="Transparent" PointerPressed="DragWindow">
         <Grid Name="TopBar" ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto">
@@ -200,7 +124,7 @@
             <v:Glyph Kind="Search"/>
           </Button>
           </Grid>
-          <TextBlock Grid.Column="1" Name="Heading" Text="{Binding PageTitle}" FontSize="26" FontWeight="SemiBold"
+          <TextBlock Grid.Column="1" Name="Heading" Text="{Binding PageTitle}" TextTrimming="CharacterEllipsis" FontSize="26" FontWeight="SemiBold"
                      LetterSpacing="-0.8" VerticalAlignment="Center"/>
           <Button Grid.Column="2" Classes="flat status" Height="34" Padding="12,0" ToolTip.Tip="{Binding PlayerDetail}" Command="{Binding RefreshCommand}"
                   AutomationProperties.Name="Refresh Player detection" IsEnabled="{Binding !Busy}">
@@ -284,6 +208,106 @@
         </Grid>
       </Border>
     </Grid>
+    <Border Name="Sidebar" Grid.ColumnSpan="2" HorizontalAlignment="Left" Margin="12,0,0,0">
+      <Grid RowDefinitions="78,*,Auto" Name="Navigation" ClipToBounds="True">
+        <v:RailGlass Grid.Row="1" Margin="7,0" VerticalAlignment="Center" Height="{Binding #MainRail.Bounds.Height}" IsVisible="{Binding !InSubmenu}"/>
+        <v:RailGlass Grid.Row="1" Margin="7,0" VerticalAlignment="Center" Height="{Binding #SubRail.Bounds.Height}" IsVisible="{Binding InSubmenu}"/>
+        <v:RailGlass Grid.Row="2" Margin="7,0,7,20" IsVisible="{Binding !InSubmenu}"/>
+        <Canvas Grid.RowSpan="3" IsHitTestVisible="False">
+          <Border Name="PageMarker" Height="40" CornerRadius="20" Opacity="0" Background="{DynamicResource SolidAccent}" Canvas.Left="13"/>
+        </Canvas>
+        <Grid Name="Brand" ClipToBounds="True" Background="Transparent" PointerPressed="DragWindow">
+          <v:RailGlass Height="50" IsVisible="{Binding #Signature.IsVisible}"/>
+          <StackPanel Name="Signature" Orientation="Horizontal" Spacing="9" VerticalAlignment="Center" Margin="60,0,0,0">
+            <Image Width="31" Height="31" Source="/Assets/Lumio.png" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+            <TextBlock Text="Lumio" FontSize="22" FontWeight="Bold" LetterSpacing="-0.8" VerticalAlignment="Center"/>
+          </StackPanel>
+          <Grid Margin="16,0">
+            <Button Name="Collapse" HorizontalAlignment="Left" Classes="icon" ToolTip.Tip="Toggle sidebar" Click="ToggleSidebar" AutomationProperties.Name="Toggle sidebar">
+              <Grid Width="24" Height="24" IsHitTestVisible="False">
+                <Border Name="RailLogo">
+                  <Image Source="/Assets/Lumio.png" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                </Border>
+                <v:Glyph Name="RailIcon" Kind="Panel" Width="18" Height="18"/>
+              </Grid>
+            </Button>
+            <Button Name="Find" Classes="icon" ToolTip.Tip="Search Lumio  ·  Ctrl+K" Command="{Binding Search.ShowCommand}" AutomationProperties.Name="Search">
+              <v:Glyph Kind="Search"/>
+            </Button>
+          </Grid>
+        </Grid>
+        <StackPanel Name="MainRail" Grid.Row="1" VerticalAlignment="Center" Spacing="4" Margin="13,0" IsEnabled="{Binding !InSubmenu}">
+          <ItemsControl Margin="0,6,0,0" ItemsSource="{Binding PrimaryPages}" ItemTemplate="{StaticResource SidebarItem}"
+                        ItemsPanel="{StaticResource SidebarStack}"/>
+          <Button Classes="nav" ToolTip.Tip="Advanced" AutomationProperties.Name="Advanced"
+                  Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:Section.Bootstrapper}">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+              <v:Glyph Kind="Sliders"/>
+              <TextBlock Classes="wide" Text="Advanced" Margin="13,0,0,0" Grid.Column="1"/>
+              <v:Glyph Classes="wide small" Grid.Column="2" Kind="Chevron" Foreground="{DynamicResource Muted}"/>
+            </Grid>
+          </Button>
+          <StackPanel Name="WebLinks" Spacing="4">
+          <Border Classes="rule" Margin="10,8"/>
+          <Button Classes="nav" ToolTip.Tip="Roblox website"
+                  Command="{Binding OpenCommand}" CommandParameter="{x:Static c:Destination.Website}">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+              <v:Glyph Kind="Globe"/>
+              <TextBlock Classes="wide" Grid.Column="1" Margin="13,0,0,0" Text="Roblox website"/>
+              <v:Glyph Kind="External" Classes="wide small" Grid.Column="2" Foreground="{DynamicResource Muted}"/>
+            </Grid>
+          </Button>
+          <Button Classes="nav" ToolTip.Tip="Server status"
+                  Command="{Binding OpenCommand}" CommandParameter="{x:Static c:Destination.Status}">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+              <v:Glyph Kind="Pulse"/>
+              <TextBlock Classes="wide" Grid.Column="1" Margin="13,0,0,0" Text="Server status"/>
+              <v:Glyph Kind="External" Classes="wide small" Grid.Column="2" Foreground="{DynamicResource Muted}"/>
+            </Grid>
+          </Button>
+
+          </StackPanel>
+          <Border Height="2"/>
+        </StackPanel>
+        <ItemsControl IsVisible="{Binding !InSubmenu}" Grid.Row="2" Margin="13,6,13,26" ItemsSource="{Binding FooterPages}"
+                      ItemTemplate="{StaticResource SidebarItem}" ItemsPanel="{StaticResource SidebarStack}"/>
+        <Grid Grid.Row="1" VerticalAlignment="Center" Margin="13,0" Name="SubRail" IsVisible="False" IsEnabled="{Binding InSubmenu}" RowDefinitions="Auto,*,Auto">
+          <StackPanel Spacing="4" Margin="0,6">
+            <Button Classes="nav" ToolTip.Tip="Back to main menu  ·  Esc" Command="{Binding BackCommand}" AutomationProperties.Name="Back to main menu">
+              <Grid ColumnDefinitions="Auto,*">
+                <v:Glyph Kind="Arrow" RenderTransform="rotate(180deg)"/>
+                <TextBlock Classes="wide" Grid.Column="1" Margin="13,0,0,0" Text="{Binding SubmenuTitle}" FontWeight="SemiBold"/>
+              </Grid>
+            </Button>
+            <Border Classes="rule" Margin="10,10,10,14"/>
+            <StackPanel IsVisible="{Binding SettingsMenu}" Spacing="4">
+              <Button Name="AppearanceLink" Classes="nav" Classes.current="{Binding !PlayerSection}" Click="GoToSetting"
+                      ToolTip.Tip="Appearance" AutomationProperties.Name="Go to Appearance">
+                <Grid ColumnDefinitions="Auto,*">
+                  <v:Glyph Kind="Sun" Filled="{Binding !PlayerSection}"/>
+                  <TextBlock Classes="wide" Grid.Column="1" Margin="13,0,0,0" Text="Appearance"/>
+                </Grid>
+              </Button>
+              <Button Name="PlayerLink" Classes="nav" Classes.current="{Binding PlayerSection}" Click="GoToSetting"
+                      ToolTip.Tip="Roblox Player" AutomationProperties.Name="Go to Roblox Player">
+                <Grid ColumnDefinitions="Auto,*">
+                  <v:Glyph Kind="Monitor" Filled="{Binding PlayerSection}"/>
+                  <TextBlock Classes="wide" Grid.Column="1" Margin="13,0,0,0" Text="Roblox Player"/>
+                </Grid>
+              </Button>
+            </StackPanel>
+            <ItemsControl IsVisible="{Binding !SettingsMenu}" ItemsSource="{Binding AdvancedPages}" ItemTemplate="{StaticResource SidebarItem}" ItemsPanel="{StaticResource SidebarStack}"/>
+          </StackPanel>
+          <StackPanel Grid.Row="2" IsVisible="{Binding !SettingsMenu}">
+            <StackPanel Classes="wide" Width="170" HorizontalAlignment="Left" Margin="12,10,8,12" Spacing="5">
+              <TextBlock Classes="sub" Text="Active profile"/>
+              <TextBlock Text="{Binding ActiveName}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"/>
+            </StackPanel>
+          </StackPanel>
+        </Grid>
+      </Grid>
+    </Border>
+
     <Grid Grid.ColumnSpan="2" Background="#630A0A16" IsVisible="{Binding AwaitingLaunch}" KeyboardNavigation.TabNavigation="Cycle">
       <Border Width="390" VerticalAlignment="Center" HorizontalAlignment="Center" Background="{DynamicResource Surface}"
               BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="{x:Static v:SurfaceGeometry.RoomyRadius}" Padding="{x:Static v:SurfaceGeometry.RoomyPadding}">

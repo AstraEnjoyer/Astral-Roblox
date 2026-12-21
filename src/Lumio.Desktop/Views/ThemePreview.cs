@@ -73,24 +73,23 @@ public sealed class ThemePreview : Control
     private void DrawWindow(DrawingContext c, ThemePalette p)
     {
         Box(c, p.Surface, 0, 0, 256, 128, 0);
-        Box(c, p.Sidebar, 0, 0, 53, 128, 0);
-        Dot(c, Accent, 11, 11, 4.5);
+        var accent = Family.Name == ColourScheme.Mono ? p.Ink : Accent;
+        Dot(c, accent, 11, 11, 4.5);
         Box(c, p.Secondary, 19, 9, 21, 4);
         var pages = NavigationItem.Pages;
         var current = pages[Math.Abs(_offset) < .5 ? _from : _to];
         var rail = NavigationItem.Advanced(current) ? AdvancedPages : MainPages;
         double step = Math.Min(12, 88d / rail.Length);
+        var count = rail.Count(s => !NavigationItem.IsFooter(s));
+        Box(c, p.Sidebar, 2, 19, 49, (count - 1) * step + 16, 8);
+        if (count < rail.Length) Box(c, p.Sidebar, 2, 110 - step, 49, 16 + step, 8);
         for (int i = 0; i < rail.Length; i++)
         {
             double y = NavigationItem.IsFooter(rail[i]) ? 118 - (rail.Length - 1 - i) * step : 27 + i * step;
             bool active = rail[i] == current;
-            if (active)
-            {
-                using var tint = c.PushOpacity(.22);
-                Box(c, Accent, 4, y - 5, 45, 10, 5);
-            }
-            Dot(c, active ? Accent : p.Ring, 11, y, 2.5);
-            Box(c, active ? Accent : p.Ring, 19, y - 1.5, 18 + i * 7 % 11, 3);
+            if (active) Box(c, accent, 4, y - 5, 45, 10, 5);
+            Dot(c, active ? p.Surface : p.Ring, 11, y, 2.5);
+            Box(c, active ? p.Surface : p.Ring, 19, y - 1.5, 18 + i * 7 % 11, 3);
         }
 
         Box(c, p.Secondary, 63, 9, 14 + current.ToString().Length * 4, 5);
@@ -140,27 +139,28 @@ public sealed class ThemePreview : Control
 
     private void DrawPage(DrawingContext c, ThemePalette p, Section page)
     {
+        var accent = Family.Name == ColourScheme.Mono ? p.Ink : Accent;
         switch (page)
         {
             case Section.Home:
-                Header();
-                Box(c, p.Secondary, 0, 65, 36, 4);
-                Box(c, p.Line, 114, 62, 69, 10, 5);
-                for (int i = 0; i < 4; i++)
-                {
-                    Box(c, Tiles[i], i * 47, 78, 42, 24, 4);
-                    Box(c, p.Ring, i * 47, 106, 27, 3);
-                    Box(c, Tiles[(i + 1) % 4], i * 47, 115, 42, 10, 4);
-                }
+                Box(c, p.Sidebar, 0, 22, 183, 101, 7);
+                Dot(c, p.Line, 134, 68, 34);
+                Dot(c, p.Ring, 139, 62, 23);
+                Box(c, p.Secondary, 12, 46, 26, 3);
+                Box(c, p.Ink, 12, 55, 80, 10);
+                Box(c, p.Muted, 12, 71, 49, 3);
+                Box(c, accent, 12, 83, 34, 13, 7);
+                Box(c, p.Ring, 50, 83, 40, 13, 7);
+                for (int i = 0; i < 3; i++) Dot(c, p.Secondary, 174, 61 + i * 10, 3);
                 break;
 
             case Section.Profiles:
-                Box(c, Accent, 148, 22, 35, 9);
+                Box(c, accent, 148, 22, 35, 9);
                 Box(c, p.Ring, 0, 25, 55, 3);
                 for (int i = 0; i < 3; i++)
                 {
                     int x = i * 63;
-                    if (i == 0) Box(c, Accent, x - 1, 37, 59, 40, 6);
+                    if (i == 0) Box(c, accent, x - 1, 37, 59, 40, 6);
                     Box(c, p.Line, x, 38, 57, 38, 5);
                     Dot(c, Tiles[i], x + 11, 49, 5);
                     Box(c, p.Secondary, x + 6, 59, 31, 4);
@@ -174,10 +174,10 @@ public sealed class ThemePreview : Control
                 for (int i = 0; i < 7; i++)
                 {
                     int height = 10 + (i * 19 % 29);
-                    Box(c, Accent, 4 + i * 26, 84 - height, 17, height, 3);
+                    Box(c, accent, 4 + i * 26, 84 - height, 17, height, 3);
                 }
                 for (int i = 0; i < 30 * 7; i++)
-                    Box(c, i % 5 < 2 ? Accent : p.Line, i % 30 * 6, 91 + i / 30 * 5, 4, 4, 1);
+                    Box(c, i % 5 < 2 ? accent : p.Line, i % 30 * 6, 91 + i / 30 * 5, 4, 4, 1);
                 break;
 
             case Section.Activity:
@@ -217,14 +217,14 @@ public sealed class ThemePreview : Control
 
             case Section.Customize:
                 Box(c, p.Line, 0, 23, 183, 30, 5);
-                for (int i = 0; i < 4; i++) Dot(c, i == 1 ? Accent : p.Secondary, 22 + i * 46, 38, 6);
+                for (int i = 0; i < 4; i++) Dot(c, i == 1 ? accent : p.Secondary, 22 + i * 46, 38, 6);
                 Rows(59, 3, 0);
                 break;
             case Section.QuickPlay:
             case Section.Mods:
             case Section.Deployment:
                 Box(c, p.Line, 0, 23, 128, 15, 4);
-                Box(c, Accent, 135, 23, 48, 15, 4);
+                Box(c, accent, 135, 23, 48, 15, 4);
                 Rows(47, 4, 1);
                 break;
             case Section.GlobalSettings:
@@ -243,11 +243,6 @@ public sealed class ThemePreview : Control
         {
             Box(c, p.Line, 0, 22, 183, 34, 5);
             Box(c, p.Secondary, 10, 36, 45, 5);
-            if (page == Section.Home)
-            {
-                Box(c, p.Secondary, 95, 31, 40, 16, 4);
-                Box(c, p.Ring, 140, 31, 33, 16, 4);
-            }
         }
 
         void Rows(int top, int count, int toggles = 2, int height = 18)
@@ -261,7 +256,7 @@ public sealed class ThemePreview : Control
                 else if (i < count - toggles) Box(c, p.Ring, 133, y - 5, 42, 10);
                 else
                 {
-                    Box(c, i == count - 1 ? p.Ring : Accent, 158, y - 4.5, 17, 9, 5);
+                    Box(c, i == count - 1 ? p.Ring : accent, 158, y - 4.5, 17, 9, 5);
                     Dot(c, Brushes.White, i == count - 1 ? 163 : 170, y, 3);
                 }
             }

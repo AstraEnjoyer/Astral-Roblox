@@ -40,7 +40,10 @@ public sealed record ThemeFamily(ColourScheme Name, string Swatch, ThemePalette 
             new("#251F36", "#1B162B", "#F7F2FF", "#D0C4ED", "#B4A6CF", "#443959", "#3A2F50", "#706093")),
         new(ColourScheme.Bloom, "#D47898",
             new("#FFF5F8", "#F9E4EC", "#3B1E2B", "#76495C", "#865A6E", "#EFD2DF", "#F3D7E3", "#D9A6BC"),
-            new("#321F2A", "#26151F", "#FFF0F6", "#E9BDCF", "#CDA2B6", "#573545", "#4C2B3C", "#925C77"))
+            new("#321F2A", "#26151F", "#FFF0F6", "#E9BDCF", "#CDA2B6", "#573545", "#4C2B3C", "#925C77")),
+        new(ColourScheme.Mono, "#818181",
+            new("#FAFAFA", "#F0F0F0", "#101010", "#4D4D4D", "#646464", "#DEDEDE", "#E7E7E7", "#BEBEBE"),
+            new("#101010", "#1B1B1B", "#FAFAFA", "#C8C8C8", "#AAAAAA", "#303030", "#282828", "#565656"))
     ];
 }
 
