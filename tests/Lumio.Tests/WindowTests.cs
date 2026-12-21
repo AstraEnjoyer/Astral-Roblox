@@ -592,6 +592,10 @@ public class WindowTests : Fixture
             Assert.True(scroll.Offset.Y > 0);
             window.MouseMove(new Point(4, 5));
             Capture(window, "feature-theme");
+            var vignette = window.ArtLayers.Children.OfType<Border>().Where(b => b.Classes.Contains("vignette")).ToArray();
+            Assert.Equal(2, vignette.Length);
+            Assert.True(RenderOptions.GetRequiresFullOpacityHandling(window.HomeStage));
+            Assert.All(vignette, edge => Assert.Equal(1, edge.Opacity));
             Assert.Equal(0, window.ArtLayers.Opacity);
             for (int i = 0; i < 30 && !recent[1].HasThumbnail; i++) await Task.Delay(20);
             Assert.True(recent[1].HasThumbnail);
@@ -606,6 +610,7 @@ public class WindowTests : Fixture
             window.MouseMove(new Point(4, 5));
             scroll.Offset = default;
             Capture(window, "feature-small");
+            Assert.All(vignette, edge => Assert.Equal(.78, edge.Opacity));
             Assert.Equal(1, window.ArtLayers.Opacity);
             var marker = window.FindControl<Border>("PageMarker")!;
             var selected = window.GetVisualDescendants().OfType<Button>()
@@ -614,6 +619,12 @@ public class WindowTests : Fixture
             Assert.Same(recent[0].Cover, art.Source);
             Assert.Null(art.Effect);
             model.ReducedMotion = false;
+            bool vignetteFaded = false;
+            vignette[0].PropertyChanged += (_, e) =>
+            {
+                if (e.Property == Visual.OpacityProperty && vignette[0].Opacity is > .78 and < 1)
+                    vignetteFaded = true;
+            };
             bool entered = false;
             tile.PropertyChanged += (_, e) =>
             {
@@ -637,6 +648,7 @@ public class WindowTests : Fixture
                 }
             }
             await SettleBackdrop(1);
+            Assert.True(vignetteFaded);
             Assert.Equal(1, window.ArtLayers.Opacity);
             var previewBlur = Assert.IsType<BlurEffect>(art.Effect).Radius;
             // A headless capture can drain the entire animation. Inspect the layers
