@@ -96,10 +96,11 @@ public sealed class RollingText : TextBlock
             return;
         }
 
-        // Cubic ease-out with a small settle. Vertical shutter samples follow its velocity.
+        // Smooth acceleration and braking, with peak speed just before halfway.
         double t = elapsed / _duration, u = 1 - t;
-        double progress = 1 - 1.6 * u * u * u + .6 * u * u;
-        double blur = Math.Abs(4.8 * u * u - 1.2 * u) * FontSize * .030 * (model?.MotionBlur ?? 50) / 100;
+        double progress = t * t * (3 - 2 * t + 2 * u * u);
+        double velocity = 2 * t * u * (5 - 4 * t);
+        double blur = velocity * FontSize * .066 * (model?.MotionBlur ?? 50) / 100;
         using (context.PushTransform(Matrix.CreateTranslation(origin.X, origin.Y)))
             DrawRoll(context, _previous, _roll, progress, blur);
         if (!_queued)

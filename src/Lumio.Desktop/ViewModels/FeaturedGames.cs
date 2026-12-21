@@ -7,6 +7,8 @@ internal sealed class FeaturedGames
     private GameCard[] _cards = [];
     private int _index;
     public GameCard? Current => _cards.Length == 0 ? null : _cards[_index];
+    public int Count => _cards.Length;
+    public int Index => _index;
     public bool Multiple => _cards.Length > 1;
 
     public void Update(DiscoveryViewModel browse, bool chooseLoaded)

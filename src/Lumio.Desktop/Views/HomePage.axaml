@@ -31,6 +31,27 @@
       <Setter Property="BorderBrush" Value="{DynamicResource Line}"/>
     </Style>
     <Style Selector="Button.featureAction:pointerover"><Setter Property="Background" Value="{DynamicResource Hover}"/></Style>
+    <Style Selector="Button.slideArrow">
+      <Setter Property="Width" Value="44"/>
+      <Setter Property="Padding" Value="0"/>
+      <Setter Property="HorizontalContentAlignment" Value="Center"/>
+      <Setter Property="Background" Value="#55000000"/>
+      <Setter Property="BorderBrush" Value="#42FFFFFF"/>
+    </Style>
+    <Style Selector="Window.motion Button.slideArrow">
+      <Setter Property="Opacity" Value="0"/>
+      <Setter Property="Transitions">
+        <Transitions>
+          <DoubleTransition Property="Opacity" Duration="0:0:0.32" Easing="CubicEaseOut"/>
+          <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.14" Easing="CubicEaseOut"/>
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="Button.slideArrow:pointerover"><Setter Property="Background" Value="#88000000"/></Style>
+    <Style Selector="Window.motion Grid.hint Button.slideArrow, Window.motion Button.slideArrow.near, Window.motion Button.slideArrow:focus-visible, Window.motion Button.slideArrow:pointerover, Window.motion Button.slideArrow:pressed">
+      <Setter Property="Opacity" Value="1"/>
+    </Style>
+    <Style Selector="Window.motion Button.slideArrow:pressed"><Setter Property="RenderTransform" Value="scale(0.92)"/></Style>
     <Style Selector="TextBlock#PickerLabel"><Setter Property="MaxWidth" Value="130"/></Style>
     <Style Selector="Window.small TextBlock#PickerLabel"><Setter Property="MaxWidth" Value="88"/></Style>
     <Style Selector="TextBlock#GameTitle"><Setter Property="FontSize" Value="56"/></Style>
@@ -165,20 +186,20 @@
           </Button>
         </StackPanel>
       </StackPanel>
-      <StackPanel Name="SlideControls" Orientation="Horizontal" IsVisible="False" Spacing="7" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,0,30">
-        <Button Name="Previous" Classes="featureAction" Click="Step" Width="44" Padding="0" HorizontalContentAlignment="Center"
+      <Grid Name="SlideControls" IsVisible="False">
+        <Button Name="Previous" Classes="featureAction slideArrow" Click="Step" HorizontalAlignment="Left"
                 AutomationProperties.Name="Previous featured game" ToolTip.Tip="Previous game">
-          <v:Glyph Kind="Chevron" RenderTransform="rotate(180deg)"/>
+          <v:Glyph Kind="Chevron" RenderTransform="rotate(180deg)" Foreground="White"/>
         </Button>
-        <Button Name="Pause" Classes="featureAction" Click="TogglePause" Width="44" Padding="0" HorizontalContentAlignment="Center"
-                AutomationProperties.Name="Pause slideshow" ToolTip.Tip="Pause slideshow">
-          <Path Name="PauseIcon" Fill="{DynamicResource Ink}" Stretch="Uniform" Width="12" Height="14" Data="M0 0H4V14H0Z M8 0H12V14H8Z"/>
-        </Button>
-        <Button Classes="featureAction" Click="Step" Width="44" Padding="0" HorizontalContentAlignment="Center"
+        <Button Name="Next" Classes="featureAction slideArrow" Click="Step" HorizontalAlignment="Right"
                 AutomationProperties.Name="Next featured game" ToolTip.Tip="Next game">
-          <v:Glyph Kind="Chevron"/>
+          <v:Glyph Kind="Chevron" Foreground="White"/>
         </Button>
-      </StackPanel>
+        <Button Name="Pause" Classes="flat" Click="TogglePause" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                Margin="0,0,0,34" Padding="7,12" CornerRadius="16" AutomationProperties.Name="Pause slideshow" ToolTip.Tip="Pause slideshow">
+          <v:SlideMeter Name="Meter" Height="7" Foreground="{DynamicResource Ink}"/>
+        </Button>
+      </Grid>
       <Button Name="BrowseGames" Classes="flat" CornerRadius="20" IsVisible="False" Click="BrowseBelow" Margin="0,0,0,32"
               VerticalAlignment="Bottom" HorizontalAlignment="Center" AutomationProperties.Name="Browse games">
         <StackPanel Orientation="Horizontal" Spacing="8">

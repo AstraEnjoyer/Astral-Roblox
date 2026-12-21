@@ -2,7 +2,6 @@ using Lumio.Desktop.ViewModels;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Automation;
-using Avalonia.Media;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
@@ -157,12 +156,13 @@ public partial class HomePage : UserControl
         Library.MinHeight = visible ? height : 0;
         Caption.DataContext = card;
         Launch.IsVisible = !visible;
-        FeatureCopy.Margin = visible ? new Thickness(6, 0, 60, 54) : new Thickness(0, 10, 0, 4);
+        FeatureCopy.Margin = visible ? new Thickness(Rotation.Multiple ? 64 : 6, 0, 60, 54) : new Thickness(0, 10, 0, 4);
         BrowseGames.IsVisible = Caption.IsVisible = PlayFeatured.IsVisible = ViewGame.IsVisible = visible;
         ViewGame.Command = card?.Open;
         PlayFeatured.CommandParameter = card;
         SlideControls.IsVisible = visible && Rotation.Multiple;
-        Pause.IsVisible = !reduced;
+        Pause.IsHitTestVisible = Pause.Focusable = !reduced;
+        UpdateMeter(reduced);
         if (card != null && DataContext is MainViewModel model)
             SourceLabel.Text = model.Browse.Recent.Contains(card) ? "RECENTLY PLAYED" : model.Browse.Heading.ToUpperInvariant();
     }
@@ -190,7 +190,31 @@ public partial class HomePage : UserControl
         var label = Paused ? "Resume slideshow" : "Pause slideshow";
         AutomationProperties.SetName(Pause, label);
         ToolTip.SetTip(Pause, label);
-        PauseIcon.Data = Geometry.Parse(Paused ? "M1 0L13 7L1 14Z" : "M0 0H4V14H0Z M8 0H12V14H8Z");
+    }
+
+    private GameCard? _timedCard;
+    internal double Progress { get; private set; }
+
+    internal void UpdateMeter(bool reduced, double elapsed = 0)
+    {
+        if (_timedCard != Rotation.Current || reduced) Progress = 0;
+        _timedCard = Rotation.Current;
+        Progress = Math.Min(1, Progress + elapsed / 8);
+        Meter.Show(Rotation.Count, Rotation.Index, reduced ? 1 : Progress);
+    }
+
+    internal void TrackArrows(Point? pointer)
+    {
+        if (!SlideControls.IsVisible) return;
+        Track(Previous);
+        Track(Next);
+
+        void Track(Button arrow)
+        {
+            var centre = arrow.Bounds.Center;
+            bool near = pointer is { } p && Math.Abs(p.X - centre.X) < 108 && Math.Abs(p.Y - centre.Y) < 114;
+            arrow.Classes.Set("near", near);
+        }
     }
 
     public void FocusSearch()

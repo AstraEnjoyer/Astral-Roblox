@@ -10,7 +10,9 @@ namespace Lumio.Desktop.Views;
 
 public partial class MainWindow
 {
-    private readonly DispatcherTimer _slideshow = new() { Interval = TimeSpan.FromSeconds(8) };
+    private readonly DispatcherTimer _slideshow = new() { Interval = TimeSpan.FromMilliseconds(80) };
+    private long _lastSlideTick;
+    private bool _hintShown, _previewingGrid;
     private readonly TranslateTransform _featureShift = new(), _gridShift = new();
     private readonly TranslateTransform _arriving = new(), _departing = new(), _captionShift = new();
     private GameCard? _hover, _art;
@@ -57,25 +59,52 @@ public partial class MainWindow
         HomeView.Library.RenderTransform = _gridShift;
         HomeView.Caption.RenderTransform = _captionShift;
         HomeView.Front.SizeChanged += (_, _) => SizeHero();
+        var hint = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2.4) };
+        hint.Tick += (_, _) =>
+        {
+            hint.Stop();
+            HomeView.SlideControls.Classes.Remove("hint");
+        };
+        Closed += (_, _) => hint.Stop();
+        HomeView.SlideControls.PropertyChanged += (_, e) =>
+        {
+            if (e.Property != IsVisibleProperty || !HomeView.SlideControls.IsVisible || _hintShown) return;
+            _hintShown = true;
+            HomeView.SlideControls.Classes.Add("hint");
+            hint.Start();
+        };
+        AddHandler(PointerMovedEvent, (_, e) =>
+        {
+            if (_model.Home && !_model.ViewingGame && !HomeView.InHistory && HomeView.SlideControls.IsHitTestVisible)
+                HomeView.TrackArrows(e.GetPosition(HomeView.SlideControls));
+        }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+        PointerExited += (_, _) => HomeView.TrackArrows(null);
         HomeView.StepRequested += Advance;
         HomeView.BrowseRequested += () => ScrollTo(HomeView.Front.Bounds.Height);
         HomeView.HoverChanged += card =>
         {
             _hover = card;
-            // Let the matching pointer-enter arrive before reverting to the featured cover.
+            if (card != null) _previewingGrid = true;
+            // Coalesce exit and enter when the pointer crosses directly between tiles.
             if (card == null) Dispatcher.UIThread.Post(UpdateArt, DispatcherPriority.Background);
             else UpdateArt();
         };
         _slideshow.Tick += (_, _) =>
         {
+            var now = Stopwatch.GetTimestamp();
+            double seconds = Stopwatch.GetElapsedTime(_lastSlideTick, now).TotalSeconds;
+            _lastSlideTick = now;
             if (!LiveHome || !IsActive || _model.AwaitingLaunch || HomeView.Paused ||
+                HomeView.Previous.IsPressed || HomeView.Next.IsPressed ||
                 HomeView.Actions.IsPointerOver || HomeView.Actions.IsKeyboardFocusWithin ||
                 HomeView.Picker.Flyout?.IsOpen == true || !_collapsed) return;
-            Advance(1);
+            HomeView.UpdateMeter(false, Math.Min(seconds, .25));
+            if (HomeView.Progress >= 1) Advance(1);
         };
         Scroll.SizeChanged += (_, _) => QueueFeatureUpdate();
         Scroll.ScrollChanged += (_, e) =>
         {
+            if (e.OffsetDelta.Y < 0 && _hover == null) _previewingGrid = false;
             var previousShift = _gridShift.Y;
             RevealLibrary();
             if (e.OffsetDelta.Y > 0 && LiveHome && HomeView.HasFeature && !_model.ReducedMotion && !_restoringHome)
@@ -120,7 +149,8 @@ public partial class MainWindow
     private void SizeHero()
     {
         _featureShift.X = Math.Clamp(Navigation.Bounds.Width - 66, 0, 165);
-        HomeView.Caption.MaxWidth = Math.Clamp(HomeView.Front.Bounds.Width - _featureShift.X - 70, 240, 680);
+        HomeView.Previous.Margin = new Thickness(_featureShift.X, 0, 0, 0);
+        HomeView.Caption.MaxWidth = Math.Clamp(HomeView.Front.Bounds.Width - _featureShift.X - 124, 240, 680);
     }
 
     private void QueueFeatureUpdate()
@@ -190,6 +220,8 @@ public partial class MainWindow
         if (!_model.Home || _model.ViewingGame) return;
         var hero = HomeView.HasFeature && !HomeView.InHistory;
         double position = hero ? Math.Clamp(Scroll.Offset.Y / Math.Max(1, Scroll.Bounds.Height), 0, 1) : 1;
+        if (position < .1) _previewingGrid = false;
+        if (position >= .55) HomeView.TrackArrows(null);
         _reveal = position * position * (3 - 2 * position);
         var animate = hero && !_model.ReducedMotion;
         HomeView.FeatureCopy.Opacity = animate ? 1 - Math.Min(1, _reveal * 1.7) : 1;
@@ -201,7 +233,11 @@ public partial class MainWindow
         HomeView.Library.Opacity = animate ? .44 + .56 * Math.Min(1, _reveal * 1.5) : 1;
         if (hero && position < .01 && HomeView.Rotation.Multiple && !_model.ReducedMotion)
         {
-            if (!_slideshow.IsEnabled) _slideshow.Start();
+            if (!_slideshow.IsEnabled)
+            {
+                _lastSlideTick = Stopwatch.GetTimestamp();
+                _slideshow.Start();
+            }
         }
         else _slideshow.Stop();
         GridShade.Opacity = _reveal * (_model.Dark ? .72 : .79);
@@ -213,10 +249,11 @@ public partial class MainWindow
         if (_lifetime.IsCancellationRequested || !_model.Home || _model.ViewingGame) return;
         var hovered = _hover is { HasThumbnail: true } && (!_hover.Flagged ||
             !_model.Browse.Search.Active || (!_model.Browse.BlurSlop && !_model.Browse.FilterSlop));
-        // Fade the complete image and scrims, revealing the actual acrylic, mica or solid surface.
-        ArtLayers.Opacity = hovered ? 1 : 1 - _reveal;
-        // A departing hover should fade directly to the theme without flashing the hero.
-        var card = hovered ? _hover : _reveal >= 1 ? null : HomeView.Rotation.Current;
+        // An unloaded preview or a gap between tiles should only expose the theme.
+        // Re-enable the hero when the user scrolls back toward it.
+        bool hero = !_previewingGrid && HomeView.HasFeature && _reveal < 1;
+        ArtLayers.Opacity = hovered ? 1 : hero ? 1 - _reveal : 0;
+        var card = hovered ? _hover : hero ? HomeView.Rotation.Current : null;
         if (card != _art) ChangeArt(card, 0);
         else ApplyArtBlur();
     }
@@ -232,7 +269,9 @@ public partial class MainWindow
     private void ChangeArt(GameCard? next, int direction, bool immediate = false)
     {
         int version = ++_slideVersion;
-        var previous = _art;
+        // Never promote a partially faded slide to a fully opaque hover backdrop.
+        var previous = _previewingGrid && _art == HomeView.Rotation.Current && _hover != null ? null : _art;
+        double outgoing = StageArt.Opacity;
         _art = next;
         LeavingArt.DataContext = previous;
         StageArt.DataContext = next;
@@ -252,7 +291,7 @@ public partial class MainWindow
             _slideBlur = slide ? BlurScale * 15 * 4 * t * (1 - t) : 0;
             ApplyArtBlur();
             LeavingArt.Effect = StageArt.Effect;
-            LeavingArt.Opacity = next == null ? 1 - p : 1;
+            LeavingArt.Opacity = slide ? 1 : outgoing * (next == null ? 1 - p : 1);
             StageArt.Opacity = slide ? 1 : p;
             _captionShift.X = direction * 56 * (1 - p);
             HomeView.Caption.Opacity = slide ? Math.Min(1, p * 2) : 1;
