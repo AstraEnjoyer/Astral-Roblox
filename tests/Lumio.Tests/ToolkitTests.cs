@@ -10,6 +10,30 @@ namespace Lumio.Tests;
 
 public class ToolkitTests : Fixture
 {
+    [Fact]
+    public void DirectJoinsPassOneArgumentToTheSelectedPlayerWithoutShellAssociation()
+    {
+        var player = new Player(Path.Combine(Root, "Roblox Versions", "version-selected"));
+        const long place = 123456789012345;
+        var server = Guid.Parse("692aea8a-78b6-4db6-9ca6-d401957812cc");
+        const string link = "roblox://experiences/start?placeId=123456789012345";
+        foreach (var (info, argument) in new[]
+        {
+            (player.AppStart(), "--app"),
+            (player.JoinStart(place, null), link),
+            (player.JoinStart(place, server), link + "&gameInstanceId=" + server)
+        })
+        {
+            Assert.False(info.UseShellExecute);
+            Assert.Equal(player.Executable, info.FileName);
+            Assert.Equal(player.Directory, info.WorkingDirectory);
+            Assert.Equal(argument, Assert.Single(info.ArgumentList));
+        }
+        Assert.Throws<ArgumentOutOfRangeException>(() => player.JoinStart(0, null));
+        var bootstrapper = new Bootstrapper(new ClientSettings(Root));
+        Assert.Throws<InvalidOperationException>(() => bootstrapper.Join(player, place, server));
+    }
+
     private const string Sky = "FFlagDebugSkyGray";
     private string XmlPath => Path.Combine(Root, GlobalSettings.Filename);
 

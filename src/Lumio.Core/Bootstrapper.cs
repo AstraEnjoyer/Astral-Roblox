@@ -9,6 +9,18 @@ public record Player(string Directory)
     public string Version => Path.GetFileName(Directory);
     public string Executable => Path.Combine(Directory, "RobloxPlayerBeta.exe");
 
+    // The URI belongs to Player's command line. Asking the shell to open it
+    // depends on the user's protocol association and can launch a different build.
+    public ProcessStartInfo AppStart() => StartInfo("--app");
+    public ProcessStartInfo JoinStart(long placeId, Guid? server) => StartInfo(OnlineTools.Join(placeId, server));
+
+    private ProcessStartInfo StartInfo(string argument) => new(Executable)
+    {
+        ArgumentList = { argument },
+        WorkingDirectory = Directory,
+        UseShellExecute = false
+    };
+
     public static Player? Find(string versionsDirectory)
     {
         if (!System.IO.Directory.Exists(versionsDirectory)) return null;
@@ -26,7 +38,7 @@ public interface IBootstrapper
     bool IsRunning();
     long[] RecentPlaces();
     void OpenGame(long placeId);
-    void Join(long placeId, Guid? server);
+    void Join(Player player, long placeId, Guid? server);
     void Open(Destination destination);
     void Launch(Player player, Graphics graphics);
     void Restore(Player player);
@@ -73,8 +85,12 @@ public sealed class Bootstrapper(ClientSettings settings) : IBootstrapper
         ? PlayHistory.Read(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Roblox", "logs"))
         : [];
 
-    public void Join(long placeId, Guid? server) =>
-        Process.Start(new ProcessStartInfo(OnlineTools.Join(placeId, server)) { UseShellExecute = true })?.Dispose();
+    public void Join(Player player, long placeId, Guid? server)
+    {
+        // Joining from a running client must not reapply settings or require closing it.
+        EnsureAvailable(player);
+        StartProcess(player.JoinStart(placeId, server));
+    }
 
     public void OpenGame(long placeId)
     {
@@ -139,12 +155,12 @@ public sealed class Bootstrapper(ClientSettings settings) : IBootstrapper
     public void Start(Player player)
     {
         EnsureClosed(player);
-        using var process = Process.Start(new ProcessStartInfo(player.Executable)
-        {
-            ArgumentList = { "--app" },
-            WorkingDirectory = player.Directory,
-            UseShellExecute = false
-        }) ?? throw new InvalidOperationException("Could not start Roblox Player.");
+        StartProcess(player.AppStart());
+    }
+
+    private static void StartProcess(ProcessStartInfo info)
+    {
+        using var process = Process.Start(info) ?? throw new InvalidOperationException("Could not start Roblox Player.");
     }
 
     public void Restore(Player player) => Apply(player, new Graphics());
@@ -155,10 +171,15 @@ public sealed class Bootstrapper(ClientSettings settings) : IBootstrapper
         settings.Apply(player.Directory, graphics);
     }
 
-    private void EnsureClosed(Player player)
+    private void EnsureAvailable(Player player)
     {
         if (!SupportsPlayer || !File.Exists(player.Executable))
             throw new InvalidOperationException("Refresh to detect Roblox Player again.");
+    }
+
+    private void EnsureClosed(Player player)
+    {
+        EnsureAvailable(player);
         if (IsRunning())
             throw new InvalidOperationException("Close Roblox Player first, then try again.");
     }

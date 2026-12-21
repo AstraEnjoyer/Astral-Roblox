@@ -81,7 +81,9 @@ public sealed partial class MainViewModel
         }
         catch (Exception e) when (e is Win32Exception or InvalidOperationException or IOException)
         {
-            Notice = "Could not open this game. Check your default browser.";
+            Notice = DirectPlay && Installed
+                ? "Could not start Roblox Player. Refresh the installation status and try again."
+                : "Could not open this game. Check your default browser.";
         }
     }
 

@@ -60,7 +60,7 @@ Open a card from Home, recent games or Spotlight, or select the name in Quick Pl
 
 Lumio requests up to five portraits per server using public player tokens or IDs provided by Roblox. Tokens stay in memory. When player data is unavailable, cards show open spots and capacity.
 
-**Play** and public server **Join** on this page use the registered Windows Roblox app directly. Lumio applies enabled settings first when Player is closed. It keeps the original place ID for subplaces. Roblox controls authentication, access, updates, server availability and joining. The separate Quick Play shortcut buttons follow the direct link preference in Integrations.
+**Play** and public server **Join** on this page use the detected RobloxPlayerBeta.exe directly, even when Windows has no app assigned to roblox: links. Lumio applies enabled settings first when Player is closed. It keeps the original place ID for subplaces. Roblox controls authentication, access, updates, server availability and joining. The separate Quick Play shortcut buttons follow the direct link preference in Integrations.
 
 ## Statistics
 

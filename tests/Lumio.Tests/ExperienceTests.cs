@@ -209,10 +209,12 @@ public sealed class ExperienceTests : Fixture
         Assert.Null(PlayerService.Joined);
         await experience.PlayCommand.ExecuteAsync(null);
         Assert.Equal((456L, (Guid?)null), PlayerService.Joined);
+        Assert.Same(PlayerService.Installation, PlayerService.JoinedPlayer);
         await experience.ToggleServersCommand.ExecuteAsync(null);
         var row = Assert.Single(experience.Servers);
         await Assert.IsAssignableFrom<IAsyncRelayCommand>(row.Join).ExecuteAsync(null);
         Assert.Equal((456L, (Guid?)instance), PlayerService.Joined);
+        Assert.Same(PlayerService.Installation, PlayerService.JoinedPlayer);
         Assert.Null(PlayerService.OpenedPlace);
         experience.Pin.Execute(null);
         Assert.Equal(456L, Assert.Single(Store.Load().Tools.Shortcuts).Place);

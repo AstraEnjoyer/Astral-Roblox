@@ -45,13 +45,13 @@ public sealed partial class MainViewModel
         Detect();
         if (!Installed || _player == null)
             throw new InvalidOperationException(Supported ? "Install Roblox Player in Settings to play." : "Direct play requires Roblox Player on Windows.");
+        var player = _player;
         if (!Running && _bootstrapper is Bootstrapper client)
         {
-            var player = _player;
             var snapshot = _preferences;
             await Task.Run(() => client.Configure(player, snapshot.Current.Graphics, snapshot.Tools, _store.Folder));
         }
-        JoinGame(place, instance);
+        _bootstrapper.Join(player, place, instance);
         if (Minimize) MinimizeRequested?.Invoke();
     });
 }
