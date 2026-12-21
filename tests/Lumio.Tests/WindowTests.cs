@@ -879,6 +879,41 @@ public class WindowTests : Fixture
     }
 
     [AvaloniaFact]
+    public void FoldedNavigationNeverSamplesPreviousSelection()
+    {
+        var model = new MainViewModel(Store, PlayerService) { ThemeIndex = 1, Backdrop = 2, MotionBlur = 100 };
+        model.Themes.Single(t => t.Family.Name == ColourScheme.Mono).Choose.Execute(null);
+        var window = new MainWindow(model);
+        window.Show();
+        try
+        {
+            var rail = window.FindControl<Grid>("Navigation")!;
+            var glass = rail.GetVisualDescendants().OfType<RailGlass>().ToArray();
+            Assert.NotEmpty(glass);
+            foreach (var title in new[] { "Profiles", "Graphics", "Profiles", "Home" })
+            {
+                var button = rail.GetVisualDescendants().OfType<Button>()
+                    .Single(b => b.IsEffectivelyVisible && AutomationProperties.GetName(b) == title);
+                var centre = button.TranslatePoint(new Rect(button.Bounds.Size).Center, window)!.Value;
+                window.MouseMove(centre);
+                window.MouseDown(centre, MouseButton.Left);
+                Assert.Null(button.Effect);
+                window.MouseUp(centre, MouseButton.Left);
+                window.MouseMove(new Point(360, 32));
+                Capture(window, "rail-" + title);
+                Assert.All(glass, g => Assert.False(g.BlurContent));
+                Assert.Contains("current", button.Classes);
+            }
+            ClickControl(window, "Toggle sidebar");
+            Assert.All(glass, g => Assert.True(g.BlurContent));
+            ClickControl(window, "Profiles");
+            Assert.All(glass, g => Assert.False(g.BlurContent));
+            Assert.Null(rail.Effect);
+        }
+        finally { window.Close(); }
+    }
+
+    [AvaloniaFact]
     public void SidebarToggleStaysAnchoredAndSearchReopensDuringExit()
     {
         var model = new MainViewModel(Store, PlayerService) { ReducedMotion = true };

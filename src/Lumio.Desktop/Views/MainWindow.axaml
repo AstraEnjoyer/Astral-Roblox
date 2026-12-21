@@ -32,6 +32,9 @@
     <Style Selector="v|RailGlass">
       <Setter Property="Background" Value="{DynamicResource Rail}"/>
     </Style>
+    <Style Selector="Window:not(.compact) v|RailGlass">
+      <Setter Property="BlurContent" Value="True"/>
+    </Style>
     <Style Selector="Button.nav">
       <Setter Property="ClipToBounds" Value="True"/>
     </Style>

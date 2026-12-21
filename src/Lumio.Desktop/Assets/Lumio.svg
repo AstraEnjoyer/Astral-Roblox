@@ -1,6 +1,26 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 256 256">
   <title>Lumio</title>
-  <path fill="#fff" stroke="#000" stroke-opacity=".09" stroke-width="4" d="M256 2C135 2 83 2 42 43S2 137 2 256s0 172 40 213 93 41 214 41 173 0 214-41 40-94 40-213S510 84 470 43 377 2 256 2Z"/>
-  <path d="M277 97C326 45 414 109 364 167L236 313c-24 29-35 52-21 84C129 381 77 293 152 222Z"/>
-  <path d="M251 397c-12-20-7-40 12-62l78-91c12-14 17-27 16-43 61 28 69 94 26 143-36 42-82 59-132 53Z"/>
+  <defs>
+    <radialGradient id="night" cx=".5" cy=".09" r=".92">
+      <stop stop-color="#01030a"/>
+      <stop offset=".51" stop-color="#030817"/>
+      <stop offset=".72" stop-color="#051e4e"/>
+      <stop offset=".9" stop-color="#064bb7"/>
+      <stop offset="1" stop-color="#0868e9"/>
+    </radialGradient>
+    <linearGradient id="rim" x2="0" y2="1">
+      <stop stop-color="#90caff"/>
+      <stop offset=".38" stop-color="#1654ad"/>
+      <stop offset="1" stop-color="#449dff"/>
+    </linearGradient>
+    <linearGradient id="moon" x2="0" y2="1">
+      <stop offset=".5" stop-color="#fff"/>
+      <stop offset=".85" stop-color="#e4f1ff"/>
+      <stop offset="1" stop-color="#a4caff"/>
+    </linearGradient>
+  </defs>
+  <rect x="1.5" y="1.5" width="253" height="253" rx="61" fill="url(#night)" stroke="url(#rim)" stroke-width="3"/>
+  <path fill="url(#moon)" d="M48 135 54 66Q56 46 72 57L116 90Q128 99 140 90L184 57Q200 46 202 66L208 135C212 184 177 202 128 202S44 184 48 135Z"/>
+  <path fill="#030817" d="M76 149C79 126 108 126 112 149Q113 154 107 152Q94 148 81 152Q75 154 76 149Z
+                          M144 149C148 126 177 126 180 149Q181 154 175 152Q162 148 149 152Q143 154 144 149Z"/>
 </svg>

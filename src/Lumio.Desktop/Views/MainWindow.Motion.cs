@@ -26,7 +26,9 @@ public partial class MainWindow
     {
         Button.IsPressedProperty.Changed.AddClassHandler<Button>((button, _) =>
         {
-            if (GetTopLevel(button) is MainWindow window && button.Name != "ToTop")
+            // Navigation already animates the glyph and marker. Keep the transparent
+            // button surface out of the rectangular offscreen blur layer.
+            if (!button.Classes.Contains("nav") && button.Name != "ToTop" && GetTopLevel(button) is MainWindow window)
                 window.MotionPulse(button, 130, 1.6);
         });
         IsPointerOverProperty.Changed.AddClassHandler<Button>((button, _) =>
