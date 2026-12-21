@@ -120,7 +120,7 @@ public sealed partial class MainViewModel
 
     private void JoinGame(long id, Guid? server = null)
     {
-        if (!Installed) throw new InvalidOperationException("Install Roblox Player to join a server.");
-        _bootstrapper.Join(id, server);
+        if (_player == null) throw new InvalidOperationException("Install Roblox Player to join a server.");
+        _bootstrapper.Join(_player, id, server);
     }
 }

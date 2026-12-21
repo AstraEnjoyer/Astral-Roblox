@@ -581,6 +581,7 @@ public class WindowTests : Fixture
             ClickControl(window, "Play featured game");
             if (model.PlayFeaturedCommand.ExecutionTask is { } launch) await launch;
             Assert.Equal(301L, PlayerService.Joined?.Place);
+            Assert.Same(PlayerService.Installation, PlayerService.JoinedPlayer);
             ClickControl(window, "Previous featured game");
             ClickControl(window, "View featured game");
             Assert.Equal(91L, model.Experience?.Place);
