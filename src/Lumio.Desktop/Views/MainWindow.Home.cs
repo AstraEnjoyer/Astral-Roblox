@@ -19,6 +19,8 @@ public partial class MainWindow
     private double _reveal, _slideBlur;
     private int _slideVersion;
     private bool _refreshQueued;
+    private int _fadeVersion;
+    private double _artTarget = 1;
 
     private double _landingOffset;
 
@@ -131,7 +133,7 @@ public partial class MainWindow
                 if (!_model.Home || _model.ViewingGame)
                 {
                     _slideshow.Stop();
-                    ChangeArt(null, 0, immediate: true);
+                    ClearArt();
                 }
                 else QueueFeatureUpdate();
             }
@@ -252,10 +254,48 @@ public partial class MainWindow
         // An unloaded preview or a gap between tiles should only expose the theme.
         // Re-enable the hero when the user scrolls back toward it.
         bool hero = !_previewingGrid && HomeView.HasFeature && _reveal < 1;
-        ArtLayers.Opacity = hovered ? 1 : hero ? 1 - _reveal : 0;
         var card = hovered ? _hover : hero ? HomeView.Rotation.Current : null;
-        if (card != _art) ChangeArt(card, 0);
+        bool resume = _artTarget == 0;
+        FadeArt(hovered ? 1 : hero ? 1 - _reveal : 0);
+        if (card == null) return;
+        if (card != _art || resume) ChangeArt(card, 0);
         else ApplyArtBlur();
+    }
+
+    private void FadeArt(double target)
+    {
+        if (target == _artTarget && (!_model.ReducedMotion || ArtLayers.Opacity == target)) return;
+        _artTarget = target;
+        int version = ++_fadeVersion;
+        // Freeze both images and their blur on exit. Only the opacity of the
+        // shaded composite should change until it reaches the theme underneath.
+        if (target == 0) _slideVersion++;
+        double from = ArtLayers.Opacity;
+        long start = Stopwatch.GetTimestamp();
+        Frame(default);
+        void Frame(TimeSpan _)
+        {
+            if (version != _fadeVersion || _lifetime.IsCancellationRequested) return;
+            double t = from == target || _model.ReducedMotion ? 1 :
+                Math.Min(1, Stopwatch.GetElapsedTime(start).TotalMilliseconds / 260);
+            ArtLayers.Opacity = target + (from - target) * Math.Pow(1 - t, 3);
+            if (t < 1) RequestAnimationFrame(Frame);
+            else if (target == 0) ClearArt();
+        }
+    }
+
+    private void ClearArt()
+    {
+        _slideVersion++;
+        _fadeVersion++;
+        _artTarget = ArtLayers.Opacity = 0;
+        _art = null;
+        HomeStage.IsVisible = false;
+        StageArt.DataContext = LeavingArt.DataContext = null;
+        StageArt.Effect = LeavingArt.Effect = null;
+        _slideBlur = _captionShift.X = 0;
+        HomeView.Caption.Opacity = 1;
+        Soften(HomeView.Caption, 0);
     }
 
     private void ApplyArtBlur()
@@ -266,23 +306,25 @@ public partial class MainWindow
         else StageArt.Effect = new BlurEffect { Radius = radius };
     }
 
-    private void ChangeArt(GameCard? next, int direction, bool immediate = false)
+    private void ChangeArt(GameCard next, int direction)
     {
         int version = ++_slideVersion;
         // Never promote a partially faded slide to a fully opaque hover backdrop.
         var previous = _previewingGrid && _art == HomeView.Rotation.Current && _hover != null ? null : _art;
+        bool same = _art == next;
         double outgoing = StageArt.Opacity;
+        if (same) previous = null;
         _art = next;
         LeavingArt.DataContext = previous;
         StageArt.DataContext = next;
-        HomeStage.IsVisible = next != null || previous != null;
+        HomeStage.IsVisible = true;
         long start = Stopwatch.GetTimestamp();
         bool slide = direction != 0;
         Frame(default);
         void Frame(TimeSpan _)
         {
             if (version != _slideVersion || _lifetime.IsCancellationRequested) return;
-            double t = immediate || _model.ReducedMotion ? 1 :
+            double t = _model.ReducedMotion ? 1 :
                 Math.Min(1, Stopwatch.GetElapsedTime(start).TotalMilliseconds / (slide ? 570 : 235));
             double p = t * t * (3 - 2 * t);
             var distance = direction * HomeStage.Bounds.Width;
@@ -291,8 +333,8 @@ public partial class MainWindow
             _slideBlur = slide ? BlurScale * 15 * 4 * t * (1 - t) : 0;
             ApplyArtBlur();
             LeavingArt.Effect = StageArt.Effect;
-            LeavingArt.Opacity = slide ? 1 : outgoing * (next == null ? 1 - p : 1);
-            StageArt.Opacity = slide ? 1 : p;
+            LeavingArt.Opacity = slide ? 1 : outgoing;
+            StageArt.Opacity = slide ? 1 : same ? outgoing + (1 - outgoing) * p : p;
             _captionShift.X = direction * 56 * (1 - p);
             HomeView.Caption.Opacity = slide ? Math.Min(1, p * 2) : 1;
             Soften(HomeView.Caption, slide ? 8 * (1 - p) : 0);
@@ -301,7 +343,6 @@ public partial class MainWindow
             {
                 LeavingArt.DataContext = null;
                 LeavingArt.Effect = null;
-                HomeStage.IsVisible = next != null;
             }
         }
     }
