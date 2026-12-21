@@ -28,7 +28,7 @@ public partial class MainWindow
         {
             // Navigation already animates the glyph and marker. Keep the transparent
             // button surface out of the rectangular offscreen blur layer.
-            if (!button.Classes.Contains("nav") && button.Name != "ToTop" && GetTopLevel(button) is MainWindow window)
+            if (!button.Classes.Contains("nav") && !button.Classes.Contains("slideArrow") && button.Name != "ToTop" && GetTopLevel(button) is MainWindow window)
                 window.MotionPulse(button, 130, 1.6);
         });
         IsPointerOverProperty.Changed.AddClassHandler<Button>((button, _) =>

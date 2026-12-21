@@ -33,7 +33,7 @@ See the [feature guide and Froststrap comparison](docs/froststrap-coverage.md) f
 
 ## Home and search
 
-Home fills the window with a game cover when artwork is available. The slideshow alternates between **Recently played** and the discovery feed, skipping repeated games. Use the left and right arrows, swipe horizontally on a trackpad or use Shift + mouse wheel to change games. The middle button pauses the eight-second rotation. **Play** joins through the installed Windows Player with your selected profile. The info button opens the game page and servers.
+Home fills the window with a game cover when artwork is available. The slideshow alternates between **Recently played** and the discovery feed, skipping repeated games. Use the left and right arrows, swipe horizontally on a trackpad or use Shift + mouse wheel to change games. The arrows fade after launch and return when you move the pointer nearby. The bottom-right dots show your position. Click the progress pill to pause or resume the eight-second rotation. **Play** joins through the installed Windows Player with your selected profile. The info button opens the game page and servers.
 
 Scroll down or select **Browse games** to reveal both grids. Cards ease in from left to right as each row enters view. The slideshow fades into your chosen background. Hover a card to preview its cover. Scroll up or use the up arrow to fade back into the slideshow. With **Reduce motion** enabled, use the arrows to change slides manually. Without game artwork, Home opens with the standalone launcher controls and game lists.
 
