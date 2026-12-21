@@ -18,6 +18,61 @@ public partial class HomePage : UserControl
         FeatureCopy.Margin = new Thickness(0, 10, 0, 4);
     }
 
+    internal bool InHistory => History.IsVisible;
+    internal event Action<bool>? HistoryRequested;
+    internal event Action? HistoryFiltered;
+    private GameCard[] _recent = [];
+    private int _capacity;
+
+    internal void UpdateRecent(GameCard[] recent, bool narrow)
+    {
+        var capacity = narrow ? 6 : 8;
+        if (ReferenceEquals(_recent, recent) && capacity == _capacity) return;
+        Classes.Remove("peeking");
+        _recent = recent;
+        _capacity = capacity;
+        RecentCards.ItemsSource = recent.Length <= capacity ? recent :
+            recent.Take(capacity - 1).Cast<object>().Append(new RecentStack(recent[(capacity - 1)..])).ToArray();
+        if (InHistory && recent.Length == 0) HistoryRequested?.Invoke(false);
+        else if (InHistory) RefreshHistory();
+    }
+
+    private void PeekHistory(object? sender, PointerEventArgs e) => Classes.Set("peeking", true);
+    private void LeaveHistory(object? sender, PointerEventArgs e) => Classes.Remove("peeking");
+    private void OpenHistory(object? sender, RoutedEventArgs e) => HistoryRequested?.Invoke(true);
+    private void CloseHistory(object? sender, RoutedEventArgs e) => HistoryRequested?.Invoke(false);
+    private void SearchHistory(object? sender, RoutedEventArgs e) => FocusSearch();
+    private void FilterHistory(object? sender, TextChangedEventArgs e)
+    {
+        if (!InHistory) return;
+        RefreshHistory();
+        HistoryFiltered?.Invoke();
+    }
+
+    internal void RefreshHistory()
+    {
+        if (!InHistory) return;
+        var query = HistoryInput.Text?.Trim() ?? "";
+        var matches = _recent.Where(c => c.Name.Contains(query, StringComparison.CurrentCultureIgnoreCase)).ToArray();
+        if (HistoryCards.ItemsSource is not GameCard[] existing || !existing.SequenceEqual(matches))
+            HistoryCards.ItemsSource = matches;
+        NoMatches.IsVisible = matches.Length == 0;
+    }
+
+    internal void ShowHistory(bool open)
+    {
+        _preview = null;
+        Classes.Remove("peeking");
+        Landing.IsVisible = !open;
+        History.IsVisible = open;
+        if (open) RefreshHistory();
+        else
+        {
+            HistoryInput.Text = "";
+            HistoryCards.ItemsSource = null;
+        }
+    }
+
     internal IEnumerable<GameCard> InView(ScrollViewer viewport)
     {
         var bounds = new Rect(viewport.Bounds.Size);
@@ -37,15 +92,25 @@ public partial class HomePage : UserControl
             foreach (var card in Rotation.Window(preload)) yield return card;
         foreach (var (list, region) in new[]
         {
-            (DiscoverCards, preload ? bounds.Inflate(new Thickness(0, 180, 0, Math.Clamp(bounds.Height, 400, 1100))) : bounds),
-            (RecentCards, preload ? bounds.Inflate(new Thickness(0, 180, 0, 480)) : bounds)
+            (DiscoverCards, preload ? bounds.Inflate(new Thickness(0, 0, 0, Math.Clamp(bounds.Height, 400, 1100))) : bounds),
+            (HistoryCards, preload ? bounds.Inflate(new Thickness(0, 0, 0, 480)) : bounds),
+            (RecentCards, preload ? bounds.Inflate(new Thickness(0, 0, 0, 480)) : bounds)
         })
         {
             if (!list.IsEffectivelyVisible) continue;
             for (int i = 0; i < list.ItemCount; i++)
-                if (list.ContainerFromIndex(i) is { DataContext: GameCard card } tile &&
+                if (list.ContainerFromIndex(i) is { } tile &&
                     tile.TranslatePoint(default, viewport) is { } origin &&
-                    region.Intersects(new Rect(origin, tile.Bounds.Size))) yield return card;
+                    region.Intersects(new Rect(origin, tile.Bounds.Size)))
+                {
+                    if (tile.DataContext is GameCard card) yield return card;
+                    if (tile.DataContext is RecentStack stack)
+                    {
+                        yield return stack.Front;
+                        yield return stack.Middle;
+                        if (stack.HasBack) yield return stack.Back;
+                    }
+                }
         }
     }
 
@@ -83,7 +148,7 @@ public partial class HomePage : UserControl
     private Button? _preview;
 
     private bool NearFeature(ScrollViewer viewport) =>
-        viewport.Offset.Y < viewport.Bounds.Height + 1;
+        !InHistory && viewport.Offset.Y < viewport.Bounds.Height;
 
     internal void Present(GameCard? card, double height, bool reduced)
     {
@@ -130,6 +195,12 @@ public partial class HomePage : UserControl
 
     public void FocusSearch()
     {
+        if (InHistory)
+        {
+            HistoryInput.Focus();
+            HistoryInput.SelectAll();
+            return;
+        }
         GameInput.Focus();
         GameInput.SelectAll();
         GameInput.BringIntoView(new Rect(0, -36, GameInput.Bounds.Width, GameInput.Bounds.Height + 72));

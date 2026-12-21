@@ -54,7 +54,7 @@ public sealed class ExperienceTests : Fixture
     }
 
     [AvaloniaFact]
-    public async Task DecodedCoversAreEvictedAndLoadedAgainWithoutRefetchingMetadata()
+    public async Task DecodedCoversExpireAfterOneMinuteAndReturningResetsTheDeadline()
     {
         using var asset = AssetLoader.Open(new Uri("avares://Lumio/Assets/Lumio.png"));
         using var image = new MemoryStream();
@@ -75,11 +75,21 @@ public sealed class ExperienceTests : Fixture
         var feed = new GameCard(Game.Catalog[0], _ => { });
         browse.VisibleGames.Add(feed);
         feed.Apply(recent.Details!);
-        await browse.SetThumbnailWindow([feed]);
-        Assert.False(recent.HasThumbnail);
+        var original = recent.Cover;
+        await browse.SetThumbnailWindow([feed], 0);
+        browse.ExpireThumbnails(59_999);
+        Assert.Same(original, recent.Cover);
         Assert.True(feed.HasThumbnail);
-        await browse.SetThumbnailWindow([recent]);
+        await browse.SetThumbnailWindow([recent], 59_999);
+        browse.ExpireThumbnails(60_000);
+        Assert.Same(original, recent.Cover);
+        await browse.SetThumbnailWindow([], 70_000);
+        browse.ExpireThumbnails(119_999);
         Assert.False(feed.HasThumbnail);
+        Assert.Same(original, recent.Cover);
+        browse.ExpireThumbnails(130_000);
+        Assert.False(recent.HasThumbnail);
+        await browse.SetThumbnailWindow([recent], 130_001);
         Assert.True(recent.HasThumbnail);
         Assert.Equal(1, metadata);
     }

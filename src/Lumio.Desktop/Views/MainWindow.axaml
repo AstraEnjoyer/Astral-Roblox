@@ -19,6 +19,9 @@
     <ItemsPanelTemplate x:Key="SidebarStack"><StackPanel Spacing="4"/></ItemsPanelTemplate>
   </Window.Resources>
   <Window.Styles>
+    <Style Selector="Window.motion Grid#ArtLayers">
+      <Setter Property="Transitions"><Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.26" Easing="CubicEaseOut"/></Transitions></Setter>
+    </Style>
     <Style Selector="Border#Sidebar">
       <Setter Property="Width" Value="231"/>
     </Style>
@@ -83,30 +86,32 @@
   <Border Name="Shell" CornerRadius="14" ClipToBounds="True" Background="{DynamicResource Surface}">
   <Grid ColumnDefinitions="74,*">
     <Grid Name="HomeStage" Grid.ColumnSpan="2" ClipToBounds="True" IsHitTestVisible="False" IsVisible="False">
-      <Image Name="LeavingArt" x:DataType="vm:GameCard" Source="{Binding Cover}" Stretch="UniformToFill" Margin="-28"/>
-      <Image Name="StageArt" x:DataType="vm:GameCard" Source="{Binding Cover}" Stretch="UniformToFill" Margin="-28"
-             RenderOptions.BitmapInterpolationMode="HighQuality"/>
-      <Border Background="{DynamicResource Surface}">
-        <Border.OpacityMask>
-          <LinearGradientBrush StartPoint="0%,50%" EndPoint="100%,50%">
-            <GradientStop Color="#F0000000" Offset="0"/>
-            <GradientStop Color="#BC000000" Offset="0.35"/>
-            <GradientStop Color="#17000000" Offset="0.85"/>
-            <GradientStop Color="#35000000" Offset="1"/>
-          </LinearGradientBrush>
-        </Border.OpacityMask>
-      </Border>
-      <Border Background="{DynamicResource Surface}">
-        <Border.OpacityMask>
-          <LinearGradientBrush StartPoint="50%,0%" EndPoint="50%,100%">
-            <GradientStop Color="#ED000000" Offset="0"/>
-            <GradientStop Color="#00000000" Offset="0.28"/>
-            <GradientStop Color="#00000000" Offset="0.68"/>
-            <GradientStop Color="#E6000000" Offset="1"/>
-          </LinearGradientBrush>
-        </Border.OpacityMask>
-      </Border>
-      <Border Name="GridShade" Background="{DynamicResource Surface}"/>
+      <Grid Name="ArtLayers">
+        <Image Name="LeavingArt" x:DataType="vm:GameCard" Source="{Binding Cover}" Stretch="UniformToFill" Margin="-28"/>
+        <Image Name="StageArt" x:DataType="vm:GameCard" Source="{Binding Cover}" Stretch="UniformToFill" Margin="-28"
+               RenderOptions.BitmapInterpolationMode="HighQuality"/>
+        <Border Background="{DynamicResource Surface}">
+          <Border.OpacityMask>
+            <LinearGradientBrush StartPoint="0%,50%" EndPoint="100%,50%">
+              <GradientStop Color="#F0000000" Offset="0"/>
+              <GradientStop Color="#BC000000" Offset="0.35"/>
+              <GradientStop Color="#17000000" Offset="0.85"/>
+              <GradientStop Color="#35000000" Offset="1"/>
+            </LinearGradientBrush>
+          </Border.OpacityMask>
+        </Border>
+        <Border Background="{DynamicResource Surface}">
+          <Border.OpacityMask>
+            <LinearGradientBrush StartPoint="50%,0%" EndPoint="50%,100%">
+              <GradientStop Color="#ED000000" Offset="0"/>
+              <GradientStop Color="#00000000" Offset="0.28"/>
+              <GradientStop Color="#00000000" Offset="0.68"/>
+              <GradientStop Color="#E6000000" Offset="1"/>
+            </LinearGradientBrush>
+          </Border.OpacityMask>
+        </Border>
+        <Border Name="GridShade" Background="{DynamicResource Surface}"/>
+      </Grid>
     </Grid>
     <Grid Name="GameScene" Grid.ColumnSpan="2" IsHitTestVisible="False" ClipToBounds="True" Opacity="0">
       <Image Name="PreviousScene" Stretch="UniformToFill" Margin="-56">
