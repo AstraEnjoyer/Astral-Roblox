@@ -33,17 +33,17 @@
       <StackPanel>
         <Grid Classes="row" ColumnDefinitions="*,Auto">
           <StackPanel><v:Glyph Kind="Monitor"/><TextBlock Text="Graphics renderer"/></StackPanel>
-          <TextBlock Grid.Column="1" Classes="sub" Text="{Binding ActiveRenderer}"/>
+          <v:RollingText Grid.Column="1" Classes="sub" Text="{Binding ActiveRenderer}"/>
         </Grid>
         <Border Classes="rule"/>
         <Grid Classes="row" ColumnDefinitions="*,Auto">
           <StackPanel><v:Glyph Kind="Box"/><TextBlock Text="Texture quality"/></StackPanel>
-          <TextBlock Grid.Column="1" Classes="sub" Text="{Binding ActiveTexture}"/>
+          <v:RollingText Grid.Column="1" Classes="sub" Text="{Binding ActiveTexture}"/>
         </Grid>
         <Border Classes="rule"/>
         <Grid Classes="row" ColumnDefinitions="*,Auto">
           <StackPanel><v:Glyph Kind="Layers"/><TextBlock Text="Anti-aliasing"/></StackPanel>
-          <TextBlock Grid.Column="1" Classes="sub" Text="{Binding ActiveAntialiasing}"/>
+          <v:RollingText Grid.Column="1" Classes="sub" Text="{Binding ActiveAntialiasing}"/>
         </Grid>
       </StackPanel>
     </Border>

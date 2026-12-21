@@ -138,7 +138,7 @@
           <TextBlock Text="Motion blur"/>
           <v:Scrubber Name="MotionSlider" Grid.Column="1" Minimum="0" Maximum="100" Suffix="%"
                       Setting="{Binding MotionBlur, Mode=TwoWay}" AutomationProperties.Name="Motion blur"/>
-          <TextBlock Classes="readout" Grid.Column="2" Text="{Binding #MotionSlider.Readout}"/>
+          <v:RollingText Slider="{Binding #MotionSlider}" Classes="readout" Grid.Column="2" Text="{Binding #MotionSlider.Readout}"/>
         </Grid>
         <Border Classes="rule"/>
         <Grid Classes="row" ColumnDefinitions="*,Auto">
@@ -168,7 +168,7 @@
             <TextBlock Text="Acrylic strength"/>
             <v:Scrubber Name="BlurSlider" Grid.Column="1" Minimum="0" Maximum="100" Suffix="%"
                         Setting="{Binding AcrylicStrength, Mode=TwoWay}" AutomationProperties.Name="Acrylic strength"/>
-            <TextBlock Classes="readout" Grid.Column="2" Text="{Binding #BlurSlider.Readout}"/>
+            <v:RollingText Slider="{Binding #BlurSlider}" Classes="readout" Grid.Column="2" Text="{Binding #BlurSlider.Readout}"/>
           </Grid>
           <TextBlock Classes="sub" Margin="0,-4,0,16" Text="Adjusts the window tint. Set to zero to turn off blur. Windows sets the desktop blur radius."/>
         </StackPanel>

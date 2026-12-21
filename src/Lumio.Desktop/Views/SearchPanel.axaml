@@ -83,7 +83,7 @@
           <StackPanel IsVisible="{Binding GamesOnly}">
             <ComboBox ItemsSource="{Binding Games.Browse.SlopModes}" SelectedIndex="{Binding Games.Browse.SlopMode, Mode=TwoWay}"
                       AutomationProperties.Name="Spotlight game filter" IsVisible="{Binding Games.HasFlagged}" Margin="10,6,10,0"/>
-            <TextBlock Classes="sub" Margin="14,9,14,4" Text="{Binding Games.Status}" IsVisible="{Binding Games.Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+            <v:RollingText Classes="sub" Margin="14,9,14,4" Text="{Binding Games.Status}" IsVisible="{Binding Games.Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
           </StackPanel>
           <TextBlock IsVisible="{Binding ShowEmpty}" Text="No matches. Try a page, setting or game." Classes="sub" Margin="14,26" HorizontalAlignment="Center"/>
           <Border Classes="rule" Margin="6,8,6,0"/>
