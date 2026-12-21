@@ -56,6 +56,15 @@ public sealed partial class GameCard : ObservableObject
     }
 }
 
+public sealed record RecentStack(GameCard[] Games)
+{
+    public GameCard Front => Games[0];
+    public GameCard Middle => Games[1];
+    public GameCard Back => Games[^1];
+    public bool HasBack => Games.Length > 2;
+    public string Caption => $"+{Games.Length} games";
+}
+
 public sealed partial class DiscoveryViewModel : ObservableObject, IDisposable
 {
     private const int BatchSize = 12, MaxCards = 96;
@@ -185,7 +194,7 @@ public sealed partial class DiscoveryViewModel : ObservableObject, IDisposable
             long root = card.Details?.RootPlaceId is > 0 ? card.Details.RootPlaceId : card.Game.PlaceId;
             bool newRoot = roots.Add(root);
             return (universe <= 0 || universes.Add(universe)) && newRoot;
-        }).Take(8).ToArray();
+        }).ToArray();
         if (Recent.SequenceEqual(next)) return;
         foreach (var removed in Recent.Except(next)) Release(removed);
         Recent = next;
@@ -349,21 +358,36 @@ public sealed partial class DiscoveryViewModel : ObservableObject, IDisposable
         return details.Length > 0;
     }
 
+    private readonly Dictionary<GameCard, long> _offscreen = [];
+
+    internal void ExpireThumbnails(long now)
+    {
+        if (_offscreen.Count == 0) return;
+        foreach (var (card, since) in _offscreen.ToArray())
+            if (now - since >= 60_000) Release(card);
+    }
+
     private void Release(GameCard card)
     {
+        _offscreen.Remove(card);
         if (_requests.Remove(card, out var pending)) pending.Cancel();
         card.ReplaceThumbnail(null);
     }
 
-    // Keep metadata and image URLs, but bound decoded images to the viewport plus a small buffer.
-    public Task SetThumbnailWindow(IEnumerable<GameCard> cards)
+    // Retain decoded covers for reverse scrolling. Removed games still release immediately.
+    public Task SetThumbnailWindow(IEnumerable<GameCard> cards, long? timestamp = null)
     {
         if (_lifetime.IsCancellationRequested) return Task.CompletedTask;
         var next = cards.ToHashSet();
         var previous = _wanted;
         _wanted = next;
+        long now = timestamp ?? Environment.TickCount64;
+        foreach (var card in next) _offscreen.Remove(card);
         foreach (var card in (previous as IEnumerable<GameCard> ?? VisibleGames.Concat(Recent)).Except(next))
-            Release(card);
+        {
+            if (card.HasThumbnail) _offscreen.TryAdd(card, now);
+            else Release(card);
+        }
         return Task.WhenAll(next.Where(card => previous?.Contains(card) != true)
             .Select(card => EnsureThumbnail(card, _lifetime.Token)));
     }
@@ -411,6 +435,8 @@ public sealed partial class DiscoveryViewModel : ObservableObject, IDisposable
     public void Dispose()
     {
         Search.Dispose();
+        foreach (var card in _offscreen.Keys) card.ReplaceThumbnail(null);
+        _offscreen.Clear();
         _lifetime.Cancel();
         _recentRequest?.Dispose();
         foreach (var card in VisibleGames.Concat(Recent)) card.ReplaceThumbnail(null);

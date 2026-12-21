@@ -18,8 +18,38 @@ public partial class MainWindow
     private int _slideVersion;
     private bool _refreshQueued;
 
+    private double _landingOffset;
+
+    private void SwitchHistory(bool open)
+    {
+        if (open == HomeView.InHistory) return;
+        if (open) _landingOffset = Scroll.Offset.Y;
+        _lastScrollTick = _returnStart = 0;
+        _hover = null;
+        HomeView.ShowHistory(open);
+        if (!_model.Home || _model.ViewingGame) return;
+        Scroll.UpdateLayout();
+        Scroll.Offset = new Vector(0, open ? 0 : _landingOffset);
+        RevealLibrary();
+        ScheduleThumbnails();
+        if (open && !_model.ReducedMotion) FlyIn(HomeView.History, 0);
+        if (!open) QueueFeatureUpdate();
+    }
+
     private void InitializeHome()
     {
+        var expiry = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        expiry.Tick += (_, _) => _model.Browse.ExpireThumbnails(Environment.TickCount64);
+        Opened += (_, _) => expiry.Start();
+        Closed += (_, _) => expiry.Stop();
+        HomeView.HistoryRequested += SwitchHistory;
+        HomeView.HistoryFiltered += () =>
+        {
+            if (!_model.Home || _model.ViewingGame) return;
+            _lastScrollTick = _returnStart = 0;
+            Scroll.Offset = default;
+            ScheduleThumbnails();
+        };
         StageArt.DataContext = LeavingArt.DataContext = null;
         StageArt.RenderTransform = _arriving;
         LeavingArt.RenderTransform = _departing;
@@ -58,6 +88,8 @@ public partial class MainWindow
         _model.Browse.VisibleGames.CollectionChanged += (_, _) => QueueFeatureUpdate();
         _model.Browse.PropertyChanged += (_, e) =>
         {
+            if (e.PropertyName == nameof(DiscoveryViewModel.Recent))
+                HomeView.UpdateRecent(_model.Browse.Recent, Classes.Contains("narrow"));
             if (e.PropertyName is nameof(DiscoveryViewModel.Recent) or nameof(DiscoveryViewModel.Loading)
                 or nameof(DiscoveryViewModel.Displayed) or nameof(DiscoveryViewModel.SlopMode)
                 or nameof(DiscoveryViewModel.Heading)) QueueFeatureUpdate();
@@ -105,6 +137,13 @@ public partial class MainWindow
     private void RefreshFeature()
     {
         if (!_model.Home || _model.ViewingGame || Scroll.Bounds.Height <= 0) return;
+        if (HomeView.InHistory)
+        {
+            HomeView.RefreshHistory();
+            UpdateArt();
+            ScheduleThumbnails();
+            return;
+        }
         var deck = HomeView.Rotation;
         deck.Update(_model.Browse, chooseLoaded: !HomeView.HasFeature);
         // Don't move the search box or displace a grid that the user has already started browsing.
@@ -118,7 +157,7 @@ public partial class MainWindow
     private long _lastSwipe;
     private bool SlideWheel(PointerWheelEventArgs e)
     {
-        if (!_model.Home || _model.ViewingGame || !HomeView.HasFeature ||
+        if (HomeView.InHistory || !_model.Home || _model.ViewingGame || !HomeView.HasFeature ||
             !HomeView.Rotation.Multiple || Scroll.Offset.Y > 1 ||
             e.KeyModifiers is not (KeyModifiers.None or KeyModifiers.Shift)) return false;
         if (e.KeyModifiers == KeyModifiers.None && Math.Abs(e.Delta.X) <= Math.Abs(e.Delta.Y)) return false;
@@ -149,7 +188,7 @@ public partial class MainWindow
     private void RevealLibrary()
     {
         if (!_model.Home || _model.ViewingGame) return;
-        var hero = HomeView.HasFeature;
+        var hero = HomeView.HasFeature && !HomeView.InHistory;
         double position = hero ? Math.Clamp(Scroll.Offset.Y / Math.Max(1, Scroll.Bounds.Height), 0, 1) : 1;
         _reveal = position * position * (3 - 2 * position);
         var animate = hero && !_model.ReducedMotion;
@@ -174,7 +213,10 @@ public partial class MainWindow
         if (_lifetime.IsCancellationRequested || !_model.Home || _model.ViewingGame) return;
         var hovered = _hover is { HasThumbnail: true } && (!_hover.Flagged ||
             !_model.Browse.Search.Active || (!_model.Browse.BlurSlop && !_model.Browse.FilterSlop));
-        var card = hovered ? _hover : HomeView.HasFeature ? HomeView.Rotation.Current : null;
+        // Fade the complete image and scrims, revealing the actual acrylic, mica or solid surface.
+        ArtLayers.Opacity = hovered ? 1 : 1 - _reveal;
+        // A departing hover should fade directly to the theme without flashing the hero.
+        var card = hovered ? _hover : _reveal >= 1 ? null : HomeView.Rotation.Current;
         if (card != _art) ChangeArt(card, 0);
         else ApplyArtBlur();
     }

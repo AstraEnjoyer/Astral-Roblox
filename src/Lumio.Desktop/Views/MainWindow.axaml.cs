@@ -78,6 +78,8 @@ public partial class MainWindow : Window
         }, RoutingStrategies.Tunnel);
         Sidebar.AddHandler(Button.ClickEvent, (_, e) =>
         {
+            if (HomeView.InHistory && !model.ViewingGame && e.Source is Button { DataContext: NavigationItem { Page: Section.Home } })
+                SwitchHistory(false);
             if (e.Source is Button b && b != Collapse && b.DataContext is not NavigationItem { OpensMenu: true }
                 && b.CommandParameter is not Section.Bootstrapper) SetCollapsed(true);
         });
@@ -224,7 +226,7 @@ public partial class MainWindow : Window
         model.Browse.VisibleGames.CollectionChanged += (_, _) => ScheduleThumbnails();
         model.Browse.Trimming += count =>
         {
-            if (model.ViewingGame || model.Browse.Search.Active || !model.Home) return;
+            if (HomeView.InHistory || model.ViewingGame || model.Browse.Search.Active || !model.Home) return;
             var columns = Classes.Contains("narrow") ? 3 : 4;
             var row = Pages.GetVisualDescendants().OfType<Button>().FirstOrDefault(b => b.Classes.Contains("game"));
             if (row == null) return;
@@ -307,7 +309,7 @@ public partial class MainWindow : Window
         _model.RefreshSessionDisplay();
     }
 
-    private bool LiveHome => IsVisible && WindowState != WindowState.Minimized && _model.Home &&
+    private bool LiveHome => !HomeView.InHistory && IsVisible && WindowState != WindowState.Minimized && _model.Home &&
         !_model.ViewingGame && !_model.Search.IsOpen && !_model.Browse.Search.Active;
 
     private async Task RefreshHome(CancellationToken token)
@@ -409,6 +411,11 @@ public partial class MainWindow : Window
         }
         else if (e.Key == Key.Escape && !_collapsed) SetCollapsed(true);
         else if (e.Key == Key.Escape && _model.ViewingGame) _model.CloseExperience();
+        else if (e.Key == Key.Escape && _model.Home && HomeView.InHistory)
+        {
+            if (!string.IsNullOrEmpty(HomeView.HistoryInput.Text)) HomeView.HistoryInput.Text = "";
+            else SwitchHistory(false);
+        }
         else if (e.Key == Key.Escape && _model.InSubmenu) _model.BackCommand.Execute(null);
         else return;
         e.Handled = true;
@@ -765,6 +772,7 @@ public partial class MainWindow : Window
         Classes.Set("small", Bounds.Width < 970);
         Classes.Set("compact", _collapsed);
         Classes.Set("narrow", Bounds.Width < 880);
+        HomeView.UpdateRecent(_model.Browse.Recent, Classes.Contains("narrow"));
     }
 
     private void ToggleSidebar(object? sender, RoutedEventArgs args)

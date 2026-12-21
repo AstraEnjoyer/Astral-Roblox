@@ -585,11 +585,15 @@ public class WindowTests : Fixture
             Assert.Same(recent[0].Cover, art.Source);
             ClickControl(window, "Browse games");
             Assert.True(scroll.Offset.Y > 0);
+            window.MouseMove(new Point(4, 5));
+            Capture(window, "feature-theme");
+            Assert.Equal(0, window.ArtLayers.Opacity);
             for (int i = 0; i < 30 && !recent[1].HasThumbnail; i++) await Task.Delay(20);
             Assert.True(recent[1].HasThumbnail);
             var tile = home.FindControl<ItemsControl>("RecentCards")!.ContainerFromIndex(1)!;
             window.MouseMove(tile.TranslatePoint(new Rect(tile.Bounds.Size).Center, window)!.Value);
             Capture(window, "feature-grid");
+            Assert.Equal(1, window.ArtLayers.Opacity);
             Assert.Same(recent[1].Cover, art.Source);
             Assert.True(Assert.IsType<BlurEffect>(art.Effect).Radius > 1);
             window.Width = 720;
@@ -597,6 +601,7 @@ public class WindowTests : Fixture
             window.MouseMove(new Point(4, 5));
             scroll.Offset = default;
             Capture(window, "feature-small");
+            Assert.Equal(1, window.ArtLayers.Opacity);
             var marker = window.FindControl<Border>("PageMarker")!;
             var selected = window.GetVisualDescendants().OfType<Button>()
                 .Single(b => b.IsEffectivelyVisible && b.Classes.Contains("nav") && b.Classes.Contains("current"));
@@ -665,6 +670,60 @@ public class WindowTests : Fixture
                 Assert.True(next.Y >= first.Bottom);
                 Assert.Equal(first.Y, cards.ContainerFromIndex(columns - 1)!.Bounds.Y);
             }
+        }
+        finally { window.Close(); }
+    }
+
+    [AvaloniaFact]
+    public void RecentOverflowSearchesAllLocalGamesAndRestoresHome()
+    {
+        var model = new MainViewModel(Store, PlayerService) { ReducedMotion = true };
+        model.Browse.SetRecent(Enumerable.Range(101, 12).Select(x => (long)x).ToArray());
+        foreach (var card in model.Browse.Recent)
+        {
+            using var asset = Avalonia.Platform.AssetLoader.Open(new Uri("avares://Lumio/Assets/Lumio.png"));
+            card.ReplaceThumbnail(new Bitmap(asset));
+        }
+        var window = new MainWindow(model);
+        window.Show();
+        try
+        {
+            var home = window.FindControl<HomePage>("HomeView")!;
+            Capture(window, "stack");
+            Assert.Equal(8, home.RecentCards.ItemCount);
+            Assert.Equal(5, Assert.IsType<RecentStack>(home.RecentCards.Items[7]).Games.Length);
+            var stack = home.RecentCards.ContainerFromIndex(7)!;
+            window.MouseMove(stack.TranslatePoint(new Rect(stack.Bounds.Size).Center, window)!.Value);
+            Capture(window, "stack-peek");
+            Assert.Contains("peeking", home.Classes);
+            ClickControl(window, "View all recently played games");
+            Assert.DoesNotContain("peeking", home.Classes);
+            Capture(window, "all-history");
+            Assert.True(home.InHistory);
+            Assert.Equal(12, home.HistoryCards.ItemCount);
+            ClickControl(window, "Search history");
+            Assert.True(home.HistoryInput.IsFocused);
+            home.HistoryInput.Text = "place 112";
+            Capture(window, "filtered-history");
+            Assert.Equal(1, home.HistoryCards.ItemCount);
+            Assert.Same(model.Browse.Recent.Last(), home.HistoryCards.Items[0]);
+            model.Browse.Recent.Last().Open.Execute(null);
+            Assert.True(model.ViewingGame);
+            Press(window, PhysicalKey.Escape);
+            Capture(window, "history-return");
+            Assert.True(home.InHistory);
+            Assert.Equal("place 112", home.HistoryInput.Text);
+            Press(window, PhysicalKey.Escape);
+            Capture(window, "cleared-history");
+            Assert.Equal(12, home.HistoryCards.ItemCount);
+            ClickControl(window, "Back to Home");
+            Assert.False(home.InHistory);
+            window.Width = 720;
+            Capture(window, "narrow-stack");
+            Assert.Equal(6, home.RecentCards.ItemCount);
+            model.Browse.SetRecent([101, 102, 103, 104, 105, 106]);
+            Capture(window, "exact-fit");
+            Assert.All(home.RecentCards.Items, item => Assert.IsType<GameCard>(item));
         }
         finally { window.Close(); }
     }
