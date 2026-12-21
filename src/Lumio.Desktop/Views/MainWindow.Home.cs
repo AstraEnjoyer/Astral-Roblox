@@ -242,6 +242,9 @@ public partial class MainWindow
             }
         }
         else _slideshow.Stop();
+        // A little hysteresis keeps fractional trackpad offsets from toggling the fade.
+        if (position == 0 || position >= .01)
+            ArtLayers.Classes.Set("browsing", position > 0);
         GridShade.Opacity = _reveal * (_model.Dark ? .72 : .79);
         UpdateArt();
     }
