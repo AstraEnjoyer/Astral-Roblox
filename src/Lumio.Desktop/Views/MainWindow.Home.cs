@@ -2,6 +2,7 @@ using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
+using Avalonia.Input;
 using Avalonia.Threading;
 using Lumio.Desktop.ViewModels;
 
@@ -43,9 +44,12 @@ public partial class MainWindow
             Advance(1);
         };
         Scroll.SizeChanged += (_, _) => QueueFeatureUpdate();
-        Scroll.ScrollChanged += (_, _) =>
+        Scroll.ScrollChanged += (_, e) =>
         {
+            var previousShift = _gridShift.Y;
             RevealLibrary();
+            if (e.OffsetDelta.Y > 0 && LiveHome && HomeView.HasFeature && !_model.ReducedMotion && !_restoringHome)
+                HomeView.RevealRows(this, Scroll, e.OffsetDelta.Y + previousShift - _gridShift.Y);
             if (LiveHome && Scroll.Offset.Y == 0 && !HomeView.HasFeature && HomeView.Rotation.Current?.HasThumbnail == true)
                 QueueFeatureUpdate();
         };
@@ -109,6 +113,24 @@ public partial class MainWindow
         HomeView.Present(show ? deck.Current : null, Scroll.Bounds.Height, _model.ReducedMotion);
         RevealLibrary();
         ScheduleThumbnails();
+    }
+
+    private long _lastSwipe;
+    private bool SlideWheel(PointerWheelEventArgs e)
+    {
+        if (!_model.Home || _model.ViewingGame || !HomeView.HasFeature ||
+            !HomeView.Rotation.Multiple || Scroll.Offset.Y > 1 ||
+            e.KeyModifiers is not (KeyModifiers.None or KeyModifiers.Shift)) return false;
+        if (e.KeyModifiers == KeyModifiers.None && Math.Abs(e.Delta.X) <= Math.Abs(e.Delta.Y)) return false;
+        double delta = e.KeyModifiers == KeyModifiers.Shift && e.Delta.X == 0 ? e.Delta.Y : e.Delta.X;
+        if (delta == 0) return false;
+        e.Handled = true;
+        // A precision trackpad emits many wheel events, including an inertia tail.
+        var now = Stopwatch.GetTimestamp();
+        var newGesture = _lastSwipe == 0 || Stopwatch.GetElapsedTime(_lastSwipe, now).TotalMilliseconds > 180;
+        _lastSwipe = now;
+        if (newGesture || e.KeyModifiers == KeyModifiers.Shift) Advance(-Math.Sign(delta));
+        return true;
     }
 
     private void Advance(int direction)
@@ -182,15 +204,15 @@ public partial class MainWindow
             double t = immediate || _model.ReducedMotion ? 1 :
                 Math.Min(1, Stopwatch.GetElapsedTime(start).TotalMilliseconds / (slide ? 570 : 235));
             double p = t * t * (3 - 2 * t);
-            var distance = direction * HomeStage.Bounds.Height;
-            _departing.Y = -distance * p;
-            _arriving.Y = distance * (1 - p);
+            var distance = direction * HomeStage.Bounds.Width;
+            _departing.X = -distance * p;
+            _arriving.X = distance * (1 - p);
             _slideBlur = slide ? BlurScale * 15 * 4 * t * (1 - t) : 0;
             ApplyArtBlur();
             LeavingArt.Effect = StageArt.Effect;
             LeavingArt.Opacity = next == null ? 1 - p : 1;
             StageArt.Opacity = slide ? 1 : p;
-            _captionShift.Y = direction * 56 * (1 - p);
+            _captionShift.X = direction * 56 * (1 - p);
             HomeView.Caption.Opacity = slide ? Math.Min(1, p * 2) : 1;
             Soften(HomeView.Caption, slide ? 8 * (1 - p) : 0);
             if (t < 1) RequestAnimationFrame(Frame);

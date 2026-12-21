@@ -506,6 +506,11 @@ public class WindowTests : Fixture
             Capture(window, "feature-expanded");
             Assert.Equal(205, window.FindControl<Border>("PageMarker")!.Width);
             ClickControl(window, "Toggle sidebar");
+            window.MouseWheel(new Point(760, 420), new Vector(-1, 0));
+            Assert.Same(model.Browse.VisibleGames[1].Cover, art.Source);
+            window.MouseWheel(new Point(760, 420), new Vector(0, 1), RawInputModifiers.Shift);
+            Assert.Same(recent[0].Cover, art.Source);
+            Assert.Equal(0, scroll.Offset.Y);
             ClickControl(window, "Next featured game");
             Assert.Same(model.Browse.VisibleGames[1].Cover, art.Source);
             ClickControl(window, "Play featured game");
@@ -538,8 +543,14 @@ public class WindowTests : Fixture
             Assert.Same(recent[0].Cover, art.Source);
             Assert.Null(art.Effect);
             model.ReducedMotion = false;
+            bool entered = false;
+            tile.PropertyChanged += (_, e) =>
+            {
+                if (e.Property == Visual.OpacityProperty && tile.Opacity < 1) entered = true;
+            };
             scroll.Offset = new Vector(0, scroll.Viewport.Height / 2);
             Capture(window, "feature-half");
+            Assert.True(entered);
             Assert.InRange(Assert.IsType<BlurEffect>(art.Effect).Radius, 9, 13);
             scroll.Offset = default;
             window.UpdateLayout();
@@ -550,14 +561,15 @@ public class WindowTests : Fixture
                 .Single(b => AutomationProperties.GetName(b) == "Next featured game");
             var motion = Assert.IsType<TranslateTransform>(art.RenderTransform);
             next.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
-            Assert.True(motion.Y > 0);
+            Assert.True(motion.X > 0);
+            Assert.Equal(0, motion.Y);
             Capture(window, "feature-motion");
-            for (var i = 0; i < 50 && motion.Y > 0; i++)
+            for (var i = 0; i < 50 && motion.X > 0; i++)
             {
                 await Task.Delay(20);
                 AvaloniaHeadlessPlatform.ForceRenderTimerTick(1);
             }
-            Assert.Equal(0, motion.Y);
+            Assert.Equal(0, motion.X);
             Assert.Null(art.Effect);
             Assert.Null(window.FindControl<Image>("LeavingArt")!.Source);
             Assert.Same(model.Browse.VisibleGames[1].Cover, art.Source);
@@ -1449,6 +1461,10 @@ public class WindowTests : Fixture
             Capture(window, "compact-before");
             ClickControl(window, "Advanced");
             Assert.Equal(Section.Bootstrapper, model.Page);
+            ClickControl(window, "Roblox website");
+            Assert.Equal(Destination.Website, PlayerService.Opened);
+            ClickControl(window, "Server status");
+            Assert.Equal(Destination.Status, PlayerService.Opened);
             ClickControl(window, "Integrations");
             Assert.Equal(Section.Integrations, model.Page);
             Capture(window, "compact-advanced");
@@ -1517,6 +1533,8 @@ public class WindowTests : Fixture
             blur.Value = 75;
             var restored = new MainViewModel(Store, PlayerService);
             Assert.True(restored.Acrylic);
+            foreach (var resource in new[] { "Rail", "Sidebar", "CardSurface", "OverlaySurface" })
+                Assert.InRange(((ISolidColorBrush)window.Resources[resource]!).Opacity, .01, .95);
             Assert.Equal(22, restored.MotionBlur);
             Assert.Equal(75, restored.AcrylicStrength);
             scroll.Offset = new Vector(0, 440);

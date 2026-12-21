@@ -35,7 +35,7 @@
   <Grid>
     <Border Background="#64090A17" PointerPressed="Dismiss"/>
     <StackPanel Name="Sheet" MaxWidth="590" Margin="24,74,24,12" VerticalAlignment="Top" Spacing="9">
-      <Border Background="{DynamicResource Surface}" CornerRadius="30" BoxShadow="0 6 24 0 #24000000" Padding="19,0,14,0" Height="60">
+      <Border Background="{DynamicResource OverlaySurface}" CornerRadius="30" BoxShadow="0 6 24 0 #24000000" Padding="19,0,14,0" Height="60">
         <Grid ColumnDefinitions="Auto,*,Auto">
           <v:Glyph Kind="Search" Foreground="{DynamicResource Secondary}" Width="23" Height="23"/>
           <TextBox Name="Input" Grid.Column="1" Text="{Binding Query, Mode=TwoWay}" FontSize="17" MaxLength="100"
@@ -63,7 +63,7 @@
           </StackPanel>
         </Grid>
       </Border>
-      <Border Background="{DynamicResource Surface}" CornerRadius="21" Padding="9" BoxShadow="0 12 35 0 #28000000">
+      <Border Background="{DynamicResource OverlaySurface}" CornerRadius="21" Padding="9" BoxShadow="0 12 35 0 #28000000">
         <StackPanel>
           <Grid IsVisible="{Binding !Empty}">
             <ListBox Name="Matches" Padding="0" BorderThickness="0" MaxHeight="326" Background="Transparent" ItemsSource="{Binding Results}"

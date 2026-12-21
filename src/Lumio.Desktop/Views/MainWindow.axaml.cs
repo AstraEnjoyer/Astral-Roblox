@@ -474,15 +474,21 @@ public partial class MainWindow : Window
             targets["ToggleSwitchFillOn" + state] = new SolidColorBrush(solid);
         }
         targets["Surface"] = palette.Surface;
+        bool acrylic = _model.Acrylic && _model.AcrylicStrength > 0;
+        HomeStage.Opacity = acrylic ? .78 : 1;
         bool glass = _model.Backdrop > 0 || _model.ViewingGame;
         targets["MenuButton"] = glass ? new SolidColorBrush(dark ? Colors.White : Colors.Black, .075) : palette.Sidebar;
         targets["MenuSurface"] = glass && palette.Surface is ISolidColorBrush menu
             ? new SolidColorBrush(menu.Color, .96) : palette.Surface;
         SceneTint.Opacity = dark ? .63 : .79;
-        targets["Rail"] = new SolidColorBrush(((ISolidColorBrush)palette.Sidebar).Color, dark ? .72 : .81);
-        targets["Sidebar"] = palette.Sidebar;
+        // Let the native backdrop through. A neutral shade keeps the rail darker in both modes.
+        targets["Rail"] = acrylic ? new SolidColorBrush(Colors.Black, dark ? .28 : .14)
+            : new SolidColorBrush(((ISolidColorBrush)palette.Sidebar).Color, dark ? .72 : .81);
+        targets["Sidebar"] = acrylic ? new SolidColorBrush(((ISolidColorBrush)palette.Sidebar).Color, .36) : palette.Sidebar;
+        targets["CardSurface"] = acrylic ? new SolidColorBrush(((ISolidColorBrush)palette.Surface).Color, .28) : palette.Surface;
+        targets["OverlaySurface"] = acrylic ? new SolidColorBrush(((ISolidColorBrush)palette.Surface).Color, .88) : palette.Surface;
         targets["Ink"] = palette.Ink;
-        targets["Hover"] = palette.Hover;
+        targets["Hover"] = acrylic ? new SolidColorBrush(((ISolidColorBrush)palette.Hover).Color, .66) : palette.Hover;
         targets["Ring"] = palette.Ring;
         targets["Line"] = palette.Line;
         targets["Secondary"] = palette.Secondary;
@@ -668,6 +674,7 @@ public partial class MainWindow : Window
 
     private void Wheel(object? sender, PointerWheelEventArgs e)
     {
+        if (SlideWheel(e)) return;
         if (_model.ReducedMotion || e.Delta.Y == 0 || e.KeyModifiers != KeyModifiers.None) return;
         if (e.Source is Visual source && source.FindAncestorOfType<ScrollViewer>(includeSelf: true) is { } nested
             && nested != Scroll && nested.Extent.Height > nested.Viewport.Height) return;

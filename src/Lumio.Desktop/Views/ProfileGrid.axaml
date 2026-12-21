@@ -6,7 +6,7 @@
       <Setter Property="BorderThickness" Value="1"/>
       <Setter Property="HorizontalAlignment" Value="Stretch"/>
       <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-      <Setter Property="Background" Value="{DynamicResource Surface}"/>
+      <Setter Property="Background" Value="{DynamicResource CardSurface}"/>
       <Setter Property="CornerRadius" Value="{x:Static v:SurfaceGeometry.PanelRadius}"/><Setter Property="Padding" Value="{x:Static v:SurfaceGeometry.PanelPadding}"/>
       <Setter Property="Height" Value="76"/><Setter Property="Margin" Value="6"/>
     </Style>
