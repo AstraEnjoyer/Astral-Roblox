@@ -30,13 +30,13 @@
       <StackPanel Spacing="16">
         <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
           <Border Classes="group block">
-            <StackPanel Spacing="6"><TextBlock Classes="sub" Text="Today"/><TextBlock FontSize="19" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" Text="{Binding TodayTime}"/></StackPanel>
+            <StackPanel Spacing="6"><TextBlock Classes="sub" Text="Today"/><v:RollingText FontSize="19" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" Text="{Binding TodayTime}"/></StackPanel>
           </Border>
           <Border Grid.Column="1" Classes="group block">
-            <StackPanel Spacing="6"><TextBlock Classes="sub" Text="Current session"/><TextBlock FontSize="19" FontWeight="SemiBold" Text="{Binding SessionTime}"/></StackPanel>
+            <StackPanel Spacing="6"><TextBlock Classes="sub" Text="Current session"/><v:RollingText FontSize="19" FontWeight="SemiBold" Text="{Binding SessionTime}"/></StackPanel>
           </Border>
           <Border Grid.Column="2" Classes="group block">
-            <StackPanel Spacing="6"><TextBlock Classes="sub" Text="Total recorded"/><TextBlock FontSize="19" FontWeight="SemiBold" Text="{Binding TotalTime}"/></StackPanel>
+            <StackPanel Spacing="6"><TextBlock Classes="sub" Text="Total recorded"/><v:RollingText FontSize="19" FontWeight="SemiBold" Text="{Binding TotalTime}"/></StackPanel>
           </Border>
         </Grid>
         <Border Classes="group block">
@@ -44,7 +44,7 @@
             <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="6">
               <StackPanel Spacing="4">
                 <TextBlock Classes="title" Text="Daily playtime"/>
-                <TextBlock Classes="sub" Text="{Binding WeekRange}"/>
+                <v:RollingText Classes="sub" Text="{Binding WeekRange}"/>
               </StackPanel>
               <Button Grid.Column="1" Classes="link" Content="This week" IsVisible="{Binding CanAdvanceWeek}" Command="{Binding CurrentWeekCommand}"/>
               <Button Grid.Column="2" Classes="icon" AutomationProperties.Name="Previous week" ToolTip.Tip="Previous week" Command="{Binding PreviousWeekCommand}"><v:Glyph Kind="Chevron" RenderTransform="rotate(180deg)"/></Button>
@@ -55,7 +55,7 @@
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:PlayDay">
                   <StackPanel Spacing="8" Background="Transparent" ToolTip.Tip="{Binding Detail}" AutomationProperties.Name="{Binding Detail}">
-                    <TextBlock Classes="caption" HorizontalAlignment="Center" Text="{Binding Value}"/>
+                    <v:RollingText Classes="caption" HorizontalAlignment="Center" Text="{Binding Value}"/>
                     <Grid Height="96" MaxWidth="48" Margin="5,0">
                       <Border Background="{DynamicResource Hover}" CornerRadius="6"/>
                       <Border Background="{DynamicResource SolidAccent}" VerticalAlignment="Bottom" CornerRadius="6" Height="{Binding BarHeight}"/>
@@ -70,7 +70,7 @@
             </ItemsControl>
             <Grid ColumnDefinitions="*,Auto">
               <TextBlock Classes="sub" Text="Week total"/>
-              <TextBlock Grid.Column="1" Text="{Binding WeekTotal}" FontWeight="SemiBold"/>
+              <v:RollingText Grid.Column="1" Text="{Binding WeekTotal}" FontWeight="SemiBold"/>
             </Grid>
           </StackPanel>
         </Border>

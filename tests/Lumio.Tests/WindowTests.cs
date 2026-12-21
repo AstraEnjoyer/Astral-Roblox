@@ -25,6 +25,67 @@ public static class TestApp
 
 public class WindowTests : Fixture
 {
+    [Theory]
+    [InlineData("12h 59m 59s", "13h 00m 00s", 1, "1,4,5,8,9")]
+    [InlineData("129 FPS", "130 FPS", 1, "1,2")]
+    [InlineData("1,000 playing", "999 playing", -1, "0,1,2")]
+    [InlineData("999", "1,000", 1, "0,2,3,4")]
+    [InlineData("47%", "42%", -1, "1")]
+    [InlineData("2× MSAA", "4× MSAA", 1, "0")]
+    public void RollingDigitsLeaveUnchangedColumnsAlone(string before, string after, int direction, string indices)
+    {
+        var roll = RollingText.Roll.Between(before, after, 0, false);
+        Assert.NotNull(roll);
+        Assert.Equal(direction, roll.Direction);
+        Assert.Equal(indices, string.Join(",", roll.Cells.Select(cell => cell.After)));
+        Assert.False(roll.Whole);
+    }
+
+    [Fact]
+    public void LabelChangesOnlyRollForSliderReadouts()
+    {
+        Assert.Null(RollingText.Roll.Between("Waiting", "10 players", 0, false));
+        Assert.True(RollingText.Roll.Between("High", "Medium", -1, true)?.Whole);
+    }
+
+    [AvaloniaFact]
+    public async Task RollingReadoutsKeepLatestTextDuringCarriesAndFastDrags()
+    {
+        var model = new MainViewModel(Store, PlayerService) { ReducedMotion = false, MotionBlur = 100 };
+        var timer = new RollingText { Text = "12h 59m 59s", FontSize = 42, Foreground = Brushes.White };
+        var slider = new Scrubber { Maximum = 1000, Value = 129 };
+        var fps = new RollingText { Text = "129", Slider = slider, TextAlignment = TextAlignment.Right,
+            Foreground = Brushes.White, FontSize = 36 };
+        var window = new Window { DataContext = model, Width = 340, Height = 160, Background = Brushes.Black,
+            Content = new StackPanel { Margin = new Thickness(15), Children = { timer, fps } } };
+        window.Show();
+        try
+        {
+            Capture(window, "roll-before");
+            timer.Text = "13h 00m 00s";
+            slider.Value = 130;
+            fps.Text = "130";
+            Capture(window, "roll-start");
+            await Task.Delay(50);
+            Capture(window, "roll-mid");
+            foreach (int value in new[] { 135, 144, 165, 240, 1000, 98, 60 })
+            {
+                slider.Value = value;
+                fps.Text = value.ToString();
+                Capture(window, "roll-drag");
+                Assert.Equal(value.ToString(), fps.Text);
+            }
+            await Task.Delay(330);
+            Capture(window, "roll-end");
+            Assert.Equal("13h 00m 00s", timer.Text);
+            model.ReducedMotion = true;
+            fps.Text = "Auto";
+            Capture(window, "roll-static");
+            Assert.Equal("Auto", fps.Text);
+        }
+        finally { window.Close(); }
+    }
+
     private static void CheckInset(Border frame, Control child, CornerRadius radius, bool top, bool bottom)
     {
         var origin = child.TranslatePoint(default, frame)!.Value;

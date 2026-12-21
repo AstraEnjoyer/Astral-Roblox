@@ -44,7 +44,7 @@
                                     TickFrequency="{Binding Step}" SmallChange="{Binding Step}"
                                     Labels="{Binding Labels}" ZeroLabel="{Binding FirstLabel}"
                                     Setting="{Binding Position, Mode=TwoWay}" AutomationProperties.Name="{Binding Spec.Name}"/>
-                        <TextBlock Classes="readout" Grid.Column="1" Text="{Binding #OptionSlider.Readout}"/>
+                        <v:RollingText Slider="{Binding #OptionSlider}" Classes="readout" Grid.Column="1" Text="{Binding #OptionSlider.Readout}"/>
                       </Grid>
                     </Grid>
                   </Grid>

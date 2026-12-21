@@ -28,7 +28,7 @@
               <Button Classes="icon" Foreground="White" Command="{Binding PreviousImageCommand}" AutomationProperties.Name="Previous game image">
                 <v:Glyph Kind="Chevron" RenderTransform="rotate(180deg)"/>
               </Button>
-              <TextBlock Foreground="White" VerticalAlignment="Center" FontSize="12" Text="{Binding Counter}"/>
+              <v:RollingText Foreground="White" VerticalAlignment="Center" FontSize="12" Text="{Binding Counter}"/>
               <Button Classes="icon" Foreground="White" Command="{Binding NextImageCommand}" AutomationProperties.Name="Next game image">
                 <v:Glyph Kind="Chevron"/>
               </Button>
@@ -62,15 +62,15 @@
     </v:ServerPanel>
     <Border Name="Stats" Classes="group" Padding="18">
       <UniformGrid Columns="4">
-        <StackPanel><TextBlock Classes="sub" Text="Playing"/><TextBlock Classes="metric" Text="{Binding Playing}"/></StackPanel>
-        <StackPanel><TextBlock Classes="sub" Text="Visits"/><TextBlock Classes="metric" Text="{Binding Visits}" ToolTip.Tip="{Binding Visits}"/></StackPanel>
-        <StackPanel><TextBlock Classes="sub" Text="Favourites"/><TextBlock Classes="metric" Text="{Binding Favorites}"/></StackPanel>
-        <StackPanel><TextBlock Classes="sub" Text="Server size"/><TextBlock Classes="metric" Text="{Binding Capacity}"/></StackPanel>
+        <StackPanel><TextBlock Classes="sub" Text="Playing"/><v:RollingText Classes="metric" Text="{Binding Playing}"/></StackPanel>
+        <StackPanel><TextBlock Classes="sub" Text="Visits"/><v:RollingText Classes="metric" Text="{Binding Visits}" ToolTip.Tip="{Binding Visits}"/></StackPanel>
+        <StackPanel><TextBlock Classes="sub" Text="Favourites"/><v:RollingText Classes="metric" Text="{Binding Favorites}"/></StackPanel>
+        <StackPanel><TextBlock Classes="sub" Text="Server size"/><v:RollingText Classes="metric" Text="{Binding Capacity}"/></StackPanel>
       </UniformGrid>
     </Border>
     </StackPanel>
     <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-      <TextBlock Classes="sub" Text="{Binding Status}" VerticalAlignment="Center"/>
+      <v:RollingText Classes="sub" Text="{Binding Status}" VerticalAlignment="Center"/>
       <Button Grid.Column="1" Classes="link" Content="Retry" Command="{Binding LoadCommand}" IsVisible="{Binding !Loading}"/>
     </Grid>
     <StackPanel Name="AboutGame" Spacing="12">

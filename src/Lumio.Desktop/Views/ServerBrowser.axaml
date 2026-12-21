@@ -12,7 +12,7 @@
                 AutomationProperties.Name="Sort servers" ToolTip.Tip="Best ping compares reported latency across loaded servers."/>
       <CheckBox Content="Exclude full servers" IsChecked="{Binding ExcludeFull}"/>
     </WrapPanel>
-    <TextBlock Classes="sub" Text="{Binding Status}" IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+    <v:RollingText Classes="sub" Text="{Binding Status}" IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
     <ScrollViewer Name="List" Margin="-5,0" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Disabled">
       <ItemsControl ItemsSource="{Binding Visible}">
         <ItemsControl.ItemsPanel>

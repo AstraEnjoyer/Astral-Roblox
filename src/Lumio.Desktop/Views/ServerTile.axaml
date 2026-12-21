@@ -3,13 +3,13 @@
              x:Class="Lumio.Desktop.Views.ServerTile" x:DataType="vm:ServerRow">
   <Border Classes="group roomy" Margin="5">
     <StackPanel Spacing="10">
-      <TextBlock Text="{Binding Population}" FontWeight="SemiBold" FontSize="16"/>
-      <TextBlock Classes="sub" Text="{Binding Performance}" Margin="0,-7,0,0"/>
+      <v:RollingText Text="{Binding Population}" FontWeight="SemiBold" FontSize="16"/>
+      <v:RollingText Classes="sub" Text="{Binding Performance}" Margin="0,-7,0,0"/>
       <StackPanel Height="36" Spacing="5" IsVisible="{Binding !HasPortraits}"
                   ToolTip.Tip="Roblox did not provide player previews for this server.">
         <ProgressBar Value="{Binding Server.Playing}" Maximum="{Binding Server.MaxPlayers}" Height="4"
                      Foreground="{DynamicResource Accent}" Background="{DynamicResource Active}"/>
-        <TextBlock Classes="sub" Text="{Binding Spots}"/>
+        <v:RollingText Classes="sub" Text="{Binding Spots}"/>
       </StackPanel>
       <StackPanel Orientation="Horizontal" Height="36" Spacing="8" IsVisible="{Binding HasPortraits}">
         <ItemsControl ItemsSource="{Binding Tokens}" VerticalAlignment="Center">
@@ -25,7 +25,7 @@
           </DataTemplate>
         </ItemsControl.ItemTemplate>
         </ItemsControl>
-        <TextBlock Classes="sub" Text="{Binding Remaining}" VerticalAlignment="Center"/>
+        <v:RollingText Classes="sub" Text="{Binding Remaining}" VerticalAlignment="Center"/>
       </StackPanel>
       <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" CornerRadius="{x:Static v:SurfaceGeometry.ControlRadius}" Height="36"
               Background="{DynamicResource Active}" Foreground="{DynamicResource Accent}"

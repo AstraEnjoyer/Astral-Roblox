@@ -12,7 +12,7 @@
                 </Grid>
               </Border>
               <TextBlock Classes="gameTitle" Margin="2,10,2,4" FontSize="15" FontWeight="SemiBold" Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
-              <TextBlock Margin="2,0" FontSize="13" Foreground="{DynamicResource Secondary}" FontWeight="Normal" Text="{Binding Detail}" TextTrimming="CharacterEllipsis"/>
+              <v:RollingText Margin="2,0" FontSize="13" Foreground="{DynamicResource Secondary}" FontWeight="Normal" Text="{Binding Detail}" TextTrimming="CharacterEllipsis"/>
             </StackPanel>
           </Button>
         </DataTemplate>
@@ -88,7 +88,7 @@
           </StackPanel>
           <TextBlock Name="GameTitle" x:DataType="vm:GameCard" Text="{Binding Name}" MaxLines="2" FontWeight="Bold"
                      TextWrapping="Wrap" TextTrimming="CharacterEllipsis" LetterSpacing="-1.8"/>
-          <TextBlock x:DataType="vm:GameCard" Text="{Binding Detail}" FontSize="16" FontWeight="Medium" TextTrimming="CharacterEllipsis"/>
+          <v:RollingText x:DataType="vm:GameCard" Text="{Binding Detail}" FontSize="16" FontWeight="Medium" TextTrimming="CharacterEllipsis"/>
         </StackPanel>
         <StackPanel Orientation="Horizontal" Spacing="10" Name="Actions" HorizontalAlignment="Left">
           <Button Name="Launch" Classes="primary play launch" CornerRadius="21" Command="{Binding LaunchCommand}" IsEnabled="{Binding CanLaunch}">
@@ -216,7 +216,7 @@
       <Grid IsVisible="{Binding Browse.Search.Active}" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
         <ComboBox Grid.Column="2" Margin="0,0,0,10" ItemsSource="{Binding Browse.SlopModes}" SelectedIndex="{Binding Browse.SlopMode, Mode=TwoWay}"
                   AutomationProperties.Name="Game search filter" IsVisible="{Binding Browse.Search.HasFlagged}"/>
-        <TextBlock Classes="sub" Text="{Binding Browse.Search.Status}" Margin="0,0,0,14" VerticalAlignment="Center"
+        <v:RollingText Classes="sub" Text="{Binding Browse.Search.Status}" Margin="0,0,0,14" VerticalAlignment="Center"
                    IsVisible="{Binding Browse.Search.Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
         <Button Classes="link" Grid.Column="1" Margin="8,0,0,10" Content="Retry" IsVisible="{Binding Browse.Search.Failed}" Command="{Binding Browse.Search.SubmitCommand}"/>
       </Grid>
