@@ -8,7 +8,7 @@ public enum Renderer { Automatic, Direct3D11, Vulkan }
 public enum Antialiasing { Automatic, Off, X2, X4 }
 public enum Preset { Balanced, Performance, Quality, Custom }
 public enum Appearance { Light, Dark, System }
-public enum ColourScheme { Classic, Ocean, Forest, Dune, Iris, Bloom }
+public enum ColourScheme { Classic, Ocean, Forest, Dune, Iris, Bloom, Mono }
 public enum Highlight { Violet, Blue, Teal, Green, Amber, Rose }
 
 public sealed record Graphics(Texture Texture = Texture.Automatic, Renderer Renderer = Renderer.Automatic,

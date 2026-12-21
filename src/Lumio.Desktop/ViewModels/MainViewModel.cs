@@ -139,12 +139,15 @@ public sealed partial class MainViewModel : ObservableObject
     public ThemeChoice[] Themes { get; }
     public ThemeFamily CurrentTheme => ThemeFamily.All.Single(f => f.Name == _preferences.Scheme);
 
+    public bool Mono => CurrentTheme.Name == ColourScheme.Mono;
+
     private void ChooseScheme(ColourScheme scheme)
     {
         if (scheme == _preferences.Scheme) return;
         if (!Commit(_preferences with { Scheme = scheme })) return;
         foreach (var choice in Themes) choice.Selected = choice.Family.Name == scheme;
         OnPropertyChanged(nameof(CurrentTheme));
+        OnPropertyChanged(nameof(Mono));
         NotifyAppearance();
     }
 

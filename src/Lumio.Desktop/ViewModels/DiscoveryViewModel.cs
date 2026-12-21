@@ -94,6 +94,7 @@ public sealed partial class DiscoveryViewModel : ObservableObject, IDisposable
     }
     private readonly GameCard[] _localIndex;
     public event Action<int>? Trimming;
+    internal event Action? ArtworkChanged;
     // Keep local name searches available without seeding the live feed.
     public IEnumerable<GameCard> Catalog => VisibleGames.Concat(_localIndex).DistinctBy(c => c.Game.PlaceId);
     [ObservableProperty] private bool _paused;
@@ -294,7 +295,7 @@ public sealed partial class DiscoveryViewModel : ObservableObject, IDisposable
     private CancellationTokenSource? _live;
     internal void StopLiveRefresh() => _live?.Cancel();
 
-    // Poll only the visible batch and the small history strip. Never reorder an active grid.
+    // Poll only the visible batch and the recent games grid. Never reorder an active grid.
     public async Task<bool> RefreshVisibleAsync(IEnumerable<GameCard> visible)
     {
         if (_service == null || _lifetime.IsCancellationRequested || _live != null || Loading ||
@@ -341,6 +342,7 @@ public sealed partial class DiscoveryViewModel : ObservableObject, IDisposable
             if (history) Rank();
             else if (cards.Any(VisibleGames.Contains)) Rank(cards.Where(VisibleGames.Contains).ToArray());
         }
+        ArtworkChanged?.Invoke();
         await Task.WhenAll((history ? Recent : cards).Where(c => (!_history.Contains(c) || Recent.Contains(c))
             && (!c.Flagged || Recent.Contains(c) || (!FilterSlop && Search.Cards.Contains(c))))
             .Select(card => EnsureThumbnail(card, token)));
@@ -380,13 +382,19 @@ public sealed partial class DiscoveryViewModel : ObservableObject, IDisposable
             await _downloads.WaitAsync(token);
             acquired = true;
             var bytes = await _service.DownloadAsync(url, token);
+            // Keep source resolution for the opening rotation, smaller decodes down the feed.
+            var width = Recent.Contains(card) || VisibleGames.Take(12).Contains(card) ? 768 : 384;
             var bitmap = await Task.Run(() =>
             {
                 using var stream = new MemoryStream(bytes);
-                return Bitmap.DecodeToWidth(stream, 384);
+                return Bitmap.DecodeToWidth(stream, width);
             }, token);
             if (token.IsCancellationRequested || card.Details?.Thumbnail != url) bitmap.Dispose();
-            else card.ReplaceThumbnail(bitmap, url);
+            else
+            {
+                card.ReplaceThumbnail(bitmap, url);
+                ArtworkChanged?.Invoke();
+            }
         }
         catch (Exception e) when (e is IOException or HttpRequestException or OperationCanceledException
             or InvalidDataException or ArgumentException or InvalidOperationException)

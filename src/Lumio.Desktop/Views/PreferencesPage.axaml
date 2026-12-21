@@ -10,6 +10,7 @@
     </Style>
     <Style Selector="Button.colour.selected"><Setter Property="BorderBrush" Value="{DynamicResource Accent}"/></Style>
     <Style Selector="Button.colour:pointerover"><Setter Property="Background" Value="{DynamicResource Hover}"/></Style>
+    <Style Selector="Window.small Grid.wideSwatch"><Setter Property="IsVisible" Value="False"/></Style>
     <Style Selector="Button.scheme">
       <Setter Property="HorizontalAlignment" Value="Stretch"/>
       <Setter Property="Background" Value="{DynamicResource Surface}"/>
@@ -51,7 +52,7 @@
                 <Grid Grid.Column="1" Width="18" Height="18">
                   <Ellipse Stroke="{DynamicResource Ring}" StrokeThickness="1.5"/>
                   <Border Name="Tick" Background="{DynamicResource SolidAccent}" CornerRadius="9">
-                    <v:Glyph Kind="Check" Foreground="White" Width="13" Height="13" HorizontalAlignment="Center"/>
+                    <v:Glyph Kind="Check" Foreground="{DynamicResource OnAccent}" Width="13" Height="13" HorizontalAlignment="Center"/>
                   </Border>
                 </Grid>
               </Grid>
@@ -82,13 +83,13 @@
       </StackPanel>
     </Grid>
     <ItemsControl ItemsSource="{Binding Themes}" Margin="-4,0" AutomationProperties.Name="Colour theme">
-      <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="6"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+      <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="7"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
       <ItemsControl.ItemTemplate>
         <DataTemplate x:DataType="vm:ThemeChoice">
           <Button Classes="scheme" Classes.chosen="{Binding Selected}" Command="{Binding Choose}"
                   AutomationProperties.Name="{Binding Label}">
             <StackPanel Orientation="Horizontal" Spacing="7">
-              <Grid Width="22" Height="22">
+              <Grid Classes="wideSwatch" Width="22" Height="22">
                 <Ellipse Fill="{Binding Family.Swatch}"/>
                 <Path Data="M0.4 14 A11 11 0 0 1 18.8 3.2 Z" Fill="{Binding Family.Light.Line}"/>
                 <Path Data="M3.2 18.8 L21.6 8 A11 11 0 0 1 3.2 18.8Z" Fill="{Binding Family.Dark.Surface}"/>
@@ -117,7 +118,8 @@
       <StackPanel>
         <Grid Classes="row" ColumnDefinitions="*,Auto">
           <TextBlock Text="Highlight colour"/>
-          <ItemsControl Grid.Column="1" ItemsSource="{Binding Colours}" AutomationProperties.Name="Highlight colour">
+          <TextBlock Grid.Column="1" Classes="sub" Text="Automatic · Mono" IsVisible="{Binding Mono}"/>
+          <ItemsControl Grid.Column="1" IsVisible="{Binding !Mono}" ItemsSource="{Binding Colours}" AutomationProperties.Name="Highlight colour">
             <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="4"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:HighlightChoice">

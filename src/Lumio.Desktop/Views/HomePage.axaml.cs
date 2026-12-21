@@ -1,6 +1,8 @@
 using Lumio.Desktop.ViewModels;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Automation;
+using Avalonia.Media;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
@@ -12,12 +14,14 @@ public partial class HomePage : UserControl
     public HomePage()
     {
         InitializeComponent();
-        HistoryScroll.AddHandler(PointerWheelChangedEvent, HistoryWheel, RoutingStrategies.Tunnel);
+        Caption.DataContext = null;
+        FeatureCopy.Margin = new Thickness(0, 10, 0, 4);
     }
 
     internal IEnumerable<GameCard> InView(ScrollViewer viewport)
     {
         var bounds = new Rect(viewport.Bounds.Size);
+        if (NearFeature(viewport) && Rotation.Current is { } current) yield return current;
         for (int i = 0; i < DiscoverCards.ItemCount; i++)
         {
             if (DiscoverCards.ContainerFromIndex(i) is { DataContext: GameCard card } tile &&
@@ -29,10 +33,12 @@ public partial class HomePage : UserControl
     internal IEnumerable<GameCard> ThumbnailWindow(ScrollViewer viewport, bool preload = true)
     {
         var bounds = new Rect(viewport.Bounds.Size);
+        if (NearFeature(viewport) && DataContext is MainViewModel { Browse.Search.Active: false })
+            foreach (var card in Rotation.Window(preload)) yield return card;
         foreach (var (list, region) in new[]
         {
             (DiscoverCards, preload ? bounds.Inflate(new Thickness(0, 180, 0, Math.Clamp(bounds.Height, 400, 1100))) : bounds),
-            (RecentCards, preload ? bounds.Inflate(new Thickness(150, 120)) : bounds)
+            (RecentCards, preload ? bounds.Inflate(new Thickness(0, 180, 0, 480)) : bounds)
         })
         {
             if (!list.IsEffectivelyVisible) continue;
@@ -43,47 +49,58 @@ public partial class HomePage : UserControl
         }
     }
 
-    private double _goal;
-    private bool _sliding;
-    private void HistoryWheel(object? sender, PointerWheelEventArgs e)
+    internal FeaturedGames Rotation { get; } = new();
+    internal bool HasFeature => Caption.IsVisible;
+    internal bool Paused { get; private set; }
+    internal event Action<int>? StepRequested;
+    internal event Action? BrowseRequested;
+    internal event Action<GameCard?>? HoverChanged;
+    private Button? _preview;
+
+    private bool NearFeature(ScrollViewer viewport) =>
+        viewport.Offset.Y < viewport.Bounds.Height + 1;
+
+    internal void Present(GameCard? card, double height, bool reduced)
     {
-        var delta = e.Delta.X != 0 ? e.Delta.X : e.KeyModifiers == KeyModifiers.Shift ? e.Delta.Y : 0;
-        if (delta == 0 || HistoryScroll.ScrollBarMaximum.X <= 0) return;
-        e.Handled = true;
-        AnimateHistory(-delta * 130, 225);
+        var visible = card != null;
+        Front.Height = visible ? height : double.NaN;
+        Library.MinHeight = visible ? height : 0;
+        Caption.DataContext = card;
+        Launch.IsVisible = !visible;
+        FeatureCopy.Margin = visible ? new Thickness(6, 0, 60, 54) : new Thickness(0, 10, 0, 4);
+        BrowseGames.IsVisible = Caption.IsVisible = PlayFeatured.IsVisible = ViewGame.IsVisible = visible;
+        ViewGame.Command = card?.Open;
+        PlayFeatured.CommandParameter = card;
+        SlideControls.IsVisible = visible && Rotation.Multiple;
+        Pause.IsVisible = !reduced;
+        if (card != null && DataContext is MainViewModel model)
+            SourceLabel.Text = model.Browse.Recent.Contains(card) ? "RECENTLY PLAYED" : model.Browse.Heading.ToUpperInvariant();
     }
 
-    private int _slide;
-    private void HistoryChanged(object? sender, ScrollChangedEventArgs e)
+    private void PreviewCard(object? sender, PointerEventArgs e)
     {
-        (TopLevel.GetTopLevel(this) as MainWindow)?.ScheduleThumbnails();
-        HistoryLeft.IsVisible = HistoryScroll.Offset.X > 1;
-        HistoryRight.IsVisible = HistoryScroll.ScrollBarMaximum.X - HistoryScroll.Offset.X > 1;
+        if (sender is not Button { DataContext: GameCard card } button) return;
+        _preview = button;
+        HoverChanged?.Invoke(card);
     }
 
-    private void Slide(object? sender, RoutedEventArgs e)
-        => AnimateHistory((sender == HistoryLeft ? -1 : 1) * HistoryScroll.Viewport.Width, 340);
-
-    private void AnimateHistory(double distance, int duration)
+    private void LeaveCard(object? sender, PointerEventArgs e)
     {
-        var version = ++_slide;
-        var from = HistoryScroll.Offset.X;
-        var origin = _sliding && (_goal - from) * distance > 0 ? _goal : from;
-        var to = _goal = Math.Clamp(origin + distance,
-            0, HistoryScroll.ScrollBarMaximum.X);
-        if (TopLevel.GetTopLevel(this) is not MainWindow window) return;
-        _sliding = true;
-        long start = System.Diagnostics.Stopwatch.GetTimestamp();
-        Frame(default);
-        void Frame(TimeSpan _)
-        {
-            if (_slide != version || !IsLoaded) return;
-            var t = window.Classes.Contains("motion") ?
-                Math.Min(1, System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds / duration) : 1;
-            HistoryScroll.Offset = new Vector(from + (to - from) * (1 - Math.Pow(1 - t, 3)), 0);
-            if (t < 1) window.RequestAnimationFrame(Frame);
-            else _sliding = false;
-        }
+        if (sender != _preview) return;
+        _preview = null;
+        HoverChanged?.Invoke(null);
+    }
+
+    private void Step(object? sender, RoutedEventArgs e) => StepRequested?.Invoke(sender == Previous ? -1 : 1);
+    private void BrowseBelow(object? sender, RoutedEventArgs e) => BrowseRequested?.Invoke();
+
+    private void TogglePause(object? sender, RoutedEventArgs e)
+    {
+        Paused = !Paused;
+        var label = Paused ? "Resume slideshow" : "Pause slideshow";
+        AutomationProperties.SetName(Pause, label);
+        ToolTip.SetTip(Pause, label);
+        PauseIcon.Data = Geometry.Parse(Paused ? "M1 0L13 7L1 14Z" : "M0 0H4V14H0Z M8 0H12V14H8Z");
     }
 
     public void FocusSearch()
