@@ -49,6 +49,31 @@ public partial class HomePage : UserControl
         }
     }
 
+    // Use the row layout before transforms so the entrance itself cannot retrigger a card.
+    internal void RevealRows(MainWindow window, ScrollViewer viewport, double travel)
+    {
+        Reveal(RecentCards);
+        Reveal(DiscoverCards);
+
+        void Reveal(ItemsControl list)
+        {
+            if (!list.IsEffectivelyVisible || list.TranslatePoint(default, viewport) is not { } origin ||
+                list.ContainerFromIndex(0) is not { } first || first.Bounds.Height <= 0) return;
+            var columns = window.Classes.Contains("narrow") ? 3 : 4;
+            var height = first.Bounds.Height;
+            var firstRow = Math.Max(0, (int)Math.Floor(-origin.Y / height));
+            for (int i = firstRow * columns; i < list.ItemCount; i += columns)
+            {
+                var y = origin.Y + i / columns * height;
+                if (y >= viewport.Bounds.Height) break;
+                if (y + travel < viewport.Bounds.Height) continue;
+                for (int col = 0; col < columns && i + col < list.ItemCount; col++)
+                    if (list.ContainerFromIndex(i + col) is { } tile)
+                        window.FlyIn(tile, 45 + col * 42);
+            }
+        }
+    }
+
     internal FeaturedGames Rotation { get; } = new();
     internal bool HasFeature => Caption.IsVisible;
     internal bool Paused { get; private set; }

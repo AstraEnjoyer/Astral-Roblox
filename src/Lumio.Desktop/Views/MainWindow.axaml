@@ -58,7 +58,7 @@
     <Style Selector="Button#FindCompact"><Setter Property="IsVisible" Value="False"/></Style>
     <Style Selector="Grid#ContentArea, Grid#TopBar"><Setter Property="Margin" Value="34,0"/></Style>
     <Style Selector="Window.small Grid#ContentArea, Window.small Grid#TopBar"><Setter Property="Margin" Value="24,0"/></Style>
-    <Style Selector="Window.short StackPanel#WebLinks"><Setter Property="IsVisible" Value="False"/></Style>
+    <Style Selector="Window.short StackPanel#RailProfile"><Setter Property="IsVisible" Value="False"/></Style>
     <Style Selector="Button#ToTop:pointerover"><Setter Property="Background" Value="{DynamicResource Hover}"/></Style>
     <Style Selector="Button.launch">
       <Setter Property="Height" Value="42"/><Setter Property="Padding" Value="19,0"/>
@@ -247,26 +247,6 @@
               <v:Glyph Classes="wide small" Grid.Column="2" Kind="Chevron" Foreground="{DynamicResource Muted}"/>
             </Grid>
           </Button>
-          <StackPanel Name="WebLinks" Spacing="4">
-          <Border Classes="rule" Margin="10,8"/>
-          <Button Classes="nav" ToolTip.Tip="Roblox website"
-                  Command="{Binding OpenCommand}" CommandParameter="{x:Static c:Destination.Website}">
-            <Grid ColumnDefinitions="Auto,*,Auto">
-              <v:Glyph Kind="Globe"/>
-              <TextBlock Classes="wide" Grid.Column="1" Margin="13,0,0,0" Text="Roblox website"/>
-              <v:Glyph Kind="External" Classes="wide small" Grid.Column="2" Foreground="{DynamicResource Muted}"/>
-            </Grid>
-          </Button>
-          <Button Classes="nav" ToolTip.Tip="Server status"
-                  Command="{Binding OpenCommand}" CommandParameter="{x:Static c:Destination.Status}">
-            <Grid ColumnDefinitions="Auto,*,Auto">
-              <v:Glyph Kind="Pulse"/>
-              <TextBlock Classes="wide" Grid.Column="1" Margin="13,0,0,0" Text="Server status"/>
-              <v:Glyph Kind="External" Classes="wide small" Grid.Column="2" Foreground="{DynamicResource Muted}"/>
-            </Grid>
-          </Button>
-
-          </StackPanel>
           <Border Height="2"/>
         </StackPanel>
         <ItemsControl IsVisible="{Binding !InSubmenu}" Grid.Row="2" Margin="13,6,13,26" ItemsSource="{Binding FooterPages}"
@@ -297,9 +277,28 @@
               </Button>
             </StackPanel>
             <ItemsControl IsVisible="{Binding !SettingsMenu}" ItemsSource="{Binding AdvancedPages}" ItemTemplate="{StaticResource SidebarItem}" ItemsPanel="{StaticResource SidebarStack}"/>
+            <StackPanel Name="WebLinks" IsVisible="{Binding !SettingsMenu}" Spacing="4">
+              <Border Classes="rule" Margin="10,8"/>
+              <Button Classes="nav" AutomationProperties.Name="Roblox website" ToolTip.Tip="Roblox website"
+                      Command="{Binding OpenCommand}" CommandParameter="{x:Static c:Destination.Website}">
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                  <v:Glyph Kind="Globe"/>
+                  <TextBlock Classes="wide" Grid.Column="1" Margin="13,0,0,0" Text="Roblox website"/>
+                  <v:Glyph Kind="External" Classes="wide small" Grid.Column="2" Foreground="{DynamicResource Muted}"/>
+                </Grid>
+              </Button>
+              <Button Classes="nav" AutomationProperties.Name="Server status" ToolTip.Tip="Server status"
+                      Command="{Binding OpenCommand}" CommandParameter="{x:Static c:Destination.Status}">
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                  <v:Glyph Kind="Pulse"/>
+                  <TextBlock Classes="wide" Grid.Column="1" Margin="13,0,0,0" Text="Server status"/>
+                  <v:Glyph Kind="External" Classes="wide small" Grid.Column="2" Foreground="{DynamicResource Muted}"/>
+                </Grid>
+              </Button>
+            </StackPanel>
           </StackPanel>
           <StackPanel Grid.Row="2" IsVisible="{Binding !SettingsMenu}">
-            <StackPanel Classes="wide" Width="170" HorizontalAlignment="Left" Margin="12,10,8,12" Spacing="5">
+            <StackPanel Name="RailProfile" Classes="wide" Width="170" HorizontalAlignment="Left" Margin="12,10,8,12" Spacing="5">
               <TextBlock Classes="sub" Text="Active profile"/>
               <TextBlock Text="{Binding ActiveName}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"/>
             </StackPanel>

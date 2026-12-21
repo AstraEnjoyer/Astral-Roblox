@@ -148,10 +148,10 @@
           </Button>
         </StackPanel>
       </StackPanel>
-      <StackPanel Name="SlideControls" IsVisible="False" Spacing="7" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,0,44">
+      <StackPanel Name="SlideControls" Orientation="Horizontal" IsVisible="False" Spacing="7" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,0,30">
         <Button Name="Previous" Classes="featureAction" Click="Step" Width="44" Padding="0" HorizontalContentAlignment="Center"
                 AutomationProperties.Name="Previous featured game" ToolTip.Tip="Previous game">
-          <v:Glyph Kind="Chevron" RenderTransform="rotate(-90deg)"/>
+          <v:Glyph Kind="Chevron" RenderTransform="rotate(180deg)"/>
         </Button>
         <Button Name="Pause" Classes="featureAction" Click="TogglePause" Width="44" Padding="0" HorizontalContentAlignment="Center"
                 AutomationProperties.Name="Pause slideshow" ToolTip.Tip="Pause slideshow">
@@ -159,7 +159,7 @@
         </Button>
         <Button Classes="featureAction" Click="Step" Width="44" Padding="0" HorizontalContentAlignment="Center"
                 AutomationProperties.Name="Next featured game" ToolTip.Tip="Next game">
-          <v:Glyph Kind="Chevron" RenderTransform="rotate(90deg)"/>
+          <v:Glyph Kind="Chevron"/>
         </Button>
       </StackPanel>
       <Button Name="BrowseGames" Classes="flat" CornerRadius="20" IsVisible="False" Click="BrowseBelow" Margin="0,0,0,32"

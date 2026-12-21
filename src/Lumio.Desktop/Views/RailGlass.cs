@@ -48,8 +48,12 @@ public sealed class RailGlass : Control
             canvas.ClipRoundRect(shape, antialias: true);
             var sigma = Math.Clamp(10 * transform.ScaleY, 1, 24);
             using var filter = SKImageFilter.CreateBlur(sigma, sigma, SKShaderTileMode.Clamp);
-            using var paint = new SKPaint { ImageFilter = filter };
-            canvas.DrawImage(image, area.Left, area.Top, paint);
+            // Extend edge pixels into the blur kernel. Replace the sampled pixels so
+            // a translucent Windows backdrop is not composited over itself twice.
+            using var shader = image.ToShader(SKShaderTileMode.Clamp, SKShaderTileMode.Clamp);
+            using var paint = new SKPaint { Shader = shader, ImageFilter = filter, BlendMode = SKBlendMode.Src };
+            canvas.Translate(area.Left, area.Top);
+            canvas.DrawPaint(paint);
         }
     }
 }

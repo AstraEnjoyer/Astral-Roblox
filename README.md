@@ -21,7 +21,7 @@ Lumio looks for the newest Player executable under `%LOCALAPPDATA%\Roblox\Versio
 
 **Customize** brings together a cursor and Shift Lock designer, custom sound and font files, and the Shift Lock preference. **Quick Play** finds games by name, place ID or URL. Pin your favourites, save a Windows shortcut, browse available servers or reopen a game.
 
-**Advanced** slides a second menu over the main sidebar. Open Bootstrapper, Deployment, Mods, FastFlags, Global settings, Integrations or Activity. Use the back arrow or Esc to return. To change the FPS limit, open **Advanced → Global settings**, check **FPS limit**, drag the slider or use the arrow keys to set a value, then choose **Apply now** with Roblox closed.
+**Advanced** slides a second menu over the main sidebar. The Roblox website and Server status links sit below Activity. Open Bootstrapper, Deployment, Mods, FastFlags, Global settings, Integrations or Activity. Use the back arrow or Esc to return. To change the FPS limit, open **Advanced → Global settings**, check **FPS limit**, drag the slider or use the arrow keys to set a value, then choose **Apply now** with Roblox closed.
 
 **Statistics** is on the main sidebar. Turn on **Track playtime** to count time while Roblox Player and Lumio are both open. Current session updates every second while Statistics is visible. Hover a calendar square or bar for exact times. Click a day or use the arrows to review earlier weeks. Daily totals use local dates and remain on this device. Earlier versions recorded only a lifetime total, so those hours stay in Total recorded. Reset playtime clears both the total and daily records after confirmation.
 
@@ -33,9 +33,9 @@ See the [feature guide and Froststrap comparison](docs/froststrap-coverage.md) f
 
 ## Home and search
 
-Home fills the window with a game cover when artwork is available. The slideshow alternates between **Recently played** and the discovery feed, skipping repeated games. Use the up and down arrows to change the featured game or pause the eight-second rotation. **Play** joins through the installed Windows Player with your selected profile. The info button opens the game page and servers.
+Home fills the window with a game cover when artwork is available. The slideshow alternates between **Recently played** and the discovery feed, skipping repeated games. Use the left and right arrows, swipe horizontally on a trackpad or use Shift + mouse wheel to change games. The middle button pauses the eight-second rotation. **Play** joins through the installed Windows Player with your selected profile. The info button opens the game page and servers.
 
-Scroll down or select **Browse games** to reveal both grids. Hover a card to preview its cover in the background. Scroll back up to return to the slideshow. With **Reduce motion** enabled, use the arrows to change slides manually. Without game artwork, Home opens with the standalone launcher controls and game lists.
+Scroll down or select **Browse games** to reveal both grids. Cards ease in from left to right as each row enters view. Hover a card to preview its cover in the background. Scroll back up to return to the slideshow. With **Reduce motion** enabled, use the arrows to change slides manually. Without game artwork, Home opens with the standalone launcher controls and game lists.
 
 - **Search games** on Home or press **Ctrl+F**. Local matches appear immediately. Enter two or more characters to search Roblox by name, or paste a place ID or public game link. **More results** fetches another page when available. **Esc** or the clear button restores the current feed.
 - In **Ctrl+K**, choose **Games** to search Roblox, or use **Ctrl+G** from any page. The shortcut always focuses game search. Select **Games** again to return to Lumio search. Under **Settings → Appearance → Spotlight game search**, choose Ctrl+G, Ctrl+Shift+G, Alt+G or Ctrl+J. Ordinary Spotlight queries stay local. Home and Spotlight have independent queries. Live game searches send the search text to Roblox after a short typing pause.
@@ -80,7 +80,7 @@ In **Settings → Appearance**, choose **Classic**, **Ocean**, **Forest**, **Dun
 
 The three previews use your chosen colours and cycle through the sidebar pages together. Use the arrows to step through them manually. Lumio saves changes immediately. New preferences use Blue. Existing installations keep their saved mode and highlight.
 
-**Settings → Appearance** also includes the launcher font, custom title, automatic colour cycling and window backdrop. Choose Solid, Mica, Acrylic or Blur. The Acrylic strength slider adjusts the window tint. Zero disables blur. Windows controls the native blur radius and requires compatible transparency settings.
+**Settings → Appearance** also includes the launcher font, custom title, automatic colour cycling and window backdrop. Choose Solid, Mica, Acrylic or Blur. Acrylic shows through the darker navigation pills and translucent controls. The Acrylic strength slider adjusts the window tint. Zero disables blur. Windows controls the native blur radius and requires compatible transparency settings.
 
 **Motion blur** sets the strength of temporary blur on animated elements. Zero keeps movement sharp. Spotlight fades out on dismissal. The caret eases between nearby character positions over 96 milliseconds while native editing handles selection, composition and blinking. Windows controls system window animations.
 
