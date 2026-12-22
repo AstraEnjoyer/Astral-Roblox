@@ -17,16 +17,15 @@ namespace Lumio.Desktop.Views;
 
 public partial class MainWindow : Window
 {
+    internal WindowMotion Motion { get; }
+    private readonly CaretAnimator _caret;
+    private readonly HomeController _home;
     private readonly MainViewModel _model;
     private readonly KeyGesture[] _gameGestures;
     private readonly DispatcherTimer _sessionTimer = new();
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(5) };
     private readonly CancellationTokenSource _lifetime = new();
     private bool _collapsed = true;
-    private readonly TranslateTransform _markerOffset = new();
-    private readonly TranslateTransform _pageOffset = new();
-    private int _transition;
-    private Section _previousPage;
     private IInputElement? _previousFocus;
     private long _lastScrollTick;
     private bool _scrollFramePending;
@@ -36,13 +35,30 @@ public partial class MainWindow : Window
     private bool _restoringHome;
     private long _returnStart;
     private double _returnFrom, _returnTarget;
-    private int _railVersion;
+    private readonly NavigationMotion _navigation;
 
     private static (uint, uint) WithoutNativeCaption(uint style, uint exStyle)
     {
         const uint wsCaption = 0x00C00000, wsSysMenu = 0x00080000;
         const uint wsMinimizeBox = 0x00020000, wsMaximizeBox = 0x00010000;
         return (style & ~(wsCaption | wsSysMenu | wsMinimizeBox | wsMaximizeBox), exStyle);
+    }
+
+    // Class handlers also cover cards created later by incremental loading.
+    static MainWindow()
+    {
+        Button.IsPressedProperty.Changed.AddClassHandler<Button>((button, _) =>
+        {
+            // Navigation already animates the glyph and marker. Keep the transparent
+            // button surface out of the rectangular offscreen blur layer.
+            if (!button.Classes.Contains("nav") && !button.Classes.Contains("slideArrow") && button.Name != "ToTop" && GetTopLevel(button) is MainWindow window)
+                window.Motion.Pulse(button, 130, 1.6);
+        });
+        IsPointerOverProperty.Changed.AddClassHandler<Button>((button, _) =>
+        {
+            if (button.Classes.Contains("game") && GetTopLevel(button) is MainWindow window)
+                window.Motion.Pulse(button, 130, 1.2);
+        });
     }
 
     public MainWindow() : this(App.CreateMainViewModel()) { }
@@ -54,13 +70,16 @@ public partial class MainWindow : Window
     {
         Previews = previews ?? PreviewImage.DefaultClient;
         _model = model;
+        Motion = new WindowMotion(this, model);
+        _caret = new CaretAnimator(this, model);
         _gameGestures = model.GameShortcuts.Select(KeyGesture.Parse).ToArray();
-        _previousPage = model.Page;
         // Register before XAML applies BorderOnly, so the first frame and subsequent
         // style changes use the same native flags. Keep WS_THICKFRAME for edge resizing.
         if (OperatingSystem.IsWindows())
             Win32Properties.AddWindowStylesCallback(this, WithoutNativeCaption);
         InitializeComponent();
+        _home = new HomeController(this, model);
+        _navigation = new NavigationMotion(this, model);
         if (OperatingSystem.IsWindows())
         {
             // Paint through the resize frame without restoring the native caption.
@@ -68,9 +87,7 @@ public partial class MainWindow : Window
             ExtendClientAreaChromeHints = ExtendClientAreaChromeHints.NoChrome;
             ExtendClientAreaToDecorationsHint = true;
         }
-        Pages.RenderTransform = _pageOffset;
-        PageMarker.RenderTransform = _markerOffset;
-        Loaded += (_, _) => PositionPage();
+        _navigation.Attach(_home.SizeHero);
         UpdateLayoutSize();
         AddHandler(PointerPressedEvent, (_, e) =>
         {
@@ -80,22 +97,13 @@ public partial class MainWindow : Window
         Sidebar.AddHandler(Button.ClickEvent, (_, e) =>
         {
             if (HomeView.InHistory && !model.ViewingGame && e.Source is Button { DataContext: NavigationItem { Page: Section.Home } })
-                SwitchHistory(false);
+                _home.SwitchHistory(false);
             if (e.Source is Button b && b != Collapse && b.DataContext is not NavigationItem { OpensMenu: true }
                 && b.CommandParameter is not Section.Bootstrapper) SetCollapsed(true);
         });
-        Navigation.SizeChanged += (_, e) =>
-        {
-            PageMarker.Width = Math.Max(0, e.NewSize.Width - 26);
-            // Keep the hero's actions exposed while the floating menu opens over the page.
-            SizeHero();
-            if (e.NewSize.Height != e.PreviousSize.Height && _previousPage == model.Page) PositionPage();
-        };
-        MainRail.SizeChanged += RealignMarker;
-        SubRail.SizeChanged += RealignMarker;
-        TrackCaret();
+        _caret.Attach();
         DataContext = model;
-        InitializeHome();
+        _home.Attach();
         SubRail.IsVisible = model.InSubmenu;
         MainRail.IsVisible = !model.InSubmenu;
         ToolHost.Show(model.Page);
@@ -131,7 +139,7 @@ public partial class MainWindow : Window
             }
             if (args.PropertyName == nameof(model.Experience))
             {
-                _lastScrollTick = _returnStart = 0;
+                StopScrolling();
                 if (!ExperienceView.IsVisible && model.ViewingGame) _beforeGame = Scroll.Offset.Y;
                 ExperienceView.IsVisible = model.ViewingGame;
                 FollowExperience(model.Experience);
@@ -153,7 +161,7 @@ public partial class MainWindow : Window
             }
             if (args.PropertyName == nameof(model.Page))
             {
-                _lastScrollTick = _returnStart = 0;
+                StopScrolling();
                 ToTop.IsVisible = false;
                 Scroll.Offset = default;
                 ToolHost.Show(model.Page);
@@ -165,20 +173,13 @@ public partial class MainWindow : Window
                         Scroll.Offset = new Vector(0, _homeOffset);
                         ScheduleThumbnails();
                     }, DispatcherPriority.Loaded);
-                var railChanged = NavigationItem.Advanced(_previousPage) != model.IsAdvanced
-                    || (_previousPage == Section.Settings) != model.Settings;
-                if (railChanged)
-                {
-                    AnimateRail(model.InSubmenu);
-                    Navigation.UpdateLayout();
-                }
-                PositionPage(animate: true);
+                _navigation.ChangePage();
             }
             if (args.PropertyName == nameof(model.ReducedMotion) && model.ReducedMotion)
             {
-                _lastScrollTick = _returnStart = 0;
-                AnimateSearch(model.Search.IsOpen);
-                PositionPage();
+                StopScrolling();
+                Motion.AnimateSearch(model.Search.IsOpen);
+                _navigation.PositionPage();
             }
             if (args.PropertyName == nameof(model.Tray)) UpdateTray();
             if (args.PropertyName == nameof(model.AwaitingLaunch) && model.AwaitingLaunch)
@@ -195,21 +196,21 @@ public partial class MainWindow : Window
             if (model.Search.IsOpen)
             {
                 _previousFocus = FocusManager?.GetFocusedElement();
-                _lastScrollTick = _returnStart = 0;
-                AnimateSearch(true);
+                StopScrolling();
+                Motion.AnimateSearch(true);
                 Dispatcher.UIThread.Post(Spotlight.FocusInput, DispatcherPriority.Loaded);
             }
             else
             {
-                AnimateSearch(false);
+                Motion.AnimateSearch(false);
                 if (_previousFocus?.Focus() != true) Find.Focus();
             }
         };
         model.Search.FocusSetting += name => Dispatcher.UIThread.Post(() => Reveal(name), DispatcherPriority.Loaded);
         AddHandler(KeyDownEvent, OnKey, RoutingStrategies.Tunnel);
         Scroll.AddHandler(PointerWheelChangedEvent, Wheel, RoutingStrategies.Tunnel);
-        Scroll.AddHandler(PointerPressedEvent, (_, _) => _lastScrollTick = _returnStart = 0, RoutingStrategies.Tunnel);
-        Scroll.AddHandler(KeyDownEvent, (_, _) => _lastScrollTick = _returnStart = 0, RoutingStrategies.Tunnel);
+        Scroll.AddHandler(PointerPressedEvent, (_, _) => StopScrolling(), RoutingStrategies.Tunnel);
+        Scroll.AddHandler(KeyDownEvent, (_, _) => StopScrolling(), RoutingStrategies.Tunnel);
         _thumbnailTimer.Tick += (_, _) =>
         {
             _thumbnailTimer.Stop();
@@ -245,7 +246,7 @@ public partial class MainWindow : Window
         {
             ScheduleThumbnails();
             if (model.Settings && !model.ViewingGame && _returnStart == 0) TrackSection();
-            ShowTop(model.Home && !model.ViewingGame && Scroll.Offset.Y > Math.Min(420, Scroll.Viewport.Height * .65));
+            Motion.ShowTop(model.Home && !model.ViewingGame && Scroll.Offset.Y > Math.Min(420, Scroll.Viewport.Height * .65));
             LoadNearEnd();
         };
         model.Browse.PropertyChanged += (_, args) =>
@@ -276,9 +277,9 @@ public partial class MainWindow : Window
         Closed += (_, _) =>
         {
             _timer.Stop();
-            _lastScrollTick = _returnStart = 0;
-            StopCaret();
-            _transition++;
+            StopScrolling();
+            _caret.Stop();
+            _navigation.Stop();
             _thumbnailTimer.Stop();
             _sessionTimer.Stop();
             _lifetime.Cancel();
@@ -310,7 +311,7 @@ public partial class MainWindow : Window
         _model.RefreshSessionDisplay();
     }
 
-    private bool LiveHome => !HomeView.InHistory && IsVisible && WindowState != WindowState.Minimized && _model.Home &&
+    internal bool LiveHome => !HomeView.InHistory && IsVisible && WindowState != WindowState.Minimized && _model.Home &&
         !_model.ViewingGame && !_model.Search.IsOpen && !_model.Browse.Search.Active;
 
     private async Task RefreshHome(CancellationToken token)
@@ -390,7 +391,7 @@ public partial class MainWindow : Window
         }
         else if (!search.IsOpen && _model.Home && e.Key == Key.F && e.KeyModifiers.HasFlag(KeyModifiers.Control))
         {
-            _lastScrollTick = _returnStart = 0;
+            StopScrolling();
             _model.CloseExperience();
             HomeView.FocusSearch();
         }
@@ -415,7 +416,7 @@ public partial class MainWindow : Window
         else if (e.Key == Key.Escape && _model.Home && HomeView.InHistory)
         {
             if (!string.IsNullOrEmpty(HomeView.HistoryInput.Text)) HomeView.HistoryInput.Text = "";
-            else SwitchHistory(false);
+            else _home.SwitchHistory(false);
         }
         else if (e.Key == Key.Escape && _model.InSubmenu) _model.BackCommand.Execute(null);
         else return;
@@ -525,109 +526,6 @@ public partial class MainWindow : Window
         FadePalette(targets);
     }
 
-    private void RealignMarker(object? sender, SizeChangedEventArgs e)
-    {
-        // A centred group moves when short windows hide the two external links.
-        // Do not consume the previous page before its directional transition starts.
-        if (e.HeightChanged && _model.Page == _previousPage && (_model.InSubmenu ? sender == SubRail : sender == MainRail))
-            PositionPage();
-    }
-
-    // Read the actual row centre so footer spacing and compact mode need no
-    // special cases. Every navigation route (including search) comes through here.
-    private void PositionPage(bool animate = false)
-    {
-        int distance = NavigationItem.Distance(_previousPage, _model.Page);
-        _previousPage = _model.Page;
-        var version = ++_transition;
-        var row = _model.Settings ? (_model.PlayerSection ? PlayerLink : AppearanceLink)
-            : Navigation.GetVisualDescendants().OfType<Button>().FirstOrDefault(
-            b => b.DataContext is NavigationItem { Selected: true });
-        if (row == null || row.Bounds.Height == 0 ||
-            row.TranslatePoint(new Point(0, row.Bounds.Height / 2), Navigation) is not { } centre)
-        {
-            _pageOffset.Y = 0;
-            Edges.PageBlur = 0;
-            PageMarker.Effect = null;
-            Pages.Opacity = 1;
-            return;
-        }
-
-        double start = _markerOffset.Y;
-        double end = centre.Y - PageMarker.Height / 2;
-        bool move = animate && !_model.ReducedMotion && distance != 0 && PageMarker.Opacity > 0;
-        PageMarker.Opacity = 1;
-        if (!move)
-        {
-            _markerOffset.Y = end;
-            _pageOffset.Y = 0;
-            Edges.PageBlur = 0;
-            PageMarker.Effect = null;
-            Pages.Opacity = 1;
-            return;
-        }
-
-        // A lower destination enters from below while the highlight travels down.
-        // Restart interrupted moves at the marker's current position.
-        double travel = Math.Sign(distance) * (24 + Math.Min(4, Math.Abs(distance)) * 5);
-        double duration = Math.Abs(distance) > 1 ? 255 : 215;
-        long started = 0;
-        Draw(0);
-        RequestAnimationFrame(Tick);
-
-        void Tick(TimeSpan _)
-        {
-            if (version != _transition) return;
-            // First layout of a newly opened page should not consume the animation.
-            if (started == 0) started = Stopwatch.GetTimestamp();
-            double t = Math.Min(1, Stopwatch.GetElapsedTime(started).TotalMilliseconds / duration);
-            Draw(t);
-            if (t < 1) RequestAnimationFrame(Tick);
-        }
-
-        void Draw(double t)
-        {
-            double rest = (1 - t) * (1 - t);
-            _pageOffset.Y = travel * rest;
-            Edges.PageBlur = BlurScale * rest * 6;
-            Soften(PageMarker, 12 * t * (1 - t));
-            Pages.Opacity = 1 - .67 * rest;
-            _markerOffset.Y = start + (end - start) * (t * t * (3 - 2 * t));
-        }
-    }
-
-    // The two menus share the same column. Only the incoming one takes input.
-    private void AnimateRail(bool submenu)
-    {
-        var version = ++_railVersion;
-        MainRail.IsVisible = SubRail.IsVisible = true;
-        var offset = new TranslateTransform();
-        SubRail.RenderTransform = offset;
-        long start = 0;
-        Tick(default);
-
-        void Tick(TimeSpan _)
-        {
-            if (_railVersion != version || _lifetime.IsCancellationRequested) return;
-            if (start == 0) start = Stopwatch.GetTimestamp();
-            var t = _model.ReducedMotion ? 1 : Math.Min(1, Stopwatch.GetElapsedTime(start).TotalMilliseconds / 220);
-            var progress = 1 - Math.Pow(1 - t, 3);
-            var slide = submenu ? 1 - progress : progress;
-            offset.X = Navigation.Bounds.Width * slide;
-            Soften(SubRail, 22 * t * (1 - t));
-            Soften(MainRail, 9 * t * (1 - t));
-            SubRail.Opacity = 1 - slide;
-            MainRail.Opacity = slide;
-            if (t < 1) RequestAnimationFrame(Tick);
-            else
-            {
-                MainRail.IsVisible = !submenu;
-                SubRail.IsVisible = submenu;
-                SubRail.RenderTransform = null;
-            }
-        }
-    }
-
     private void GoToSetting(object? sender, RoutedEventArgs args) => ScrollToSetting(sender == PlayerLink);
 
     private double PlayerAnchor
@@ -649,7 +547,7 @@ public partial class MainWindow : Window
     {
         if (_model.PlayerSection == player) return;
         _model.PlayerSection = player;
-        PositionPage();
+        _navigation.PositionPage();
     }
 
     private void ScrollToSetting(bool player)
@@ -664,9 +562,13 @@ public partial class MainWindow : Window
         if (_model.Home) ScrollTo(0);
     }
 
-    private void ScrollTo(double target)
+    internal bool RestoringHome => _restoringHome;
+    internal bool SidebarCollapsed => _collapsed;
+    internal void StopScrolling() => _lastScrollTick = _returnStart = 0;
+
+    internal void ScrollTo(double target)
     {
-        _lastScrollTick = _returnStart = 0;
+        StopScrolling();
         _returnTarget = target;
         _returnFrom = Scroll.Offset.Y;
         if (_model.ReducedMotion || Math.Abs(_returnFrom - target) < 1)
@@ -682,7 +584,7 @@ public partial class MainWindow : Window
 
     private void Wheel(object? sender, PointerWheelEventArgs e)
     {
-        if (SlideWheel(e)) return;
+        if (_home.SlideWheel(e)) return;
         if (_model.ReducedMotion || e.Delta.Y == 0 || e.KeyModifiers != KeyModifiers.None) return;
         if (e.Source is Visual source && source.FindAncestorOfType<ScrollViewer>(includeSelf: true) is { } nested
             && nested != Scroll && nested.Extent.Height > nested.Viewport.Height) return;
@@ -718,7 +620,7 @@ public partial class MainWindow : Window
             if (progress == 1) { _returnStart = 0; Edges.ScrollBlur = 0; }
             else
             {
-                Edges.ScrollBlur = BlurScale * Math.Min(4, Math.Abs(_returnTarget - _returnFrom) / 170) * 4 * progress * remaining;
+                Edges.ScrollBlur = Motion.BlurScale * Math.Min(4, Math.Abs(_returnTarget - _returnFrom) / 170) * 4 * progress * remaining;
                 _scrollFramePending = true;
                 RequestAnimationFrame(ScrollFrame);
             }
@@ -745,7 +647,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        Edges.ScrollBlur = BlurScale * Math.Min(2.8, Math.Abs(gap) / 60);
+        Edges.ScrollBlur = Motion.BlurScale * Math.Min(2.8, Math.Abs(gap) / 60);
         _scrollPosition += gap * fraction;
         Scroll.Offset = new Vector(0, _scrollPosition);
         if (_scrollFramePending) return;
@@ -800,4 +702,17 @@ public partial class MainWindow : Window
     private void MinimizeWindow(object? sender, RoutedEventArgs args) => SystemCommand(Caption.Minimize);
     private void MaximizeWindow(object? sender, RoutedEventArgs args) =>
         SystemCommand(WindowState == WindowState.Maximized ? Caption.Restore : Caption.Maximize);
+
+    private enum Caption { Minimize, Maximize, Close, Restore }
+
+    private void SystemCommand(Caption command)
+    {
+        if (command == Caption.Close) Close();
+        else WindowState = command switch
+        {
+            Caption.Minimize => WindowState.Minimized,
+            Caption.Maximize => WindowState.Maximized,
+            _ => WindowState.Normal
+        };
+    }
 }

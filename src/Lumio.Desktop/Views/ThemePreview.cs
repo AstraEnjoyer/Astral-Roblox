@@ -108,7 +108,7 @@ public sealed class ThemePreview : Control
         DrawPages(0);
 
         // Two low-opacity horizontal samples fade in with motion and vanish at rest.
-        double spread = (TopLevel.GetTopLevel(this) as MainWindow)?.BlurScale * 4.7 * Math.Sin(Math.PI * Math.Abs(_offset)) ?? 0;
+        double spread = (TopLevel.GetTopLevel(this) as MainWindow)?.Motion.BlurScale * 4.7 * Math.Sin(Math.PI * Math.Abs(_offset)) ?? 0;
         if (spread <= 0) return;
         using var blur = c.PushOpacity(.13);
         DrawPages(-spread);
