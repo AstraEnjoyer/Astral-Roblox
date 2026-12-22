@@ -11,6 +11,7 @@ namespace Lumio.Desktop.Views;
 internal sealed class HomeController(MainWindow window, MainViewModel model)
 {
     private readonly DispatcherTimer _slideshow = new() { Interval = TimeSpan.FromMilliseconds(80) };
+    private bool _slideshowEligible;
     private long _lastSlideTick;
     private bool _hintShown;
     private readonly TranslateTransform _featureShift = new(), _gridShift = new();
@@ -74,6 +75,12 @@ internal sealed class HomeController(MainWindow window, MainViewModel model)
         window.PointerExited += (_, _) => window.HomeView.TrackArrows(null);
         window.HomeView.StepRequested += Advance;
         window.HomeView.BrowseRequested += () => window.ScrollTo(window.HomeView.Front.Bounds.Height);
+        window.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == Window.WindowStateProperty || e.Property == Visual.IsVisibleProperty ||
+                e.Property == Window.IsActiveProperty)
+                UpdateSlideshow();
+        };
         _slideshow.Tick += (_, _) =>
         {
             var now = Stopwatch.GetTimestamp();
@@ -115,6 +122,7 @@ internal sealed class HomeController(MainWindow window, MainViewModel model)
                 _backdrop.ClearHover();
                 if (!model.Home || model.ViewingGame)
                 {
+                    _slideshowEligible = false;
                     _slideshow.Stop();
                     _backdrop.ClearArt();
                 }
@@ -214,15 +222,22 @@ internal sealed class HomeController(MainWindow window, MainViewModel model)
         _featureShift.Y = animate ? position * window.Scroll.Bounds.Height * .36 : 0;
         _gridShift.Y = animate ? 52 * (1 - reveal) : 0;
         window.HomeView.Library.Opacity = animate ? .44 + .56 * Math.Min(1, reveal * 1.5) : 1;
-        if (hero && position < .01 && window.HomeView.Rotation.Multiple && !model.ReducedMotion)
-        {
-            if (!_slideshow.IsEnabled)
-            {
-                _lastSlideTick = Stopwatch.GetTimestamp();
-                _slideshow.Start();
-            }
-        }
-        else _slideshow.Stop();
+        _slideshowEligible = animate && position < .01 && window.HomeView.Rotation.Multiple;
+        UpdateSlideshow();
         _backdrop.Reveal(position, reveal);
+    }
+
+    private void UpdateSlideshow()
+    {
+        if (!_slideshowEligible || !window.IsVisible || !window.IsActive ||
+            window.WindowState == WindowState.Minimized || window.Lifetime.IsCancellationRequested)
+        {
+            _slideshow.Stop();
+            return;
+        }
+        if (_slideshow.IsEnabled) return;
+        // Keep the current slide and meter, excluding time spent in the background.
+        _lastSlideTick = Stopwatch.GetTimestamp();
+        _slideshow.Start();
     }
 }

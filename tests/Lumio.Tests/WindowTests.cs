@@ -511,6 +511,42 @@ public class WindowTests : Fixture
     }
 
     [AvaloniaFact]
+    public async Task SlideshowResumesFromTheSamePointAfterMinimizing()
+    {
+        var model = new MainViewModel(Store, PlayerService, new FeatureService()) { ReducedMotion = false };
+        for (int id = 1; id <= 2; id++)
+        {
+            var card = new GameCard(new Game(id, id, $"Game {id}", "Adventure"), _ => { });
+            var url = new Uri($"https://t0.rbxcdn.com/{id}");
+            card.Apply(new GameDetails(id, card.Game.Name, 100, url) { UniverseId = id });
+            card.ReplaceThumbnail(new RenderTargetBitmap(new PixelSize(96, 54)), url);
+            model.Browse.VisibleGames.Add(card);
+        }
+        var window = new MainWindow(model);
+        window.Show();
+        try
+        {
+            var home = window.HomeView;
+            async Task WaitForProgress(double previous)
+            {
+                for (int i = 0; i < 80 && home.Progress <= previous; i++) await Task.Delay(25);
+                Assert.True(home.Progress > previous);
+            }
+            await WaitForProgress(0);
+            var slide = home.Rotation.Current;
+            var progress = home.Progress;
+            window.WindowState = WindowState.Minimized;
+            await Task.Delay(300);
+            Assert.Equal(progress, home.Progress);
+            window.WindowState = WindowState.Normal;
+            Assert.Equal(progress, home.Progress);
+            await WaitForProgress(progress);
+            Assert.Same(slide, home.Rotation.Current);
+        }
+        finally { window.Close(); }
+    }
+
+    [AvaloniaFact]
     public async Task FeaturedGameFollowsTheArtAndTheViewport()
     {
         PlayerService.SupportsPlayer = true;
