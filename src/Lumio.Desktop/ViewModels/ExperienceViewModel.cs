@@ -20,6 +20,7 @@ public sealed partial class MainViewModel
             () => Tools.Shortcuts.Any(s => s.Place == card.Game.PlaceId),
             name => MakeRow(new Shortcut(card.Game.PlaceId, name)).Pin.Execute(null))
         {
+            Artwork = Browse.Artwork,
             Website = Supported ? null : new AsyncRelayCommand(() => ToolAction(() =>
             {
                 _bootstrapper.OpenGame(card.Game.PlaceId);
@@ -78,6 +79,7 @@ public sealed partial class ExperienceViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(MissingArt));
         OnPropertyChanged(nameof(Counter));
     }
+    internal GameArtwork Artwork { get; init; } = new();
     private bool _firstLoad = true;
     internal GameCard SourceCard => _source;
     public long Place => _source.Game.PlaceId;
@@ -144,7 +146,8 @@ public sealed partial class ExperienceViewModel : ObservableObject, IDisposable
             if (_service == null) throw new HttpRequestException();
             // Newly loaded feed cards already have the complete response. A manual
             // retry always revalidates, even if the previous failure was the image.
-            var details = _firstLoad ? _source.FreshDetails : null;
+            bool retry = !_firstLoad;
+            var details = retry ? null : _source.FreshDetails;
             _firstLoad = false;
             if (details == null)
             {
@@ -160,12 +163,7 @@ public sealed partial class ExperienceViewModel : ObservableObject, IDisposable
             {
                 try
                 {
-                    var bytes = await _service.DownloadAsync(url, token);
-                    var image = await Task.Run(() =>
-                    {
-                        using var stream = new MemoryStream(bytes);
-                        return Bitmap.DecodeToWidth(stream, 768);
-                    }, token);
+                    var image = await Artwork.LoadAsync(_service, url, static () => 768, token, refresh: retry);
                     if (token.IsCancellationRequested) { image.Dispose(); return; }
                     if (first)
                     {

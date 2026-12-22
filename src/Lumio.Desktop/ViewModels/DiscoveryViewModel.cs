@@ -72,6 +72,7 @@ public sealed partial class DiscoveryViewModel : ObservableObject, IDisposable
     private readonly IDiscovery? _service;
     private readonly Action<long> _open;
     private readonly CancellationTokenSource _lifetime = new();
+    internal GameArtwork Artwork { get; } = new();
     private readonly SemaphoreSlim _downloads = new(3);
     private long[] _placeIds = [];
     private GameCard[] _history = [];
@@ -362,6 +363,7 @@ public sealed partial class DiscoveryViewModel : ObservableObject, IDisposable
 
     internal void ExpireThumbnails(long now)
     {
+        Artwork.Expire(now);
         if (_offscreen.Count == 0) return;
         foreach (var (card, since) in _offscreen.ToArray())
             if (now - since >= 60_000) Release(card);
@@ -405,14 +407,9 @@ public sealed partial class DiscoveryViewModel : ObservableObject, IDisposable
         {
             await _downloads.WaitAsync(token);
             acquired = true;
-            var bytes = await _service.DownloadAsync(url, token);
             // Keep source resolution for the opening rotation, smaller decodes down the feed.
-            var width = Recent.Contains(card) || VisibleGames.Take(12).Contains(card) ? 768 : 384;
-            var bitmap = await Task.Run(() =>
-            {
-                using var stream = new MemoryStream(bytes);
-                return Bitmap.DecodeToWidth(stream, width);
-            }, token);
+            var bitmap = await Artwork.LoadAsync(_service, url,
+                () => Recent.Contains(card) || VisibleGames.Take(12).Contains(card) ? 768 : 384, token);
             if (token.IsCancellationRequested || card.Details?.Thumbnail != url) bitmap.Dispose();
             else
             {
@@ -438,6 +435,7 @@ public sealed partial class DiscoveryViewModel : ObservableObject, IDisposable
         foreach (var card in _offscreen.Keys) card.ReplaceThumbnail(null);
         _offscreen.Clear();
         _lifetime.Cancel();
+        Artwork.Clear();
         _recentRequest?.Dispose();
         foreach (var card in VisibleGames.Concat(Recent)) card.ReplaceThumbnail(null);
         _lifetime.Dispose();
