@@ -9,14 +9,14 @@ public partial class ExperiencePage : UserControl
     internal void Enter()
     {
         if (!IsEffectivelyVisible || TopLevel.GetTopLevel(this) is not MainWindow window) return;
-        window.FlyIn(Actions, 0);
-        window.FlyIn(Artwork, 40);
-        window.FlyIn(GameTitle, 105);
-        window.FlyIn(Creator, 135);
-        window.FlyIn(PlaySlot, 170);
-        window.FlyIn(Stats, 185);
-        window.FlyIn(ServerSlot, 210);
-        window.FlyIn(AboutGame, 245);
-        window.FlyIn(Dates, 285);
+        window.Motion.FlyIn(Actions, 0);
+        window.Motion.FlyIn(Artwork, 40);
+        window.Motion.FlyIn(GameTitle, 105);
+        window.Motion.FlyIn(Creator, 135);
+        window.Motion.FlyIn(PlaySlot, 170);
+        window.Motion.FlyIn(Stats, 185);
+        window.Motion.FlyIn(ServerSlot, 210);
+        window.Motion.FlyIn(AboutGame, 245);
+        window.Motion.FlyIn(Dates, 285);
     }
 }

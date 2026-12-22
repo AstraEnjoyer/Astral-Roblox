@@ -133,7 +133,7 @@ public partial class HomePage : UserControl
                 if (y + travel < viewport.Bounds.Height) continue;
                 for (int col = 0; col < columns && i + col < list.ItemCount; col++)
                     if (list.ContainerFromIndex(i + col) is { } tile)
-                        window.FlyIn(tile, 45 + col * 42);
+                        window.Motion.FlyIn(tile, 45 + col * 42);
             }
         }
     }

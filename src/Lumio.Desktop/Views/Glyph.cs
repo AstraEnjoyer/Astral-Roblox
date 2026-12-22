@@ -94,7 +94,7 @@ public class Glyph : Control
             if (run != _animation) return;
             if (start == 0) start = Stopwatch.GetTimestamp();
             var t = window.Classes.Contains("motion") ? Math.Min(1, Stopwatch.GetElapsedTime(start).TotalMilliseconds / 265) : 1;
-            if (window is MainWindow main) main.Soften(this, 6 * t * (1 - t));
+            if (window is MainWindow main) main.Motion.Soften(this, 6 * t * (1 - t));
             _lift = t < 1 ? Math.Sin(t * Math.PI) * (1 - t) * 1.72 : 0;
             InvalidateVisual();
             if (t < 1) window.RequestAnimationFrame(Frame);

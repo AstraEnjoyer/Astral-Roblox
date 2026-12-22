@@ -23,7 +23,7 @@ public partial class ServerTile : UserControl
             var presenter = this.FindAncestorOfType<Avalonia.Controls.Presenters.ContentPresenter>();
             var i = presenter == null ? 0 : list?.IndexFromContainer(presenter) ?? 0;
             if (TopLevel.GetTopLevel(this) is MainWindow window)
-                window.FlyIn(this, 35 * Math.Clamp(i, 0, 7));
+                window.Motion.FlyIn(this, 35 * Math.Clamp(i, 0, 7));
         };
     }
 }
