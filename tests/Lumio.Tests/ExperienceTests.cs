@@ -94,6 +94,30 @@ public sealed class ExperienceTests : Fixture
         Assert.Equal(1, metadata);
     }
 
+    [AvaloniaFact]
+    public async Task OverlappingThumbnailWindowsExpireOnlyTheCoversThatStayedOffscreen()
+    {
+        using var browse = new DiscoveryViewModel(null, _ => { });
+        var cards = Enumerable.Range(1, 8).Select(id =>
+            new GameCard(new Game(id, id, $"Game {id}", "Adventure"), _ => { })).ToArray();
+        foreach (var card in cards)
+        {
+            card.ReplaceThumbnail(new Avalonia.Media.Imaging.RenderTargetBitmap(new Avalonia.PixelSize(8, 8)));
+            browse.VisibleGames.Add(card);
+        }
+
+        await browse.SetThumbnailWindow(cards[4..], 0);
+        await browse.SetThumbnailWindow([cards[1], cards[5], cards[5], cards[7]], 30_000);
+        browse.ExpireThumbnails(59_999);
+        Assert.All(cards, card => Assert.True(card.HasThumbnail));
+        browse.ExpireThumbnails(60_000);
+        Assert.Equal([1, 4, 5, 6, 7], Loaded());
+        browse.ExpireThumbnails(90_000);
+        Assert.Equal([1, 5, 7], Loaded());
+
+        int[] Loaded() => Enumerable.Range(0, cards.Length).Where(i => cards[i].HasThumbnail).ToArray();
+    }
+
     [Fact]
     public async Task ResolvedRecentGenreOutweighsTitleAndDescription()
     {
