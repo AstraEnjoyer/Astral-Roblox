@@ -365,7 +365,8 @@ public sealed partial class DiscoveryViewModel : ObservableObject, IDisposable
     {
         Artwork.Expire(now);
         if (_offscreen.Count == 0) return;
-        foreach (var (card, since) in _offscreen.ToArray())
+        // Dictionary.Remove preserves active enumerators on .NET 10.
+        foreach (var (card, since) in _offscreen)
             if (now - since >= 60_000) Release(card);
     }
 
@@ -385,13 +386,21 @@ public sealed partial class DiscoveryViewModel : ObservableObject, IDisposable
         _wanted = next;
         long now = timestamp ?? Environment.TickCount64;
         foreach (var card in next) _offscreen.Remove(card);
-        foreach (var card in (previous as IEnumerable<GameCard> ?? VisibleGames.Concat(Recent)).Except(next))
+        foreach (var card in previous as IEnumerable<GameCard> ?? VisibleGames.Concat(Recent))
         {
+            if (next.Contains(card)) continue;
             if (card.HasThumbnail) _offscreen.TryAdd(card, now);
             else Release(card);
         }
-        return Task.WhenAll(next.Where(card => previous?.Contains(card) != true)
-            .Select(card => EnsureThumbnail(card, _lifetime.Token)));
+        // Cached covers complete synchronously. Only collect outstanding or failed loads.
+        List<Task>? loads = null;
+        foreach (var card in next)
+        {
+            if (previous?.Contains(card) == true) continue;
+            var load = EnsureThumbnail(card, _lifetime.Token);
+            if (!load.IsCompletedSuccessfully) (loads ??= []).Add(load);
+        }
+        return loads == null ? Task.CompletedTask : Task.WhenAll(loads);
     }
 
     private async Task EnsureThumbnail(GameCard card, CancellationToken token)
