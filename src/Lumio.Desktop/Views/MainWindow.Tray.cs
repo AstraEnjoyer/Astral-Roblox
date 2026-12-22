@@ -39,11 +39,13 @@ public partial class MainWindow
             ShowWindow();
             if (!_model.AwaitingLaunch) _model.NavigateCommand.Execute(page);
         }
+    }
 
-        void ShowWindow()
-        {
-            if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
-            Activate();
-        }
+    internal void ShowWindow()
+    {
+        if (_lifetime.IsCancellationRequested) return;
+        if (!IsVisible) Show();
+        if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+        Activate();
     }
 }

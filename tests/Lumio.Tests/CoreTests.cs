@@ -7,6 +7,12 @@ namespace Lumio.Tests;
 
 public class CoreTests : Fixture
 {
+    [Theory]
+    [InlineData(Destination.Repository, "https://github.com/AstraEnjoyer/Lumio-For-Roblox")]
+    [InlineData(Destination.Releases, "https://github.com/AstraEnjoyer/Lumio-For-Roblox/releases/latest")]
+    public void GitHubLinksUseLumio(Destination destination, string expected) =>
+        Assert.Equal(expected, Bootstrapper.DestinationUrl(destination));
+
     private string Build => Path.Combine(Root, "version-1234");
     private string Target => Path.Combine(Build, "ClientSettings", "ClientAppSettings.json");
     private JsonObject Read() => JsonNode.Parse(File.ReadAllText(Target))!.AsObject();

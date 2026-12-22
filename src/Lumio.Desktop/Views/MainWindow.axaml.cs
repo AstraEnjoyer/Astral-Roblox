@@ -47,6 +47,7 @@ public partial class MainWindow : Window
 
     public MainWindow() : this(App.CreateMainViewModel()) { }
 
+    internal CancellationToken Lifetime => _lifetime.Token;
     internal HttpClient Previews { get; }
 
     public MainWindow(MainViewModel model, HttpClient? previews = null)

@@ -98,12 +98,13 @@ public sealed class Bootstrapper(ClientSettings settings) : IBootstrapper
         Process.Start(new ProcessStartInfo($"https://www.roblox.com/games/{placeId}") { UseShellExecute = true })?.Dispose();
     }
 
-    public void Open(Destination destination)
+    public static string DestinationUrl(Destination destination)
     {
-        var url = destination switch
+        const string repository = "https://github.com/AstraEnjoyer/Lumio-For-Roblox";
+        return destination switch
         {
-            Destination.Repository => "https://github.com/AstraEnjoyer/Astral-Roblox",
-            Destination.Releases => "https://github.com/AstraEnjoyer/Astral-Roblox/releases/latest",
+            Destination.Repository => repository,
+            Destination.Releases => repository + "/releases/latest",
             Destination.Account => "https://www.roblox.com/my/account",
             Destination.Studio => "https://create.roblox.com/landing",
             Destination.Download => "https://www.roblox.com/download",
@@ -112,7 +113,11 @@ public sealed class Bootstrapper(ClientSettings settings) : IBootstrapper
             Destination.Charts => "https://www.roblox.com/charts",
             _ => "https://www.roblox.com/home"
         };
-        Process.Start(new ProcessStartInfo(url) { UseShellExecute = true })?.Dispose();
+    }
+
+    public void Open(Destination destination)
+    {
+        Process.Start(new ProcessStartInfo(DestinationUrl(destination)) { UseShellExecute = true })?.Dispose();
     }
 
     public void Configure(Player player, Graphics graphics, Toolkit tools, string directory)

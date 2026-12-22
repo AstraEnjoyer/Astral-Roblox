@@ -10,6 +10,7 @@ internal static class Program
         // Share the lock with older installs while moving profiles and recovery journals.
         using var mutex = new Mutex(true, "Astral.Roblox.Desktop", out var first);
         if (first) BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
+        else InstanceActivation.Request();
     }
 
     public static AppBuilder BuildAvaloniaApp() => AppBuilder.Configure<App>()
