@@ -1827,6 +1827,17 @@ public class WindowTests : Fixture
             window.UpdateLayout();
             Dispatcher.UIThread.RunJobs();
             Assert.True(top.IsVisible);
+            // The 25 px entrance can move the 46 px button past the sampled
+            // centre between mouse events. Hit-test only once it has landed.
+            var entrance = Assert.IsType<TranslateTransform>(top.RenderTransform);
+            for (int i = 0; i < 40 && entrance.Y != 0; i++)
+            {
+                await Task.Delay(20);
+                AvaloniaHeadlessPlatform.ForceRenderTimerTick(1);
+                Dispatcher.UIThread.RunJobs();
+            }
+            Assert.Equal(0, entrance.Y);
+            Assert.Equal(1, top.Opacity);
             var bottom = scroll.Offset.Y;
             // Capture intermediate frames even if rendering drains several frames at once.
             var positions = new List<double>();
@@ -1834,7 +1845,10 @@ public class WindowTests : Fixture
             {
                 if (args.Property == ScrollViewer.OffsetProperty) positions.Add(scroll.Offset.Y);
             };
+            bool clicked = false;
+            top.Click += (_, _) => clicked = true;
             ClickAt(window, top);
+            Assert.True(clicked);
             if (!reduced)
             {
                 for (int i = 0; i < 40 && scroll.Offset.Y > 0; i++)
