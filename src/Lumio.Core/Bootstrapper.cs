@@ -81,8 +81,10 @@ public sealed class Bootstrapper(ClientSettings settings) : IBootstrapper
         return running.Length > 0;
     }
 
+    private readonly PlayHistory.RecentReader _history = new();
+
     public long[] RecentPlaces() => SupportsPlayer
-        ? PlayHistory.Read(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Roblox", "logs"))
+        ? _history.Read(Path.Combine(Root, "logs"))
         : [];
 
     public void Join(Player player, long placeId, Guid? server)
