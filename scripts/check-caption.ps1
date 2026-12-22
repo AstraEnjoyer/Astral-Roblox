@@ -56,6 +56,23 @@ try {
         if ($command -eq 6 -and !($style -band 0x20000000)) { throw "Minimize failed." }
         if ($command -eq 9 -and ($style -band 0x21000000)) { throw "Restore failed." }
     }
+    # A second launch must restore this HWND and exit without starting another UI.
+    [void][CaptionCheck]::ShowWindow($window, 6)
+    Start-Sleep -Milliseconds 500
+    if (!([CaptionCheck]::GetStyle($window, -16) -band 0x20000000)) { throw "Expected minimized window." }
+    $second = Start-Process -FilePath $app.Path -PassThru
+    try {
+        if (!$second.WaitForExit(10000) -or $second.ExitCode -ne 0) { throw "Second launch failed to exit cleanly." }
+        for ($i = 0; $i -lt 50; $i++) {
+            if (!([CaptionCheck]::GetStyle($window, -16) -band 0x20000000)) { break }
+            Start-Sleep -Milliseconds 100
+        }
+        $app.Refresh()
+        if ($app.HasExited -or $app.MainWindowHandle -ne $window -or
+            ([CaptionCheck]::GetStyle($window, -16) -band 0x20000000)) { throw "Original window was not restored." }
+    } finally {
+        if (!$second.HasExited) { $second.Kill() }
+    }
 } finally {
     if (!$app.HasExited) {
         [void]$app.CloseMainWindow()
