@@ -18,3 +18,5 @@ Lumio is an independent desktop launcher for Roblox Player, built with C#, .NET 
 - Choose a theme, adjust motion and find settings or actions with **Ctrl+K**.
 
 [User guide and privacy](docs/guide.md) · [Advanced features](docs/froststrap-coverage.md) · [Development](docs/development.md) · [License](LICENSE)
+
+Unsloth connected successfully!
