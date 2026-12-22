@@ -87,25 +87,29 @@
         <Image Name="LeavingArt" RenderOptions.BitmapInterpolationMode="HighQuality" x:DataType="vm:GameCard" Source="{Binding Cover}" Stretch="UniformToFill" Margin="-28"/>
         <Image Name="StageArt" x:DataType="vm:GameCard" Source="{Binding Cover}" Stretch="UniformToFill" Margin="-28"
                RenderOptions.BitmapInterpolationMode="HighQuality"/>
-        <Border Name="HorizontalVignette" Background="{DynamicResource Surface}">
-          <Border.OpacityMask>
-            <LinearGradientBrush StartPoint="0%,50%" EndPoint="100%,50%">
-              <GradientStop Color="#F0000000" Offset="0"/>
-              <GradientStop Color="#BC000000" Offset="0.35"/>
-              <GradientStop Color="#17000000" Offset="0.85"/>
-              <GradientStop Color="#35000000" Offset="1"/>
-            </LinearGradientBrush>
-          </Border.OpacityMask>
+        <Border Name="HorizontalVignette">
+          <v:HomeVignette Tint="{DynamicResource Surface}">
+            <v:HomeVignette.Gradient>
+              <LinearGradientBrush StartPoint="0%,50%" EndPoint="100%,50%">
+                <GradientStop Color="#F0000000" Offset="0"/>
+                <GradientStop Color="#BC000000" Offset="0.35"/>
+                <GradientStop Color="#17000000" Offset="0.85"/>
+                <GradientStop Color="#35000000" Offset="1"/>
+              </LinearGradientBrush>
+            </v:HomeVignette.Gradient>
+          </v:HomeVignette>
         </Border>
-        <Border Name="VerticalVignette" Background="{DynamicResource Surface}">
-          <Border.OpacityMask>
-            <LinearGradientBrush StartPoint="50%,0%" EndPoint="50%,100%">
-              <GradientStop Color="#ED000000" Offset="0"/>
-              <GradientStop Color="#00000000" Offset="0.28"/>
-              <GradientStop Color="#00000000" Offset="0.68"/>
-              <GradientStop Color="#E6000000" Offset="1"/>
-            </LinearGradientBrush>
-          </Border.OpacityMask>
+        <Border Name="VerticalVignette">
+          <v:HomeVignette Tint="{DynamicResource Surface}">
+            <v:HomeVignette.Gradient>
+              <LinearGradientBrush StartPoint="50%,0%" EndPoint="50%,100%">
+                <GradientStop Color="#ED000000" Offset="0"/>
+                <GradientStop Color="#00000000" Offset="0.28"/>
+                <GradientStop Color="#00000000" Offset="0.68"/>
+                <GradientStop Color="#E6000000" Offset="1"/>
+              </LinearGradientBrush>
+            </v:HomeVignette.Gradient>
+          </v:HomeVignette>
         </Border>
         <Border Name="GridShade" Background="{DynamicResource Surface}"/>
       </Grid>
