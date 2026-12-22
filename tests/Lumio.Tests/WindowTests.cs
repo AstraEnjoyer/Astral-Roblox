@@ -1829,14 +1829,15 @@ public class WindowTests : Fixture
             Assert.True(top.IsVisible);
             // The 25 px entrance can move the 46 px button past the sampled
             // centre between mouse events. Hit-test only once it has landed.
-            var entrance = Assert.IsType<TranslateTransform>(top.RenderTransform);
-            for (int i = 0; i < 40 && entrance.Y != 0; i++)
+            // Avalonia supplies an intermediate TransformOperations while the
+            // button style transitions to the final translation.
+            for (int i = 0; i < 40 && top.RenderTransform is not TranslateTransform { Y: 0 }; i++)
             {
                 await Task.Delay(20);
                 AvaloniaHeadlessPlatform.ForceRenderTimerTick(1);
                 Dispatcher.UIThread.RunJobs();
             }
-            Assert.Equal(0, entrance.Y);
+            Assert.Equal(0, Assert.IsType<TranslateTransform>(top.RenderTransform).Y);
             Assert.Equal(1, top.Opacity);
             var bottom = scroll.Offset.Y;
             // Capture intermediate frames even if rendering drains several frames at once.
