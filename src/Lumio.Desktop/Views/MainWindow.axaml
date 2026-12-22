@@ -19,19 +19,6 @@
     <ItemsPanelTemplate x:Key="SidebarStack"><StackPanel Spacing="4"/></ItemsPanelTemplate>
   </Window.Resources>
   <Window.Styles>
-    <Style Selector="Border.vignette">
-      <Setter Property="Opacity" Value="0.78"/>
-    </Style>
-    <Style Selector="Grid#ArtLayers.browsing Border.vignette">
-      <Setter Property="Opacity" Value="1"/>
-    </Style>
-    <Style Selector="Window.motion Border.vignette">
-      <Setter Property="Transitions">
-        <Transitions>
-          <DoubleTransition Property="Opacity" Duration="0:0:0.30" Easing="SineEaseInOut"/>
-        </Transitions>
-      </Setter>
-    </Style>
     <Style Selector="Border#Sidebar">
       <Setter Property="Width" Value="231"/>
     </Style>
@@ -100,7 +87,7 @@
         <Image Name="LeavingArt" RenderOptions.BitmapInterpolationMode="HighQuality" x:DataType="vm:GameCard" Source="{Binding Cover}" Stretch="UniformToFill" Margin="-28"/>
         <Image Name="StageArt" x:DataType="vm:GameCard" Source="{Binding Cover}" Stretch="UniformToFill" Margin="-28"
                RenderOptions.BitmapInterpolationMode="HighQuality"/>
-        <Border Classes="vignette" Background="{DynamicResource Surface}">
+        <Border Name="HorizontalVignette" Background="{DynamicResource Surface}">
           <Border.OpacityMask>
             <LinearGradientBrush StartPoint="0%,50%" EndPoint="100%,50%">
               <GradientStop Color="#F0000000" Offset="0"/>
@@ -110,7 +97,7 @@
             </LinearGradientBrush>
           </Border.OpacityMask>
         </Border>
-        <Border Classes="vignette" Background="{DynamicResource Surface}">
+        <Border Name="VerticalVignette" Background="{DynamicResource Surface}">
           <Border.OpacityMask>
             <LinearGradientBrush StartPoint="50%,0%" EndPoint="50%,100%">
               <GradientStop Color="#ED000000" Offset="0"/>

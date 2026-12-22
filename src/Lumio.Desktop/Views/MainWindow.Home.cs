@@ -242,9 +242,8 @@ public partial class MainWindow
             }
         }
         else _slideshow.Stop();
-        // A little hysteresis keeps fractional trackpad offsets from toggling the fade.
-        if (position == 0 || position >= .01)
-            ArtLayers.Classes.Set("browsing", position > 0);
+        // Both gradients follow the same eased viewport position as the grid shade.
+        HorizontalVignette.Opacity = VerticalVignette.Opacity = .78 + .22 * _reveal;
         GridShade.Opacity = _reveal * (_model.Dark ? .72 : .79);
         UpdateArt();
     }
@@ -259,9 +258,18 @@ public partial class MainWindow
         bool hero = !_previewingGrid && HomeView.HasFeature && _reveal < 1;
         var card = hovered ? _hover : hero ? HomeView.Rotation.Current : null;
         bool resume = _artTarget == 0;
-        FadeArt(hovered ? 1 : hero ? 1 - _reveal : 0);
+        // The parent opacity also contributes to the vignette. Only hover previews
+        // need a timed fade, otherwise the gradients trail a scroll reversal.
+        bool scrollingHero = !hovered && !_previewingGrid && HomeView.HasFeature && !HomeView.InHistory;
+        if (scrollingHero)
+        {
+            _fadeVersion++;
+            _artTarget = ArtLayers.Opacity = 1 - _reveal;
+            if (card == null && _art != null) ClearArt();
+        }
+        else FadeArt(hovered ? 1 : 0);
         if (card == null) return;
-        if (card != _art || resume) ChangeArt(card, 0);
+        if (card != _art || resume) ChangeArt(card, 0, immediate: scrollingHero);
         else ApplyArtBlur();
     }
 
@@ -309,7 +317,7 @@ public partial class MainWindow
         else StageArt.Effect = new BlurEffect { Radius = radius };
     }
 
-    private void ChangeArt(GameCard next, int direction)
+    private void ChangeArt(GameCard next, int direction, bool immediate = false)
     {
         int version = ++_slideVersion;
         // Never promote a partially faded slide to a fully opaque hover backdrop.
@@ -327,7 +335,7 @@ public partial class MainWindow
         void Frame(TimeSpan _)
         {
             if (version != _slideVersion || _lifetime.IsCancellationRequested) return;
-            double t = _model.ReducedMotion ? 1 :
+            double t = immediate || _model.ReducedMotion ? 1 :
                 Math.Min(1, Stopwatch.GetElapsedTime(start).TotalMilliseconds / (slide ? 570 : 235));
             double p = t * t * (3 - 2 * t);
             var distance = direction * HomeStage.Bounds.Width;

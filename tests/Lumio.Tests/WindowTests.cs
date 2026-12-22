@@ -592,8 +592,7 @@ public class WindowTests : Fixture
             Assert.True(scroll.Offset.Y > 0);
             window.MouseMove(new Point(4, 5));
             Capture(window, "feature-theme");
-            var vignette = window.ArtLayers.Children.OfType<Border>().Where(b => b.Classes.Contains("vignette")).ToArray();
-            Assert.Equal(2, vignette.Length);
+            Border[] vignette = [window.HorizontalVignette, window.VerticalVignette];
             Assert.True(RenderOptions.GetRequiresFullOpacityHandling(window.HomeStage));
             Assert.All(vignette, edge => Assert.Equal(1, edge.Opacity));
             Assert.Equal(0, window.ArtLayers.Opacity);
@@ -619,12 +618,6 @@ public class WindowTests : Fixture
             Assert.Same(recent[0].Cover, art.Source);
             Assert.Null(art.Effect);
             model.ReducedMotion = false;
-            bool vignetteFaded = false;
-            vignette[0].PropertyChanged += (_, e) =>
-            {
-                if (e.Property == Visual.OpacityProperty && vignette[0].Opacity is > .78 and < 1)
-                    vignetteFaded = true;
-            };
             bool entered = false;
             tile.PropertyChanged += (_, e) =>
             {
@@ -633,6 +626,8 @@ public class WindowTests : Fixture
             scroll.Offset = new Vector(0, scroll.Viewport.Height / 2);
             Capture(window, "feature-half");
             Assert.True(entered);
+            Assert.All(vignette, edge => Assert.Equal(.89, edge.Opacity, 2));
+            Assert.Equal(.5, window.ArtLayers.Opacity, 2);
             Assert.InRange(Assert.IsType<BlurEffect>(art.Effect).Radius, 9, 13);
             // The library is interactive before the hero has scrolled completely away.
             window.MouseMove(tile.TranslatePoint(new Rect(tile.Bounds.Size).Center, window)!.Value);
@@ -648,7 +643,6 @@ public class WindowTests : Fixture
                 }
             }
             await SettleBackdrop(1);
-            Assert.True(vignetteFaded);
             Assert.Equal(1, window.ArtLayers.Opacity);
             var previewBlur = Assert.IsType<BlurEffect>(art.Effect).Radius;
             // A headless capture can drain the entire animation. Inspect the layers
@@ -678,6 +672,10 @@ public class WindowTests : Fixture
             Assert.Null(art.Effect);
             scroll.Offset = default;
             window.UpdateLayout();
+            // No animation ticks or delays should be needed on the return to the top.
+            Assert.All(vignette, edge => Assert.Equal(.78, edge.Opacity));
+            Assert.Equal(1, window.ArtLayers.Opacity);
+            Assert.Equal(1, art.Opacity);
             ClickControl(window, "Pause slideshow");
             Assert.Equal("Resume slideshow", AutomationProperties.GetName(home.FindControl<Button>("Pause")!));
             // Trigger directly so we can observe the first frame before the headless dispatcher drains it.

@@ -5,7 +5,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
-    <Version>0.14.9</Version>
+    <Version>0.14.10</Version>
     <Product>Lumio</Product>
     <AssemblyName>Lumio</AssemblyName>
     <RootNamespace>Lumio.Desktop</RootNamespace>
