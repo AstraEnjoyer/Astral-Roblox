@@ -114,7 +114,7 @@ public partial class MainWindow : Window
             if (model.Page == Section.QuickPlay) Scroll.Offset = default;
         };
         model.MinimizeRequested += () => SystemCommand(Caption.Minimize);
-        PreferencesView.BlurSlider.ValueChanged += (_, _) => ApplyBackdrop(PreferencesView.BlurSlider.Value);
+        PreferencesView.PreviewBackdrop += ApplyBackdrop;
         model.ThemeChanged += ApplyTheme;
         ActualThemeVariantChanged += (_, _) => ApplyPalette();
         ApplyTheme();
