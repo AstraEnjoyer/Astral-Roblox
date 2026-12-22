@@ -171,7 +171,7 @@
               <TextBlock Classes="title" Text="{Binding ActiveName, StringFormat='{}Profile · {0}'}"/>
               <TextBlock Classes="sub" Text="Changes save automatically and apply on the next Windows launch through Lumio. Roblox may ignore unsupported options."/>
               <TextBlock Classes="sub" IsVisible="{Binding CustomFlags}" Text="Some values are managed in Advanced → FastFlags. Changing a control here takes priority for that setting."/>
-              <v:GraphicsOptions/>
+              <v:GraphicsOptions IsVisible="{Binding GraphicsPage}"/>
               <Button Content="Reset profile to defaults" Command="{Binding ResetGraphicsCommand}"/>
             </StackPanel>
             <v:ToolPage Name="ToolHost" IsVisible="False"/>

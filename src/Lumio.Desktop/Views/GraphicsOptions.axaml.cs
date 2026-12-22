@@ -4,5 +4,5 @@ namespace Lumio.Desktop.Views;
 
 public partial class GraphicsOptions : UserControl
 {
-    public GraphicsOptions() => InitializeComponent();
+    public GraphicsOptions() => this.LoadOnFirstShow(() => InitializeComponent());
 }

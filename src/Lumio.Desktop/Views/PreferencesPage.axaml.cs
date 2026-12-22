@@ -22,9 +22,14 @@ public partial class PreferencesPage : UserControl
     private bool _sliding;
     private bool _offscreen;
 
-    public PreferencesPage()
+    internal event Action<double>? PreviewBackdrop;
+
+    public PreferencesPage() => this.LoadOnFirstShow(LoadContent);
+
+    private void LoadContent()
     {
         InitializeComponent();
+        BlurSlider.ValueChanged += (_, _) => PreviewBackdrop?.Invoke(BlurSlider.Value);
         _dwell.Tick += (_, _) => Advance(1);
         LightPreview.EffectiveViewportChanged += (_, args) =>
         {
@@ -33,23 +38,24 @@ public partial class PreferencesPage : UserControl
             _offscreen = outside;
             Settle();
         };
-        Loaded += (_, _) => { ResetPreview(); if (IsVisible) RefreshFonts(); };
+        Loaded += (_, _) => ResetPage();
+        if (IsLoaded) ResetPage();
         Unloaded += (_, _) => Stop();
         PropertyChanged += (_, e) =>
         {
             if (e.Property == IsVisibleProperty)
             {
-                ResetPreview();
-                if (IsVisible && IsLoaded) RefreshFonts();
+                ResetPage();
             }
             if (e.Property == ReduceMotionProperty) Settle();
         };
     }
 
-    private void ResetPreview()
+    private void ResetPage()
     {
         _index = 0;
         Settle();
+        if (IsVisible && IsLoaded) RefreshFonts();
     }
 
     private void Stop()

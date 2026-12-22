@@ -4,7 +4,7 @@ namespace Lumio.Desktop.Views;
 
 public partial class ExperiencePage : UserControl
 {
-    public ExperiencePage() => InitializeComponent();
+    public ExperiencePage() => this.LoadOnFirstShow(() => InitializeComponent());
 
     internal void Enter()
     {

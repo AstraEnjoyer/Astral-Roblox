@@ -4,5 +4,5 @@ namespace Lumio.Desktop.Views;
 
 public partial class ActivityPage : UserControl
 {
-    public ActivityPage() => InitializeComponent();
+    public ActivityPage() => this.LoadOnFirstShow(() => InitializeComponent());
 }
